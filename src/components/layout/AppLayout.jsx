@@ -55,10 +55,7 @@ function AppLayout() {
       />
 
       <div className="main-content">
-        <Header
-          onToggleSidebar={toggleSidebar}
-          onToggleSupport={() => setSupportOpen((open) => !open)}
-        />
+        <Header onToggleSidebar={toggleSidebar} />
         <main id="main-content" tabIndex={-1} className="main-content__inner">
           <Outlet />
         </main>

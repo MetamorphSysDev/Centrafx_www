@@ -231,13 +231,10 @@ export const PLATFORM_NAV_GROUPS = [
   },
 ];
 
+/** Account destinations live in the header menu / bell (design-mock). */
 export const ACCOUNT_NAV_GROUP = {
   titleKey: 'nav.group.account',
-  items: [
-    { path: ROUTES.NOTIFICATIONS, labelKey: 'nav.notifications', icon: 'bell' },
-    { path: ROUTES.SUPPORT, labelKey: 'nav.support', icon: 'support' },
-    { path: ROUTES.SETTINGS, labelKey: 'nav.settings', icon: 'settings' },
-  ],
+  items: [],
 };
 
 /** @deprecated Prefer PLATFORM_NAV_GROUPS + ACCOUNT_NAV_GROUP */

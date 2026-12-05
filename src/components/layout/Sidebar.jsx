@@ -1,12 +1,10 @@
 import { useMemo } from 'react';
 import clsx from 'clsx';
 import { NavLink, useLocation } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 import { useNavGroups } from '@/hooks/useNavGroups';
 import { usePermission } from '@/hooks/usePermission';
 import NavIcon from '@/components/icons/NavIcon';
 import { resolveCopy } from '@/utils/helpers/copy';
-import { authLogout } from '@/store/features/auth/authSlice';
 import logo from '@/assets/logo/centrafx-logo.jpg';
 import { APP_NAME } from '@/app/constants/app-constants';
 
@@ -30,7 +28,6 @@ function Sidebar({ isOpen, onClose, collapsed, onToggleCollapsed }) {
   const groups = useNavGroups();
   const { hasPermission, hasAnyPermission, isAdmin } = usePermission();
   const { pathname } = useLocation();
-  const dispatch = useDispatch();
   const permissionCtx = { hasPermission, hasAnyPermission, isAdmin };
 
   const visibleNavItems = useMemo(() => {
@@ -54,11 +51,6 @@ function Sidebar({ isOpen, onClose, collapsed, onToggleCollapsed }) {
     return best;
   }, [visibleNavItems, pathname]);
 
-  const signOut = async () => {
-    await dispatch(authLogout());
-    onClose?.();
-  };
-
   return (
     <>
       <div
@@ -70,6 +62,15 @@ function Sidebar({ isOpen, onClose, collapsed, onToggleCollapsed }) {
         <div className="sidebar__brand">
           <img src={logo} alt={APP_NAME} className="sidebar__logo" />
           {!collapsed ? <span className="sidebar__name">{resolveCopy('brand.name')}</span> : null}
+          <button
+            type="button"
+            className="sidebar__collapse"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand' : 'Collapse'}
+          >
+            <span aria-hidden="true">{collapsed ? '→' : '←'}</span>
+          </button>
         </div>
 
         <nav className="sidebar__nav" aria-label="Main">
@@ -91,12 +92,6 @@ function Sidebar({ isOpen, onClose, collapsed, onToggleCollapsed }) {
             );
           })}
         </nav>
-
-        <SidebarFooter
-          collapsed={collapsed}
-          onToggleCollapsed={onToggleCollapsed}
-          onSignOut={signOut}
-        />
       </aside>
     </>
   );
@@ -127,24 +122,6 @@ function SidebarNavGroup({ group, items, activePath, collapsed, onNavigate }) {
           );
         })}
       </ul>
-    </div>
-  );
-}
-
-function SidebarFooter({ collapsed, onToggleCollapsed, onSignOut }) {
-  return (
-    <div className="sidebar__footer">
-      <button
-        type="button"
-        className="sidebar__collapse"
-        onClick={onToggleCollapsed}
-        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-      >
-        {collapsed ? '→' : '←'}
-      </button>
-      <button type="button" className="sidebar__signout" onClick={onSignOut}>
-        {resolveCopy('nav.signOut')}
-      </button>
     </div>
   );
 }

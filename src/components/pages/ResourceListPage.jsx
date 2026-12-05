@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import PageHeader from '@/components/common/PageHeader';
 import DataTable from '@/components/tables/DataTable';
 import Pagination from '@/components/common/Pagination';
 import StatusBadge from '@/components/common/StatusBadge';
@@ -26,12 +25,14 @@ const DEFAULT_COLUMNS = [
 
 function ResourceListPage({
   titleKey,
+  subtitle,
   sliceKey,
   fetchAction,
   columns = DEFAULT_COLUMNS,
   createPath,
   createLabelKey = 'common.create',
   createPermission,
+  secondaryAction,
   onRowClick,
   emptyMessage,
 }) {
@@ -48,7 +49,7 @@ function ResourceListPage({
 
   const createAction = createPath ? (
     <Can permission={createPermission}>
-      <Link to={createPath} className="btn btn-primary btn-md">
+      <Link to={createPath} className="btn--primary btn--sm">
         {resolveCopy(createLabelKey)}
       </Link>
     </Can>
@@ -56,24 +57,36 @@ function ResourceListPage({
 
   return (
     <div className="page page--list">
-      <PageHeader title={titleKey} actions={createAction} />
-      <section className="page__section card">
-        <DataTable
-          columns={columns}
-          data={slice.items}
-          loading={slice.loading}
-          emptyMessage={emptyMessage}
-          onRowClick={onRowClick}
-          mobileCardTitle="name"
-          footer={
+      <div className="page-head">
+        <div>
+          <h3>{resolveCopy(titleKey)}</h3>
+          {subtitle ? <p>{subtitle}</p> : null}
+        </div>
+        <div className="chip-row">
+          {secondaryAction}
+          {createAction}
+        </div>
+      </div>
+
+      <section className="panel">
+        <div className="panel__body">
+          <DataTable
+            columns={columns}
+            data={slice.items || []}
+            loading={slice.loading}
+            emptyMessage={emptyMessage || 'common.noRecords'}
+            onRowClick={onRowClick}
+            mobileCardTitle={columns[0]?.key}
+          />
+          {slice.total > (slice.pageSize || 15) ? (
             <Pagination
               page={slice.page}
-              total={slice.total}
               pageSize={slice.pageSize}
+              total={slice.total}
               onPageChange={onPageChange}
             />
-          }
-        />
+          ) : null}
+        </div>
       </section>
     </div>
   );

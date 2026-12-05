@@ -20,7 +20,7 @@
 
   &__label {
     font-weight: 600;
-    color: $cfx-silver;
+    color: var(--cfx-silver);
   }
 
   &__required {
@@ -46,20 +46,32 @@
 .form-textarea,
 .form-select {
   width: 100%;
-  border: 1px solid $cfx-border;
-  background: $cfx-bg-elevated;
-  color: $cfx-text;
+  border: 1px solid var(--cfx-border);
+  background: var(--cfx-bg-elevated);
+  color: var(--cfx-text);
   border-radius: 12px;
   padding: 0.75rem 0.9rem;
   font: inherit;
 
   &:focus {
-    outline: 2px solid rgba($cfx-primary, 0.35);
-    border-color: $cfx-primary;
+    outline: 2px solid color-mix(in srgb, var(--cfx-primary) 35%, transparent);
+    border-color: var(--cfx-primary);
   }
 
   &::placeholder {
-    color: $cfx-text-muted;
+    color: var(--cfx-text-muted);
+  }
+}
+
+.form-select-wrap {
+  display: block;
+  width: 100%;
+
+  .form-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding-right: 2.25rem;
   }
 }
 
@@ -73,7 +85,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  color: $cfx-silver;
+  color: var(--cfx-silver);
   cursor: pointer;
   margin-bottom: 1rem;
 }

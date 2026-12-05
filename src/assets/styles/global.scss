@@ -15,6 +15,7 @@
 @use 'analysis';
 @use 'misc-ui';
 @use 'mobile-native';
+@use 'trading-desk';
 
 *,
 *::before,
@@ -34,11 +35,17 @@ body.modal-open {
   overflow: hidden;
 }
 
+html {
+  background: var(--cfx-bg);
+}
+
 body {
   font-family: $body-font;
   font-size: $font-base;
-  background-color: $body-bg;
-  color: $cfx-text;
+  background-color: var(--cfx-bg);
+  background-image: var(--cfx-glow);
+  background-attachment: fixed;
+  color: var(--cfx-text);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -62,6 +69,14 @@ textarea {
 
 .nav-icon {
   width: 1.25rem;
+  height: 1.25rem;
   display: inline-grid;
   place-items: center;
+  flex-shrink: 0;
+
+  svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    display: block;
+  }
 }

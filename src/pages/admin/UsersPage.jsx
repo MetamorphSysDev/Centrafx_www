@@ -28,6 +28,7 @@ function UsersPage() {
   return (
     <ResourceListPage
       titleKey="users.title"
+      subtitle="Staff and admin accounts."
       sliceKey="users"
       fetchAction={fetchUsers}
       columns={USER_COLUMNS}

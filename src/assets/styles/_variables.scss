@@ -1,39 +1,91 @@
-$cfx-bg: #000000;
-$cfx-bg-elevated: #0a0e14;
-$cfx-bg-card: #111820;
-$cfx-primary: #00a3ff;
-$cfx-primary-deep: #0057b8;
-$cfx-text: #ffffff;
-$cfx-text-muted: #a6a6a6;
-$cfx-silver: #c8c8c8;
-$cfx-border: #1e2a38;
-$cfx-success: #12d98e;
-$cfx-danger: #ff4d6d;
-$cfx-warning: #ffb020;
+$cfx-bg: #070a0e;
+$cfx-bg-elevated: #0c1118;
+$cfx-bg-card: #141c27;
+$cfx-primary: #00b4d8;
+$cfx-primary-deep: #0077a8;
+$cfx-text: #f2f5f8;
+$cfx-text-muted: #93a1b3;
+$cfx-silver: #93a1b3;
+$cfx-border: #2a3648;
+$cfx-success: #12b886;
+$cfx-danger: #e64980;
+$cfx-warning: #f59f00;
+$cfx-on-accent: #041018;
 
 $body-bg: $cfx-bg;
-$body-font: 'Outfit', 'Space Grotesk', system-ui, sans-serif;
-$font-base: 15px;
+$body-font: 'Manrope', 'Outfit', 'Segoe UI', system-ui, sans-serif;
+$font-display: 'Sora', 'Manrope', sans-serif;
+$font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+$font-base: 14.5px;
 
-$sidebar-width: 260px;
+$sidebar-width: 236px;
 $sidebar-width-collapsed: 84px;
 $header-height: 64px;
 $mobile-nav-height: 64px;
 
-:root {
-  --cfx-bg: #{$cfx-bg};
-  --cfx-bg-elevated: #{$cfx-bg-elevated};
-  --cfx-bg-card: #{$cfx-bg-card};
-  --cfx-primary: #{$cfx-primary};
-  --cfx-primary-deep: #{$cfx-primary-deep};
-  --cfx-text: #{$cfx-text};
-  --cfx-text-muted: #{$cfx-text-muted};
-  --cfx-silver: #{$cfx-silver};
-  --cfx-border: #{$cfx-border};
-  --cfx-success: #{$cfx-success};
-  --cfx-danger: #{$cfx-danger};
-  --cfx-warning: #{$cfx-warning};
-  --cfx-gradient: linear-gradient(135deg, #{$cfx-primary} 0%, #{$cfx-primary-deep} 100%);
-  --cfx-radius: 14px;
-  --cfx-shadow: 0 18px 50px rgba(0, 163, 255, 0.08);
+:root,
+[data-theme='dark'] {
+  --cfx-bg: #070a0e;
+  --cfx-bg-elevated: #0c1118;
+  --cfx-bg-card: #141c27;
+  --cfx-bg-soft: #1b2431;
+  --cfx-primary: #00b4d8;
+  --cfx-primary-deep: #0077a8;
+  --cfx-primary-soft: rgba(0, 180, 216, 0.14);
+  --cfx-text: #f2f5f8;
+  --cfx-text-muted: #93a1b3;
+  --cfx-faint: #667689;
+  --cfx-silver: #93a1b3;
+  --cfx-border: #2a3648;
+  --cfx-border-soft: rgba(255, 255, 255, 0.07);
+  --cfx-success: #12b886;
+  --cfx-danger: #e64980;
+  --cfx-warning: #f59f00;
+  --cfx-on-accent: #041018;
+  --cfx-gradient: linear-gradient(135deg, var(--cfx-primary), var(--cfx-primary-deep));
+  --cfx-radius: 8px;
+  --cfx-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  --cfx-glow: radial-gradient(800px 380px at 100% -5%, rgba(0, 180, 216, 0.16), transparent 55%);
+
+  /* design-mock aliases */
+  --accent: var(--cfx-primary);
+  --accent-deep: var(--cfx-primary-deep);
+  --accent-soft: var(--cfx-primary-soft);
+  --on-accent: var(--cfx-on-accent);
+  --line: var(--cfx-border);
+  --line-soft: var(--cfx-border-soft);
+  --surface: var(--cfx-bg-card);
+  --surface-2: var(--cfx-bg-soft);
+  --ink: var(--cfx-bg);
+  --ink-2: var(--cfx-bg-elevated);
+  --text: var(--cfx-text);
+  --muted: var(--cfx-text-muted);
+  --faint: var(--cfx-faint);
+  --buy: var(--cfx-success);
+  --sell: var(--cfx-danger);
+  --radius: var(--cfx-radius);
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+[data-theme='light'] {
+  --cfx-bg: #e8edf3;
+  --cfx-bg-elevated: #f4f7fb;
+  --cfx-bg-card: #ffffff;
+  --cfx-bg-soft: #f3f6fa;
+  --cfx-primary: #008eb0;
+  --cfx-primary-deep: #006989;
+  --cfx-primary-soft: rgba(0, 142, 176, 0.12);
+  --cfx-text: #122033;
+  --cfx-text-muted: #5b6b7e;
+  --cfx-faint: #8494a7;
+  --cfx-silver: #5b6b7e;
+  --cfx-border: #d5dee9;
+  --cfx-border-soft: rgba(15, 30, 50, 0.08);
+  --cfx-success: #0ca678;
+  --cfx-danger: #d6336c;
+  --cfx-warning: #e67700;
+  --cfx-on-accent: #ffffff;
+  --cfx-gradient: linear-gradient(135deg, var(--cfx-primary), var(--cfx-primary-deep));
+  --cfx-shadow: 0 20px 50px rgba(18, 40, 70, 0.1);
+  --cfx-glow: radial-gradient(800px 380px at 100% -5%, rgba(0, 142, 176, 0.1), transparent 55%);
 }

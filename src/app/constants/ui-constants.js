@@ -27,7 +27,7 @@ export const UI_COPY = {
   'common.tryAgain': 'Try again',
 
   'brand.name': 'CentraFx',
-  'brand.tagline': 'Trade smarter. Move faster.',
+  'brand.tagline': 'Trade smarter. Grow stronger.',
 
   'nav.group.overview': 'Overview',
   'nav.group.markets': 'Markets',
@@ -146,11 +146,24 @@ export const UI_COPY = {
 
   'support.bubble': 'Need help?',
   'support.title': 'Support',
-  'support.pageSubtitle': 'Reach your desk when you need help',
-  'support.pageBody': 'Describe the issue and we will route it to support. Full ticket history can land here next.',
-  'support.placeholder': 'Describe your issue…',
+  'support.pageSubtitle': 'Tell us what’s broken or blocked.',
+  'support.pageBody': 'Describe the issue and we will route it to support.',
+  'support.placeholder': 'Describe the issue…',
   'support.send': 'Send request',
-  'support.sent': 'Support request captured. Follow-up wiring can come next.',
+  'support.sent': 'Support request sent.',
+  'support.ticket': 'Ticket',
+  'support.from': 'From',
+  'support.subject': 'Subject',
+  'support.updated': 'Updated',
+  'settings.subtitle': 'Profile, theme, and alert preferences.',
+  'settings.displayName': 'Display name',
+  'settings.appearance': 'Appearance',
+  'settings.emailAlerts': 'Email alerts',
+  'settings.emailAlertsHelp': 'Signals and announcements',
+  'settings.pushAlerts': 'Push alerts',
+  'settings.pushAlertsHelp': 'Browser push when online',
+  'settings.save': 'Save changes',
+
 
   'status.active': 'Active',
   'status.pending': 'Pending',

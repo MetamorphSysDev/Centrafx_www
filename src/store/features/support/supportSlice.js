@@ -8,7 +8,6 @@ import {
   errorMessage,
 } from '@/utils/helpers/api';
 
-
 export const fetchSupport = createAsyncThunk(
   'support/fetchList',
   async (params = {}, { getState, rejectWithValue }) => {
@@ -17,6 +16,27 @@ export const fetchSupport = createAsyncThunk(
       const api = cfxApi(token);
       const response = await api.get(API_ROUTES.ADMIN_SUPPORT, { params });
       return parsePaginatedResponse(response);
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+/** Client/IB ticket list (same endpoint; server scopes to requester when not inbox). */
+export const fetchMySupportTickets = fetchSupport;
+
+export const createSupportTicket = createAsyncThunk(
+  'support/createTicket',
+  async (payload = {}, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.post(API_ROUTES.ADMIN_SUPPORT, {
+        subject: payload.subject,
+        message: payload.message,
+        priority: payload.priority,
+      });
+      return parseApiData(response);
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -56,6 +76,9 @@ const supportSlice = createSlice({
       })
       .addCase(fetchSupport.rejected, (state, action) => {
         state.loading = false;
+        state.error = errorMessage(action.payload);
+      })
+      .addCase(createSupportTicket.rejected, (state, action) => {
         state.error = errorMessage(action.payload);
       });
   },

@@ -2,7 +2,7 @@
 
 .app-layout {
   min-height: 100vh;
-  background: radial-gradient(circle at top right, rgba($cfx-primary, 0.12), transparent 40%), $cfx-bg;
+  background: var(--cfx-glow), var(--cfx-bg);
 }
 
 .main-content {
@@ -29,9 +29,10 @@
   align-items: center;
   gap: 1rem;
   padding: 0 1.25rem;
-  border-bottom: 1px solid $cfx-border;
-  background: rgba($cfx-bg-elevated, 0.92);
+  border-bottom: 1px solid var(--cfx-border);
+  background: color-mix(in srgb, var(--cfx-bg-elevated) 92%, transparent);
   backdrop-filter: blur(10px);
+  color: var(--cfx-text);
 
   &__brand {
     display: flex;
@@ -43,7 +44,7 @@
     display: none;
     border: 0;
     background: transparent;
-    color: $cfx-text;
+    color: var(--cfx-text);
     font-size: 1.25rem;
     cursor: pointer;
   }
@@ -56,13 +57,13 @@
   }
 
   &__title {
-    font-family: 'Space Grotesk', $body-font;
+    font-family: $font-display;
     font-weight: 600;
   }
 
   &__trail {
     flex: 1;
-    color: $cfx-text-muted;
+    color: var(--cfx-text-muted);
     font-size: 0.85rem;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -76,9 +77,9 @@
   }
 
   &__support {
-    border: 1px solid $cfx-border;
+    border: 1px solid var(--cfx-border);
     background: transparent;
-    color: $cfx-silver;
+    color: var(--cfx-silver);
     border-radius: 999px;
     padding: 0.45rem 0.8rem;
     cursor: pointer;

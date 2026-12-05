@@ -29,23 +29,25 @@ function SelectField({
       helpText={helpText}
       className={className}
     >
-      <select
-        {...fieldAriaProps(controlId, { error, helpText })}
-        name={name}
-        value={value}
-        onChange={onChange}
-        required={required}
-        disabled={disabled}
-        className={clsx('form-select')}
-        {...props}
-      >
-        {placeholder ? <option value="">{resolveCopy(placeholder)}</option> : null}
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.labelKey ? resolveCopy(opt.labelKey) : opt.label}
-          </option>
-        ))}
-      </select>
+      <label className="desk-select form-select-wrap">
+        <select
+          {...fieldAriaProps(controlId, { error, helpText })}
+          name={name}
+          value={value}
+          onChange={onChange}
+          required={required}
+          disabled={disabled}
+          className={clsx('form-select')}
+          {...props}
+        >
+          {placeholder ? <option value="">{resolveCopy(placeholder)}</option> : null}
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.labelKey ? resolveCopy(opt.labelKey) : opt.label}
+            </option>
+          ))}
+        </select>
+      </label>
     </FormField>
   );
 }

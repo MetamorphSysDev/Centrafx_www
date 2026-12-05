@@ -16,12 +16,15 @@ export function useNavGroups() {
   const { actorType, isAdmin } = useAuth();
 
   return useMemo(() => {
+    let groups;
     if (isAdmin || actorType === 'admin' || actorType === 'staff') {
-      return [...PLATFORM_NAV_GROUPS, ...ADMIN_NAV_GROUPS, ACCOUNT_NAV_GROUP];
+      groups = [...PLATFORM_NAV_GROUPS, ...ADMIN_NAV_GROUPS, ACCOUNT_NAV_GROUP];
+    } else if (actorType === 'ib' || actorType === 'signal_provider') {
+      groups = [...PLATFORM_NAV_GROUPS, ...IB_NAV_GROUPS, ACCOUNT_NAV_GROUP];
+    } else {
+      groups = [...PLATFORM_NAV_GROUPS, ACCOUNT_NAV_GROUP];
     }
-    if (actorType === 'ib' || actorType === 'signal_provider') {
-      return [...PLATFORM_NAV_GROUPS, ...IB_NAV_GROUPS, ACCOUNT_NAV_GROUP];
-    }
-    return [...PLATFORM_NAV_GROUPS, ACCOUNT_NAV_GROUP];
+    // Account destinations live in header menu / bell (design-mock).
+    return groups.filter((group) => (group.items || []).length > 0);
   }, [actorType, isAdmin]);
 }

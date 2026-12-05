@@ -1,11 +1,14 @@
 import { useLocation } from 'react-router-dom';
 import NotificationBell from '@/components/layout/NotificationBell';
+import AccountMenu from '@/components/layout/AccountMenu';
+import { useTheme } from '@/hooks/useTheme';
 import { resolveCopy } from '@/utils/helpers/copy';
 import { APP_NAME } from '@/app/constants/app-constants';
 import logo from '@/assets/logo/centrafx-logo.jpg';
 
-function Header({ onToggleSidebar, onToggleSupport }) {
+function Header({ onToggleSidebar }) {
   const location = useLocation();
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <header className="app-header">
@@ -15,11 +18,18 @@ function Header({ onToggleSidebar, onToggleSupport }) {
         <span className="app-header__crumb">{location.pathname}</span>
       </div>
 
-      <div className="app-header__actions">
-        <button type="button" className="app-header__support" onClick={onToggleSupport}>
-          {resolveCopy('support.bubble')}
+      <div className="app-header__actions header-actions-cluster">
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={toggleTheme}
+          aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'}
+          title={theme === 'light' ? 'Dark' : 'Light'}
+        >
+          {theme === 'light' ? '☾' : '☀'}
         </button>
         <NotificationBell />
+        <AccountMenu />
       </div>
     </header>
   );
