@@ -58,7 +58,7 @@ export const markNotificationRead = createAsyncThunk(
     try {
       const token = getState().auth.data?.accessToken;
       const api = cfxApi(token);
-      await api.patch(`${API_ROUTES.NOTIFICATIONS}/${notificationId}/read`);
+      await api.patch(`${API_ROUTES.NOTIFICATIONS}${notificationId}/read`);
       return notificationId;
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));

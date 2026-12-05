@@ -94,7 +94,9 @@ export const API_ROUTES = {
   GAMES: '/games',
   GAMES_CANDLE: '/games',
   GAMES_LEADERBOARD: '/games',
-  NOTIFICATIONS: '/notifications',
+  // Trailing slash avoids browsers replaying a cached 301 from /notifications ->
+  // http://localhost:8080/notifications/ which strips Authorization.
+  NOTIFICATIONS: '/notifications/',
   SYSTEM_NOTIFICATIONS: '/system-notifications',
   SETTINGS: '/settings',
   PROFILE: '/profile',

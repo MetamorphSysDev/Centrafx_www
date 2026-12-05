@@ -8,6 +8,7 @@ import { refreshAccessToken } from '@/utils/api/tokenRefresh';
 
 let apiInstance = null;
 let publicInstance = null;
+let latestAccessToken = null;
 
 function isPublicAuthRequest(config) {
   const url = String(config?.url || '');
@@ -15,6 +16,7 @@ function isPublicAuthRequest(config) {
 }
 
 function endSession() {
+  latestAccessToken = null;
   localStorage.removeItem(AUTH_STORAGE_KEYS.PERSISTENT);
   sessionStorage.removeItem(AUTH_STORAGE_KEYS.SESSION);
   if (window.location.pathname !== '/login') {
@@ -38,22 +40,37 @@ function toApiError(error) {
   return err;
 }
 
-function createApiInstance(token) {
+function setAuthorizationHeader(headers, token) {
+  if (!headers || !token) return;
+  if (typeof headers.set === 'function') {
+    headers.set('Authorization', `Bearer ${token}`);
+    return;
+  }
+  headers.Authorization = `Bearer ${token}`;
+}
+
+function createApiInstance() {
   const instance = axios.create({
     baseURL: API_BASE_URL,
     headers: {
       'Content-Type': 'application/json',
     },
     withCredentials: true,
+    // Never follow absolute cross-origin redirects (cached 301s to :8080 strip auth).
+    maxRedirects: 0,
   });
 
   instance.interceptors.request.use(
     (config) => {
-      if (token && !config.headers.Authorization) {
-        config.headers.Authorization = `Bearer ${token}`;
+      if (latestAccessToken) {
+        setAuthorizationHeader(config.headers, latestAccessToken);
       }
       if (config.data instanceof FormData) {
-        delete config.headers['Content-Type'];
+        if (typeof config.headers?.delete === 'function') {
+          config.headers.delete('Content-Type');
+        } else if (config.headers) {
+          delete config.headers['Content-Type'];
+        }
       }
       return config;
     },
@@ -66,14 +83,16 @@ function createApiInstance(token) {
       const status = error.response?.status;
       const original = error.config;
 
-      if (status === 401 && original && !isPublicAuthRequest(original)) {
-        if (!original.cfxRetried) {
-          const accessToken = await refreshAccessToken();
-          if (accessToken) {
-            original.cfxRetried = true;
-            original.headers.Authorization = `Bearer ${accessToken}`;
-            return instance.request(original);
-          }
+      // Only clear the session when refresh itself fails. A resource 401 after a
+      // successful refresh (e.g. notify misroute / cached redirect) must not force logout.
+      if (status === 401 && original && !isPublicAuthRequest(original) && !original.cfxRetried) {
+        original.cfxRetried = true;
+        const accessToken = await refreshAccessToken();
+        if (accessToken) {
+          latestAccessToken = accessToken;
+          original.headers = original.headers || {};
+          setAuthorizationHeader(original.headers, accessToken);
+          return instance.request(original);
         }
         endSession();
       }
@@ -86,11 +105,18 @@ function createApiInstance(token) {
 }
 
 export function cfxApi(token) {
+  if (token) {
+    latestAccessToken = token;
+  }
+
   if (!token) {
-    if (!publicInstance) publicInstance = createApiInstance(null);
+    if (!publicInstance) publicInstance = createApiInstance();
     return publicInstance;
   }
-  apiInstance = createApiInstance(token);
+
+  if (!apiInstance) {
+    apiInstance = createApiInstance();
+  }
   return apiInstance;
 }
 
