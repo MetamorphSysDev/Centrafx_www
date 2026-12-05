@@ -1,0 +1,29 @@
+.main-dashboard {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  &__hero {
+    grid-column: 1 / -1;
+  }
+}
+
+.stack-list {
+  list-style: none;
+  display: grid;
+  gap: 0.65rem;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--cfx-border);
+  }
+}
+
+.countdown {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--cfx-primary);
+}

@@ -1,0 +1,67 @@
+@use 'fonts';
+@use 'variables' as *;
+@use 'sidebar';
+@use 'cards';
+@use 'tables';
+@use 'forms';
+@use 'buttons';
+@use 'layout';
+@use 'auth';
+@use 'main-dashboard';
+@use 'community';
+@use 'games';
+@use 'signals-desk';
+@use 'tabs';
+@use 'analysis';
+@use 'misc-ui';
+@use 'mobile-native';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+body {
+  font-family: $body-font;
+  font-size: $font-base;
+  background-color: $body-bg;
+  color: $cfx-text;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: $cfx-primary;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.nav-icon {
+  width: 1.25rem;
+  display: inline-grid;
+  place-items: center;
+}

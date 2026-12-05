@@ -1,0 +1,110 @@
+@use 'variables' as *;
+
+.data-table {
+  display: grid;
+  gap: 0.75rem;
+
+  &__scroll {
+    overflow: auto;
+    border: 1px solid $cfx-border;
+    border-radius: 12px;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 640px;
+  }
+
+  &__th,
+  &__td {
+    padding: 0.75rem 0.9rem;
+    border-bottom: 1px solid $cfx-border;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  &__th {
+    color: $cfx-text-muted;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: $cfx-bg-elevated;
+  }
+
+  &__row--clickable {
+    cursor: pointer;
+
+    &:hover {
+      background: rgba($cfx-primary, 0.06);
+    }
+  }
+
+  &__cards {
+    display: none;
+    gap: 0.75rem;
+  }
+}
+
+.data-table-card {
+  border: 1px solid $cfx-border;
+  border-radius: 12px;
+  padding: 0.9rem;
+  background: $cfx-bg-elevated;
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.65rem;
+  }
+
+  &__grid {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 0.5rem;
+
+    dt {
+      color: $cfx-text-muted;
+      font-size: 0.85rem;
+    }
+  }
+}
+
+.row-actions {
+  position: relative;
+  display: inline-flex;
+
+  &__menu {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    min-width: 160px;
+    background: $cfx-bg-card;
+    border: 1px solid $cfx-border;
+    border-radius: 12px;
+    padding: 0.35rem;
+    z-index: 20;
+    box-shadow: var(--cfx-shadow);
+  }
+
+  &__item {
+    width: 100%;
+    text-align: left;
+    padding: 0.55rem 0.7rem;
+    border: 0;
+    background: transparent;
+    color: $cfx-text;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:hover {
+      background: rgba($cfx-primary, 0.1);
+    }
+  }
+}

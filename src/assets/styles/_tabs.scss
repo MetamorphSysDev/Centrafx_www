@@ -1,0 +1,20 @@
+.tabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+
+  &__btn {
+    border: 1px solid var(--cfx-border);
+    background: var(--cfx-bg-card);
+    color: var(--cfx-silver);
+    border-radius: 999px;
+    padding: 0.45rem 0.9rem;
+    cursor: pointer;
+
+    &--active {
+      background: rgba(0, 163, 255, 0.16);
+      border-color: var(--cfx-primary);
+      color: var(--cfx-text);
+    }
+  }
+}

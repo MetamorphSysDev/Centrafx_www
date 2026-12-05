@@ -1,0 +1,141 @@
+@use 'variables' as *;
+
+.form-field {
+  display: grid;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+
+  &--error .form-input,
+  &--error .form-textarea,
+  &--error .form-select {
+    border-color: $cfx-danger;
+  }
+
+  &__label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  &__label {
+    font-weight: 600;
+    color: $cfx-silver;
+  }
+
+  &__required {
+    color: $cfx-primary;
+    margin-left: 0.2rem;
+  }
+
+  &__help,
+  &__error {
+    font-size: 0.85rem;
+  }
+
+  &__error {
+    color: $cfx-danger;
+  }
+
+  &__help {
+    color: $cfx-text-muted;
+  }
+}
+
+.form-input,
+.form-textarea,
+.form-select {
+  width: 100%;
+  border: 1px solid $cfx-border;
+  background: $cfx-bg-elevated;
+  color: $cfx-text;
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  font: inherit;
+
+  &:focus {
+    outline: 2px solid rgba($cfx-primary, 0.35);
+    border-color: $cfx-primary;
+  }
+
+  &::placeholder {
+    color: $cfx-text-muted;
+  }
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.form-checkbox,
+.form-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: $cfx-silver;
+  cursor: pointer;
+  margin-bottom: 1rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.form-section-title {
+  font-size: 1.05rem;
+  margin: 1.25rem 0 0.75rem;
+  color: $cfx-silver;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.permissions-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.permissions-group {
+  border: 1px solid $cfx-border;
+  border-radius: var(--cfx-radius);
+  padding: 0.85rem 1rem;
+  background: rgba($cfx-primary, 0.03);
+
+  &__title {
+    font-size: 0.95rem;
+    margin: 0 0 0.65rem;
+    color: $cfx-silver;
+  }
+
+  &__items {
+    display: grid;
+    gap: 0.35rem 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+}
+
+.file-dropzone {
+  border: 1px dashed $cfx-border;
+  border-radius: var(--cfx-radius);
+  padding: 1.25rem;
+  text-align: center;
+  color: $cfx-text-muted;
+  background: rgba($cfx-primary, 0.04);
+  cursor: pointer;
+
+  &--active {
+    border-color: $cfx-primary;
+    color: $cfx-text;
+  }
+}

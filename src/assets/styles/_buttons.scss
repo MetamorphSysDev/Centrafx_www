@@ -1,0 +1,54 @@
+@use 'variables' as *;
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &--block {
+    width: 100%;
+  }
+}
+
+.btn-md {
+  padding: 0.65rem 1.15rem;
+  font-size: 0.95rem;
+}
+
+.btn-sm {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.btn-primary {
+  color: $cfx-text;
+  background: var(--cfx-gradient);
+  box-shadow: var(--cfx-shadow);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
+
+.btn-ghost {
+  color: $cfx-silver;
+  background: transparent;
+  border-color: $cfx-border;
+}
+
+.btn-danger {
+  color: $cfx-text;
+  background: $cfx-danger;
+}

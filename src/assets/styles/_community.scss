@@ -1,0 +1,61 @@
+.community-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 1rem;
+  min-height: 60vh;
+}
+
+.community-rooms {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+
+  &__item {
+    border: 1px solid var(--cfx-border);
+    background: transparent;
+    color: var(--cfx-silver);
+    border-radius: 10px;
+    padding: 0.6rem 0.7rem;
+    text-align: left;
+    cursor: pointer;
+
+    &--active {
+      background: rgba(0, 163, 255, 0.14);
+      border-color: var(--cfx-primary);
+      color: var(--cfx-text);
+    }
+  }
+}
+
+.community-chat {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 60vh;
+
+  &__messages {
+    overflow: auto;
+    display: grid;
+    gap: 0.75rem;
+    padding-right: 0.25rem;
+  }
+
+  &__message {
+    border: 1px solid var(--cfx-border);
+    border-radius: 12px;
+    padding: 0.75rem;
+    background: var(--cfx-bg-elevated);
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.35rem;
+    }
+  }
+
+  &__composer {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+}

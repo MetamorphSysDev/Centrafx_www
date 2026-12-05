@@ -1,0 +1,72 @@
+@use 'variables' as *;
+
+.auth-layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+
+  &__brand {
+    padding: 2.5rem;
+    display: grid;
+    align-content: center;
+    gap: 1.5rem;
+    background: radial-gradient(circle at 20% 20%, rgba($cfx-primary, 0.22), transparent 45%), $cfx-bg-elevated;
+    border-right: 1px solid $cfx-border;
+  }
+
+  &__logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    object-fit: cover;
+  }
+
+  &__facts {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  &__fact {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid $cfx-border;
+    border-radius: 12px;
+    background: rgba($cfx-bg-card, 0.7);
+
+    span {
+      color: $cfx-text-muted;
+    }
+  }
+
+  &__card {
+    display: grid;
+    align-content: center;
+    padding: 2rem;
+    max-width: 480px;
+    margin: auto;
+    width: 100%;
+  }
+
+  &__title {
+    font-size: 1.8rem;
+    margin-bottom: 0.35rem;
+  }
+
+  &__subtitle {
+    color: $cfx-text-muted;
+    margin-bottom: 1.25rem;
+  }
+}
+
+.auth-form {
+  display: grid;
+  gap: 0.25rem;
+
+  &__link {
+    color: $cfx-primary;
+    text-decoration: none;
+    font-size: 0.9rem;
+  }
+}

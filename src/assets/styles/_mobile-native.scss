@@ -1,0 +1,100 @@
+@use 'variables' as *;
+
+@media (max-width: 1100px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 35;
+
+    &--visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  .sidebar {
+    transform: translateX(-100%);
+
+    &--open {
+      transform: translateX(0);
+    }
+  }
+
+  .main-content,
+  .app-layout--collapsed .main-content {
+    margin-left: 0;
+  }
+
+  .app-header__menu {
+    display: inline-flex;
+  }
+
+  .app-header__trail {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: $mobile-nav-height;
+    background: rgba($cfx-bg-elevated, 0.96);
+    border-top: 1px solid $cfx-border;
+    backdrop-filter: blur(10px);
+    z-index: 45;
+
+    &__item {
+      display: grid;
+      place-items: center;
+      gap: 0.15rem;
+      text-decoration: none;
+      color: $cfx-text-muted;
+      font-size: 0.68rem;
+
+      &--active {
+        color: $cfx-primary;
+      }
+    }
+  }
+
+  .main-content__inner {
+    padding-bottom: calc(#{$mobile-nav-height} + 1.25rem);
+  }
+
+  .auth-layout {
+    grid-template-columns: 1fr;
+
+    &__brand {
+      display: none;
+    }
+  }
+
+  .main-dashboard,
+  .analysis-grid,
+  .games-coming-grid,
+  .signals-desk,
+  .community-layout,
+  .games-candle__controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .data-table__scroll {
+    display: none;
+  }
+
+  .data-table__cards {
+    display: grid;
+  }
+}

@@ -1,0 +1,30 @@
+@use 'variables' as *;
+
+.card {
+  background: $cfx-bg-card;
+  border: 1px solid $cfx-border;
+  border-radius: var(--cfx-radius);
+  padding: 1.1rem 1.2rem;
+  box-shadow: var(--cfx-shadow);
+
+  &--accent {
+    background: linear-gradient(160deg, rgba($cfx-primary, 0.18), rgba($cfx-bg-card, 0.98));
+    border-color: rgba($cfx-primary, 0.35);
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+
+  &__eyebrow {
+    color: $cfx-primary;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.35rem;
+  }
+}
