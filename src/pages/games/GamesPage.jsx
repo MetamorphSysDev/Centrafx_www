@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchGames, submitCandlePrediction } from '@/store/features/games/gamesSlice';
+import EmptyState from '@/components/common/EmptyState';
 import { resolveCopy } from '@/utils/helpers/copy';
 
 function GamesPage() {
@@ -65,7 +66,7 @@ function GamesPage() {
                 </g>
               </svg>
             ) : (
-              <p className="muted">{resolveCopy('common.noRecords')}</p>
+              <EmptyState compact title="common.noRecords" />
             )}
 
             <div className="predict-row">
@@ -121,7 +122,7 @@ function GamesPage() {
                 </div>
               ))
             ) : (
-              <p className="muted">{resolveCopy('common.noRecords')}</p>
+              <EmptyState compact title="common.noRecords" />
             )}
           </div>
         </div>

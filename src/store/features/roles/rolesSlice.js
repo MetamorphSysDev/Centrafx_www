@@ -11,14 +11,40 @@ import {
 import { flattenPermissions } from '@/utils/helpers/permissions';
 import { triggerSuccessNotification } from '@/store/features/notificationsSlice';
 
+const SYSTEM_ROLE_NAMES = new Set([
+  'admin',
+  'staff',
+  'ib',
+  'client',
+  'signal provider',
+  'signal_provider',
+]);
+
+function roleSlug(name) {
+  return String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_');
+}
+
 function mapRoleRow(row) {
   if (!row || typeof row !== 'object') return row;
+  const name = row.name ?? '';
+  const slug = roleSlug(name);
+  const isSystem =
+    Boolean(row.is_system_admin)
+    || SYSTEM_ROLE_NAMES.has(String(name).trim().toLowerCase())
+    || SYSTEM_ROLE_NAMES.has(slug);
   return {
     ...row,
     id: row.uuid ?? row.id,
-    name: row.name ?? '',
+    name,
+    slug,
     description: row.description ?? '',
-    status: row.is_system_admin ? 'active' : 'active',
+    isSystem,
+    permissionCount: Number(row.permission_count ?? row.permissionCount ?? 0),
+    userCount: Number(row.user_count ?? row.userCount ?? 0),
+    status: 'active',
     createdAt: row.created_at ?? row.createdAt ?? null,
   };
 }

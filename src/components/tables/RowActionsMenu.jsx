@@ -17,9 +17,32 @@ function RowActionsMenu({ actions = [], row }) {
 
   if (!actions.length) return null;
 
+  if (actions.length === 1) {
+    const action = actions[0];
+    return (
+      <button
+        type="button"
+        className="btn--ghost btn--sm"
+        onClick={(event) => {
+          event.stopPropagation();
+          action.onClick?.(row);
+        }}
+      >
+        {resolveCopy(action.label)}
+      </button>
+    );
+  }
+
   return (
     <div className="row-actions" ref={ref}>
-      <Button variant="ghost" size="sm" onClick={() => setOpen((v) => !v)}>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen((v) => !v);
+        }}
+      >
         common.actions
       </Button>
       {open ? (
@@ -30,7 +53,8 @@ function RowActionsMenu({ actions = [], row }) {
               type="button"
               className="row-actions__item"
               role="menuitem"
-              onClick={() => {
+              onClick={(event) => {
+                event.stopPropagation();
                 setOpen(false);
                 action.onClick?.(row);
               }}

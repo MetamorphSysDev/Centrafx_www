@@ -11,6 +11,11 @@ function alignClass(prefix, align) {
   return `${prefix}--start`;
 }
 
+function columnStyle(col) {
+  if (!col?.width) return undefined;
+  return { width: col.width, maxWidth: col.width };
+}
+
 function DataTable({
   columns = [],
   data = [],
@@ -18,7 +23,7 @@ function DataTable({
   emptyMessage = 'common.noRecords',
   onRowClick,
   actions = [],
-  actionsLabel = 'common.actions',
+  actionsLabel = '',
   actionsAlign = 'end',
   className = '',
   density = 'default',
@@ -28,7 +33,7 @@ function DataTable({
 }) {
   const { hasPermission } = usePermission();
   const emptyText = resolveCopy(emptyMessage);
-  const actionsText = resolveCopy(actionsLabel);
+  const actionsText = actionsLabel ? resolveCopy(actionsLabel) : '';
 
   const visibleActions = actions.filter(
     (action) => !action.permission || hasPermission(action.permission)
@@ -133,15 +138,30 @@ function DataTableBody({
 
       <div className="data-table__scroll">
         <table className="data-table__table">
+          <colgroup>
+            {columns.map((col) => (
+              <col key={col.key} style={columnStyle(col)} />
+            ))}
+            {showActions ? <col style={{ width: '6.5rem' }} /> : null}
+          </colgroup>
           <thead>
             <tr>
               {columns.map((col) => (
-                <th key={col.key} className={alignClass('data-table__th', col.align)}>
+                <th
+                  key={col.key}
+                  className={alignClass('data-table__th', col.align)}
+                  style={columnStyle(col)}
+                >
                   {resolveCopy(col.labelKey || col.label)}
                 </th>
               ))}
               {showActions ? (
-                <th className={alignClass('data-table__th', actionsAlign)}>{actionsText}</th>
+                <th
+                  className={alignClass('data-table__th', actionsAlign)}
+                  style={{ width: '6.5rem' }}
+                >
+                  {actionsText}
+                </th>
               ) : null}
             </tr>
           </thead>
@@ -153,7 +173,11 @@ function DataTableBody({
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
               >
                 {columns.map((col) => (
-                  <td key={col.key} className={alignClass('data-table__td', col.align)}>
+                  <td
+                    key={col.key}
+                    className={alignClass('data-table__td', col.align)}
+                    style={columnStyle(col)}
+                  >
                     {typeof col.render === 'function' ? col.render(row) : row[col.key]}
                   </td>
                 ))}
