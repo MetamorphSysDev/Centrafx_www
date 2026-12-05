@@ -1,12 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import PageHeader from '@/components/common/PageHeader';
 import Alert from '@/components/common/Alert';
 import Button from '@/components/common/Button';
 import { TextInput, Textarea, SelectField, Checkbox, FileDropzone } from '@/components/forms';
 import {
+  NOTIFICATION_AUDIENCE,
+  NOTIFICATION_CHANNEL,
   NOTIFICATION_IMAGE_ACCEPT,
   NOTIFICATION_IMAGE_MAX_BYTES,
+  NOTIFICATION_PRIMARY_ROLE,
+  NOTIFICATION_TYPE,
 } from '@/app/constants/app-constants';
 import {
   createSystemNotification,
@@ -16,23 +20,23 @@ import {
 import { resolveCopy } from '@/utils/helpers/copy';
 
 const AUDIENCE_OPTIONS = [
-  { value: 'all', labelKey: 'systemNotifications.audience.all' },
-  { value: 'role', labelKey: 'systemNotifications.audience.role' },
+  { value: NOTIFICATION_AUDIENCE.ALL, labelKey: 'systemNotifications.audience.all' },
+  { value: NOTIFICATION_AUDIENCE.ROLE, labelKey: 'systemNotifications.audience.role' },
 ];
 
 const ROLE_OPTIONS = [
-  { value: 'client', labelKey: 'nav.clients' },
-  { value: 'ib', labelKey: 'nav.ib' },
-  { value: 'staff', labelKey: 'users.roleStaff' },
-  { value: 'admin', labelKey: 'users.roleAdmin' },
-  { value: 'signal_provider', labelKey: 'nav.signalsDesk' },
+  { value: NOTIFICATION_PRIMARY_ROLE.CLIENT, labelKey: 'nav.clients' },
+  { value: NOTIFICATION_PRIMARY_ROLE.IB, labelKey: 'nav.ib' },
+  { value: NOTIFICATION_PRIMARY_ROLE.STAFF, labelKey: 'users.roleStaff' },
+  { value: NOTIFICATION_PRIMARY_ROLE.ADMIN, labelKey: 'users.roleAdmin' },
+  { value: NOTIFICATION_PRIMARY_ROLE.SIGNAL_PROVIDER, labelKey: 'nav.signalsDesk' },
 ];
 
 const INITIAL = {
   title: '',
   body: '',
-  audience: 'all',
-  primaryRole: 'client',
+  audience: NOTIFICATION_AUDIENCE.ALL,
+  primaryRole: NOTIFICATION_PRIMARY_ROLE.CLIENT,
   push: false,
 };
 
@@ -49,6 +53,18 @@ function SystemNotificationsPage() {
   const [form, setForm] = useState(INITIAL);
   const [errors, setErrors] = useState({});
   const [localPreview, setLocalPreview] = useState(null);
+  const previewGenerationRef = useRef(0);
+  const localPreviewRef = useRef(null);
+
+  useEffect(() => {
+    localPreviewRef.current = localPreview;
+  }, [localPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewRef.current) URL.revokeObjectURL(localPreviewRef.current);
+    };
+  }, []);
 
   const onChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -64,17 +80,41 @@ function SystemNotificationsPage() {
     [lastUpload, localPreview]
   );
 
+  const revokeLocalPreview = () => {
+    if (localPreviewRef.current) URL.revokeObjectURL(localPreviewRef.current);
+    localPreviewRef.current = null;
+    setLocalPreview(null);
+  };
+
   const onFiles = async (files) => {
     const file = files?.[0];
     if (!file) return;
-    if (localPreview) URL.revokeObjectURL(localPreview);
-    setLocalPreview(URL.createObjectURL(file));
-    await dispatch(uploadNotificationImage(file));
+    const generation = ++previewGenerationRef.current;
+    revokeLocalPreview();
+    const preview = URL.createObjectURL(file);
+    localPreviewRef.current = preview;
+    setLocalPreview(preview);
+    const result = await dispatch(uploadNotificationImage(file));
+    if (previewGenerationRef.current !== generation) {
+      URL.revokeObjectURL(preview);
+      return;
+    }
+    if (uploadNotificationImage.rejected.match(result)) {
+      URL.revokeObjectURL(preview);
+      localPreviewRef.current = null;
+      setLocalPreview(null);
+      return;
+    }
+    if (uploadNotificationImage.fulfilled.match(result)) {
+      URL.revokeObjectURL(preview);
+      localPreviewRef.current = null;
+      setLocalPreview(null);
+    }
   };
 
   const onClearImage = () => {
-    if (localPreview) URL.revokeObjectURL(localPreview);
-    setLocalPreview(null);
+    previewGenerationRef.current += 1;
+    revokeLocalPreview();
     dispatch(clearLastUpload());
   };
 
@@ -83,23 +123,35 @@ function SystemNotificationsPage() {
     const next = {};
     if (!form.title.trim()) next.title = 'common.required';
     if (uploading) next.image = 'uploads.uploading';
+    if (uploadError) next.image = 'systemNotifications.uploadFailed';
     if (Object.keys(next).length) {
       setErrors(next);
       return;
     }
 
-    // Handshake: image already uploaded → post notification with managed URL
-    await dispatch(
-      createSystemNotification({
-        title: form.title.trim(),
-        body: form.body.trim(),
-        imageUrl: lastUpload?.url || undefined,
-        audience: form.audience,
-        primaryRole: form.audience === 'role' ? form.primaryRole : undefined,
-        channels: form.push ? ['in_app', 'push'] : ['in_app'],
-        type: 'system',
-      })
-    );
+    try {
+      await dispatch(
+        createSystemNotification({
+          title: form.title.trim(),
+          body: form.body.trim(),
+          imageUrl: lastUpload?.url || undefined,
+          audience: form.audience,
+          primaryRole:
+            form.audience === NOTIFICATION_AUDIENCE.ROLE ? form.primaryRole : undefined,
+          channels: form.push
+            ? [NOTIFICATION_CHANNEL.IN_APP, NOTIFICATION_CHANNEL.PUSH]
+            : [NOTIFICATION_CHANNEL.IN_APP],
+          type: NOTIFICATION_TYPE.SYSTEM,
+        })
+      ).unwrap();
+      previewGenerationRef.current += 1;
+      setForm(INITIAL);
+      setErrors({});
+      revokeLocalPreview();
+      dispatch(clearLastUpload());
+    } catch {
+      // createError is set by the slice
+    }
   };
 
   const successMessage = lastCreateResult
@@ -166,7 +218,7 @@ function SystemNotificationsPage() {
             onChange={onChange}
             options={AUDIENCE_OPTIONS}
           />
-          {form.audience === 'role' ? (
+          {form.audience === NOTIFICATION_AUDIENCE.ROLE ? (
             <SelectField
               label="systemNotifications.fields.role"
               name="primaryRole"

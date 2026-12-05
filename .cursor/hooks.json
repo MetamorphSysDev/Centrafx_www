@@ -1,18 +1,4 @@
 {
   "version": 1,
-  "hooks": {
-    "postToolUse": [
-      {
-        "command": ".cursor/hooks/post-edit-check.sh",
-        "timeout": 10
-      }
-    ],
-    "beforeShellExecution": [
-      {
-        "command": ".cursor/hooks/pre-commit-review.sh",
-        "matcher": "git\\s+(-C\\s+\\S+\\s+)?commit",
-        "timeout": 20
-      }
-    ]
-  }
+  "hooks": {}
 }

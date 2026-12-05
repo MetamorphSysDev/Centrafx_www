@@ -114,10 +114,37 @@ export const NOTIFICATION_IMAGE_ACCEPT = {
 
 export const NOTIFICATION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
+export const NOTIFICATION_AUDIENCE = {
+  ALL: 'all',
+  ROLE: 'role',
+};
+
+export const NOTIFICATION_PRIMARY_ROLE = {
+  CLIENT: 'client',
+  IB: 'ib',
+  STAFF: 'staff',
+  ADMIN: 'admin',
+  SIGNAL_PROVIDER: 'signal_provider',
+};
+
+export const NOTIFICATION_CHANNEL = {
+  IN_APP: 'in_app',
+  PUSH: 'push',
+};
+
+export const NOTIFICATION_TYPE = {
+  SYSTEM: 'system',
+};
+
+export const UPLOAD_CATEGORY = {
+  NOTIFICATION_IMAGE: 'notification-image',
+};
+
 export const MESSAGES = {
   SESSION_EXPIRED: 'Your session has expired. Please sign in again.',
   GENERIC_ERROR: 'Something went wrong. Please try again.',
   SAVED: 'Changes saved successfully.',
+  NOTIFICATION_SENT: 'Notification queued successfully.',
 };
 
 export const CHAT_HEARTBEAT_EVENT = 'heartbeat';

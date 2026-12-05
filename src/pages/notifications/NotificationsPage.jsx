@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import PageHeader from '@/components/common/PageHeader';
+import Alert from '@/components/common/Alert';
 import DataTable from '@/components/tables/DataTable';
 import {
   fetchSystemNotifications,
   markNotificationRead,
+  clearSystemNotificationsError,
 } from '@/store/features/systemNotifications/systemNotificationsSlice';
 import { formatDateTime } from '@/utils/helpers/date';
-import { resolveCopy } from '@/utils/helpers/copy';
 
 function NotificationsPage() {
   const dispatch = useDispatch();
@@ -15,6 +16,9 @@ function NotificationsPage() {
 
   useEffect(() => {
     dispatch(fetchSystemNotifications({}));
+    return () => {
+      dispatch(clearSystemNotificationsError());
+    };
   }, [dispatch]);
 
   const columns = [
@@ -38,7 +42,7 @@ function NotificationsPage() {
   ];
 
   const onRowClick = (row) => {
-    if (!row.readAt && row.id) {
+    if (!row.read && row.id) {
       dispatch(markNotificationRead(row.id));
     }
   };
@@ -46,6 +50,7 @@ function NotificationsPage() {
   return (
     <div className="page page--list">
       <PageHeader title="notifications.inboxTitle" />
+      {slice.error ? <Alert variant="danger">{slice.error}</Alert> : null}
       <section className="page__section card">
         <DataTable
           columns={columns}
@@ -56,9 +61,6 @@ function NotificationsPage() {
           onRowClick={onRowClick}
         />
       </section>
-      {!slice.loading && slice.items.length === 0 ? (
-        <p className="page__muted">{resolveCopy('notifications.empty')}</p>
-      ) : null}
     </div>
   );
 }

@@ -1,6 +1,10 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { cfxApi } from '@/utils/api/clients';
-import { API_ROUTES, MESSAGES } from '@/app/constants/app-constants';
+import {
+  API_ROUTES,
+  MESSAGES,
+  UPLOAD_CATEGORY,
+} from '@/app/constants/app-constants';
 import {
   parseApiData,
   parsePaginatedResponse,
@@ -12,16 +16,22 @@ import { triggerSuccessNotification } from '@/store/features/notificationsSlice'
 function mapNotificationRow(row) {
   if (!row || typeof row !== 'object') return row;
   const metadata = row.metadata || row.payload || {};
+  const readAt = row.readAt ?? row.read_at ?? null;
+  const read = Boolean(readAt || row.read);
   return {
     ...row,
     id: row.id ?? row.uuid,
     title: row.title ?? '',
     body: row.body ?? row.message ?? '',
     imageUrl: row.imageUrl ?? row.image_url ?? metadata.imageUrl ?? metadata.image_url ?? null,
-    readAt: row.readAt ?? row.read_at ?? null,
+    readAt,
     createdAt: row.createdAt ?? row.created_at ?? null,
-    read: Boolean(row.readAt || row.read_at || row.read),
+    read,
   };
+}
+
+function isCurrentUpload(state, action) {
+  return action.meta.requestId === state.currentUploadRequestId;
 }
 
 export const fetchSystemNotifications = createAsyncThunk(
@@ -64,7 +74,7 @@ export const uploadNotificationImage = createAsyncThunk(
       const api = cfxApi(token);
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('category', 'notification-image');
+      formData.append('category', UPLOAD_CATEGORY.NOTIFICATION_IMAGE);
       const response = await api.post(API_ROUTES.UPLOADS, formData);
       const data = parseApiData(response) || {};
       if (!data.url) {
@@ -85,7 +95,7 @@ export const createSystemNotification = createAsyncThunk(
       const api = cfxApi(token);
       const response = await api.post(API_ROUTES.SYSTEM_NOTIFICATIONS, payload);
       const data = parseApiData(response) || {};
-      dispatch(triggerSuccessNotification(MESSAGES.SAVED));
+      dispatch(triggerSuccessNotification(MESSAGES.NOTIFICATION_SENT));
       return data;
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
@@ -107,6 +117,7 @@ const initialState = {
   unreadCount: 0,
   lastCreateResult: null,
   lastUpload: null,
+  currentUploadRequestId: null,
 };
 
 const systemNotificationsSlice = createSlice({
@@ -121,6 +132,8 @@ const systemNotificationsSlice = createSlice({
     clearLastUpload(state) {
       state.lastUpload = null;
       state.uploadError = null;
+      state.uploading = false;
+      state.currentUploadRequestId = null;
     },
   },
   extraReducers: (builder) => {
@@ -148,18 +161,26 @@ const systemNotificationsSlice = createSlice({
         );
         state.unreadCount = state.items.filter((n) => !n.read).length;
       })
-      .addCase(uploadNotificationImage.pending, (state) => {
+      .addCase(markNotificationRead.rejected, (state, action) => {
+        state.error = errorMessage(action.payload);
+      })
+      .addCase(uploadNotificationImage.pending, (state, action) => {
         state.uploading = true;
         state.uploadError = null;
+        state.currentUploadRequestId = action.meta.requestId;
       })
       .addCase(uploadNotificationImage.fulfilled, (state, action) => {
+        if (!isCurrentUpload(state, action)) return;
         state.uploading = false;
         state.lastUpload = action.payload;
+        state.currentUploadRequestId = null;
       })
       .addCase(uploadNotificationImage.rejected, (state, action) => {
+        if (!isCurrentUpload(state, action)) return;
         state.uploading = false;
         state.uploadError = errorMessage(action.payload);
         state.lastUpload = null;
+        state.currentUploadRequestId = null;
       })
       .addCase(createSystemNotification.pending, (state) => {
         state.creating = true;
