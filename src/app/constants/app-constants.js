@@ -13,6 +13,16 @@ export const AUTH_STORAGE_KEYS = {
   SESSION: 'centrafx-user-session',
 };
 
+export const AUTH_ME_TIMEOUT_MS = 15000;
+
+export const PUBLIC_AUTH_PATHS = Object.freeze([
+  '/auth/login',
+  '/auth/invite-signup',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/verify-email'
+]);
+
 export const ACTOR_TYPES = {
   CLIENT: 'client',
   ADMIN: 'admin',
@@ -135,6 +145,36 @@ export const NOTIFICATION_CHANNEL = {
 export const NOTIFICATION_TYPE = {
   SYSTEM: 'system',
 };
+
+export const ACCOUNT_STATUS = {
+  ACTIVE: 'active',
+  SUSPENDED: 'suspended',
+  PENDING_VERIFICATION: 'pending_verification',
+};
+
+export const SYSTEM_NOTIFICATION_AUDIENCE_OPTIONS = [
+  { value: NOTIFICATION_AUDIENCE.ALL, labelKey: 'systemNotifications.audience.all' },
+  { value: NOTIFICATION_AUDIENCE.ROLE, labelKey: 'systemNotifications.audience.role' },
+];
+
+export const SYSTEM_NOTIFICATION_ROLE_OPTIONS = [
+  { value: NOTIFICATION_PRIMARY_ROLE.CLIENT, labelKey: 'nav.clients' },
+  { value: NOTIFICATION_PRIMARY_ROLE.IB, labelKey: 'nav.ib' },
+  { value: NOTIFICATION_PRIMARY_ROLE.STAFF, labelKey: 'users.roleStaff' },
+  { value: NOTIFICATION_PRIMARY_ROLE.ADMIN, labelKey: 'users.roleAdmin' },
+  { value: NOTIFICATION_PRIMARY_ROLE.SIGNAL_PROVIDER, labelKey: 'nav.signalsDesk' },
+];
+
+export const USER_FORM_ROLE_OPTIONS = [
+  { value: NOTIFICATION_PRIMARY_ROLE.STAFF, labelKey: 'users.roleStaff' },
+  { value: NOTIFICATION_PRIMARY_ROLE.ADMIN, labelKey: 'users.roleAdmin' },
+];
+
+export const ACCOUNT_STATUS_OPTIONS = [
+  { value: ACCOUNT_STATUS.ACTIVE, labelKey: 'users.statusActive' },
+  { value: ACCOUNT_STATUS.SUSPENDED, labelKey: 'users.statusSuspended' },
+  { value: ACCOUNT_STATUS.PENDING_VERIFICATION, labelKey: 'users.statusPending' },
+];
 
 export const UPLOAD_CATEGORY = {
   NOTIFICATION_IMAGE: 'notification-image',

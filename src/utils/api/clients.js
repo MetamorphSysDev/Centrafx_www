@@ -1,17 +1,13 @@
 import axios from 'axios';
-import { API_BASE_URL, AUTH_STORAGE_KEYS } from '@/app/constants/app-constants';
+import {
+  API_BASE_URL,
+  AUTH_STORAGE_KEYS,
+  PUBLIC_AUTH_PATHS
+} from '@/app/constants/app-constants';
 import { refreshAccessToken } from '@/utils/api/tokenRefresh';
 
 let apiInstance = null;
 let publicInstance = null;
-
-const PUBLIC_AUTH_PATHS = [
-  '/auth/login',
-  '/auth/invite-signup',
-  '/auth/forgot-password',
-  '/auth/reset-password',
-  '/auth/verify-email',
-];
 
 function isPublicAuthRequest(config) {
   const url = String(config?.url || '');

@@ -1,7 +1,12 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { toRejectedValue, errorMessage, parseApiData } from '@/utils/helpers/api';
 import { cfxApi } from '@/utils/api/clients';
-import { API_ROUTES, AUTH_STORAGE_KEYS, MESSAGES } from '@/app/constants/app-constants';
+import {
+  API_ROUTES,
+  AUTH_ME_TIMEOUT_MS,
+  AUTH_STORAGE_KEYS,
+  MESSAGES
+} from '@/app/constants/app-constants';
 import { permissionsForActorType } from '@/utils/helpers/permissions';
 import {
   triggerSuccessNotification,
@@ -96,8 +101,6 @@ const initialState = {
   loading: false,
   error: null,
 };
-
-const AUTH_ME_TIMEOUT_MS = 15000;
 
 export const authLogin = createAsyncThunk(
   'auth/login',

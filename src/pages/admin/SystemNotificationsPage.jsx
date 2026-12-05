@@ -11,6 +11,8 @@ import {
   NOTIFICATION_IMAGE_MAX_BYTES,
   NOTIFICATION_PRIMARY_ROLE,
   NOTIFICATION_TYPE,
+  SYSTEM_NOTIFICATION_AUDIENCE_OPTIONS,
+  SYSTEM_NOTIFICATION_ROLE_OPTIONS,
 } from '@/app/constants/app-constants';
 import {
   createSystemNotification,
@@ -18,19 +20,6 @@ import {
   clearLastUpload,
 } from '@/store/features/systemNotifications/systemNotificationsSlice';
 import { resolveCopy } from '@/utils/helpers/copy';
-
-const AUDIENCE_OPTIONS = [
-  { value: NOTIFICATION_AUDIENCE.ALL, labelKey: 'systemNotifications.audience.all' },
-  { value: NOTIFICATION_AUDIENCE.ROLE, labelKey: 'systemNotifications.audience.role' },
-];
-
-const ROLE_OPTIONS = [
-  { value: NOTIFICATION_PRIMARY_ROLE.CLIENT, labelKey: 'nav.clients' },
-  { value: NOTIFICATION_PRIMARY_ROLE.IB, labelKey: 'nav.ib' },
-  { value: NOTIFICATION_PRIMARY_ROLE.STAFF, labelKey: 'users.roleStaff' },
-  { value: NOTIFICATION_PRIMARY_ROLE.ADMIN, labelKey: 'users.roleAdmin' },
-  { value: NOTIFICATION_PRIMARY_ROLE.SIGNAL_PROVIDER, labelKey: 'nav.signalsDesk' },
-];
 
 const INITIAL = {
   title: '',
@@ -216,7 +205,7 @@ function SystemNotificationsPage() {
             name="audience"
             value={form.audience}
             onChange={onChange}
-            options={AUDIENCE_OPTIONS}
+            options={SYSTEM_NOTIFICATION_AUDIENCE_OPTIONS}
           />
           {form.audience === NOTIFICATION_AUDIENCE.ROLE ? (
             <SelectField
@@ -224,7 +213,7 @@ function SystemNotificationsPage() {
               name="primaryRole"
               value={form.primaryRole}
               onChange={onChange}
-              options={ROLE_OPTIONS}
+              options={SYSTEM_NOTIFICATION_ROLE_OPTIONS}
             />
           ) : null}
           <Checkbox

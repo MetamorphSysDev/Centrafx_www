@@ -8,7 +8,13 @@ import Loader from '@/components/common/Loader';
 import StatusBadge from '@/components/common/StatusBadge';
 import { TextInput, SelectField } from '@/components/forms';
 import Can from '@/components/guards/Can';
-import { ROUTES, PASSWORD_MIN } from '@/app/constants/app-constants';
+import {
+  ACCOUNT_STATUS_OPTIONS,
+  NOTIFICATION_PRIMARY_ROLE,
+  PASSWORD_MIN,
+  ROUTES,
+  USER_FORM_ROLE_OPTIONS,
+} from '@/app/constants/app-constants';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { formatDateTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
@@ -19,24 +25,13 @@ import {
   clearSelectedUser,
 } from '@/store/features/users/usersSlice';
 
-const PRIMARY_ROLE_OPTIONS = [
-  { value: 'staff', labelKey: 'users.roleStaff' },
-  { value: 'admin', labelKey: 'users.roleAdmin' },
-];
-
-const ACCOUNT_STATUS_OPTIONS = [
-  { value: 'active', labelKey: 'users.statusActive' },
-  { value: 'suspended', labelKey: 'users.statusSuspended' },
-  { value: 'pending_verification', labelKey: 'users.statusPending' },
-];
-
 const INITIAL_CREATE_FORM = {
   email: '',
   password: '',
   first_name: '',
   last_name: '',
   phone: '',
-  primary_role: 'staff',
+  primary_role: NOTIFICATION_PRIMARY_ROLE.STAFF,
 };
 
 function UserFormPage() {
@@ -190,7 +185,7 @@ function UserFormPage() {
               name="primary_role"
               value={form.primary_role}
               onChange={onChange}
-              options={PRIMARY_ROLE_OPTIONS}
+              options={USER_FORM_ROLE_OPTIONS}
               placeholder="users.selectPrimaryRole"
               required
             />
