@@ -28,6 +28,7 @@ import InvitationsPage from '@/pages/admin/InvitationsPage';
 import AnnouncementsPage from '@/pages/admin/AnnouncementsPage';
 import SubscriptionsPage from '@/pages/admin/SubscriptionsPage';
 import SupportInboxPage from '@/pages/admin/SupportInboxPage';
+import SystemNotificationsPage from '@/pages/admin/SystemNotificationsPage';
 import UsersPage from '@/pages/admin/UsersPage';
 import UserFormPage from '@/pages/admin/UserFormPage';
 import RolesPage from '@/pages/admin/RolesPage';
@@ -103,6 +104,9 @@ function AppRouter() {
             </Route>
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.ANNOUNCEMENT_CREATE} />}>
               <Route path={ROUTES.ADMIN_ANNOUNCEMENTS} element={<AnnouncementsPage />} />
+            </Route>
+            <Route element={<RequirePermission permission={DATA_PERMISSIONS.NOTIFICATION_CREATE} />}>
+              <Route path={ROUTES.ADMIN_SYSTEM_NOTIFICATIONS} element={<SystemNotificationsPage />} />
             </Route>
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.SUBSCRIPTION_LIST} />}>
               <Route path={ROUTES.ADMIN_SUBSCRIPTIONS} element={<SubscriptionsPage />} />

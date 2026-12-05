@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "graphify": {
+      "type": "stdio",
+      "command": "graphify-mcp",
+      "args": ["${workspaceFolder}/graphify-out/graph.json"],
+      "env": {
+        "PATH": "${env:HOME}/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"
+      }
+    },
+    "b2b-enrichment": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/tools/b2b-enrichment-mcp/.venv/bin/apollo-mcp",
+      "env": {
+        "HUNTER_API_KEY": "${env:HUNTER_API_KEY}",
+        "APOLLO_API_KEY": "${env:APOLLO_API_KEY}"
+      }
+    },
+    "leadenrich": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/tools/leadenrich-mcp/.venv/bin/leadenrich-mcp",
+      "env": {
+        "APOLLO_API_KEY": "${env:APOLLO_API_KEY}",
+        "HUNTER_API_KEY": "${env:HUNTER_API_KEY}",
+        "CLEARBIT_API_KEY": "${env:CLEARBIT_API_KEY}"
+      }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest"
+      ]
+    }
+  }
+}

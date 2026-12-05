@@ -125,6 +125,11 @@
   }
 }
 
+.file-dropzone-field {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .file-dropzone {
   border: 1px dashed $cfx-border;
   border-radius: var(--cfx-radius);
@@ -137,5 +142,39 @@
   &--active {
     border-color: $cfx-primary;
     color: $cfx-text;
+  }
+
+  &--disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  &--error {
+    border-color: $cfx-danger;
+  }
+
+  &__title {
+    font-weight: 600;
+    color: $cfx-silver;
+  }
+
+  &__help {
+    margin-top: 0.35rem;
+    font-size: 0.85rem;
+  }
+}
+
+.file-dropzone-preview {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+
+  &__image {
+    width: 100%;
+    max-width: 320px;
+    max-height: 180px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid $cfx-border;
   }
 }

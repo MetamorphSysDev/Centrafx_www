@@ -1,0 +1,3 @@
+interface:
+  display_name: "Development Code Review"
+  short_description: "On-demand JS/TS reviews; shows Critical/Warn first, edits only after confirmation"

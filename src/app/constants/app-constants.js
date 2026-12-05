@@ -43,6 +43,7 @@ export const ROUTES = {
   ADMIN_ANNOUNCEMENTS: '/admin/announcements',
   ADMIN_SUBSCRIPTIONS: '/admin/subscriptions',
   ADMIN_SUPPORT: '/admin/support',
+  ADMIN_SYSTEM_NOTIFICATIONS: '/admin/system-notifications',
   ADMIN_USERS: '/admin/users',
   ADMIN_USERS_NEW: '/admin/users/new',
   ADMIN_USER_DETAIL: '/admin/users/:uuid',
@@ -84,6 +85,7 @@ export const API_ROUTES = {
   GAMES_CANDLE: '/games',
   GAMES_LEADERBOARD: '/games',
   NOTIFICATIONS: '/notifications',
+  SYSTEM_NOTIFICATIONS: '/system-notifications',
   SETTINGS: '/settings',
   PROFILE: '/profile',
   ADMIN_IBS: '/ibs',
@@ -101,6 +103,16 @@ export const API_ROUTES = {
   IB_SUPPORT: '/support',
   UPLOADS: '/uploads',
 };
+
+/** Client-side accept map for notification image dropzone (server still verifies magic bytes). */
+export const NOTIFICATION_IMAGE_ACCEPT = {
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/gif': ['.gif'],
+  'image/webp': ['.webp'],
+};
+
+export const NOTIFICATION_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 export const MESSAGES = {
   SESSION_EXPIRED: 'Your session has expired. Please sign in again.',
@@ -186,6 +198,12 @@ export const ADMIN_NAV_GROUPS = [
         labelKey: 'nav.announcements',
         icon: 'megaphone',
         permission: DATA_PERMISSIONS.ANNOUNCEMENT_CREATE,
+      },
+      {
+        path: ROUTES.ADMIN_SYSTEM_NOTIFICATIONS,
+        labelKey: 'nav.systemNotifications',
+        icon: 'bell',
+        permission: DATA_PERMISSIONS.NOTIFICATION_CREATE,
       },
       { path: ROUTES.ADMIN_SUBSCRIPTIONS, labelKey: 'nav.subscriptions', icon: 'card', permission: DATA_PERMISSIONS.SUBSCRIPTION_LIST },
       { path: ROUTES.ADMIN_SUPPORT, labelKey: 'nav.supportInbox', icon: 'support', permission: DATA_PERMISSIONS.SUPPORT_INBOX },
