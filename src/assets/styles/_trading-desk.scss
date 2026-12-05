@@ -814,6 +814,19 @@
   border-radius: 4px;
 }
 
+.mention {
+  font-weight: 700;
+  color: var(--cfx-primary);
+  background: var(--cfx-primary-soft);
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+
+  &--me {
+    color: var(--cfx-on-accent);
+    background: var(--cfx-primary);
+  }
+}
+
 .settings-panel {
   max-width: 560px;
 }
@@ -1551,8 +1564,15 @@
   gap: 0.55rem;
   padding: 0.8rem;
   border-top: 1px solid var(--cfx-border-soft);
+  align-items: end;
+
+  &__input-wrap {
+    position: relative;
+    min-width: 0;
+  }
 
   textarea {
+    width: 100%;
     resize: vertical;
     min-height: 44px;
     border: 1px solid var(--cfx-border);
@@ -1561,6 +1581,76 @@
     color: var(--cfx-text);
     padding: 0.55rem 0.7rem;
   }
+}
+
+.mention-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 0.35rem);
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--cfx-bg-card);
+  border: 1px solid var(--cfx-border);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--cfx-text) 12%, transparent);
+  max-height: 220px;
+  overflow: auto;
+  z-index: 5;
+
+  &__item {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--cfx-text);
+    text-align: left;
+    padding: 0.45rem 0.55rem;
+    border-radius: 6px;
+    cursor: pointer;
+
+    &.is-active,
+    &:hover {
+      background: var(--cfx-primary-soft);
+      color: var(--cfx-primary);
+    }
+  }
+}
+
+.chat-user-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--cfx-border-soft);
+  border-radius: 8px;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.7rem;
+    cursor: pointer;
+    border-bottom: 1px solid var(--cfx-border-soft);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    span {
+      display: grid;
+      gap: 0.1rem;
+    }
+  }
+}
+
+.rooms__empty {
+  padding: 0.75rem;
 }
 
 .btn--primary {

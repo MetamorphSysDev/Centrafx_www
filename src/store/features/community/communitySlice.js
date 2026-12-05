@@ -7,25 +7,131 @@ import {
   errorMessage,
 } from '@/utils/helpers/api';
 
+function senderDisplayName(msg) {
+  const sender = msg?.sender;
+  if (sender) {
+    const fromParts = [sender.firstName, sender.lastName].filter(Boolean).join(' ').trim();
+    if (fromParts) return fromParts;
+    if (sender.displayUsername) return sender.displayUsername;
+  }
+  return (
+    msg?.authorName
+    || [msg?.first_name, msg?.last_name].filter(Boolean).join(' ').trim()
+    || msg?.display_username
+    || 'Trader'
+  );
+}
+
+function mapMessage(msg, currentUserId) {
+  if (!msg) return null;
+  const senderUserId = msg.senderUserId || msg.sender_user_uuid || msg.authorId || msg.author?.id;
+  return {
+    ...msg,
+    id: msg.id || msg.uuid,
+    body: msg.body,
+    createdAt: msg.createdAt || msg.created_at,
+    senderUserId,
+    metadata: msg.metadata || {},
+    authorName: senderDisplayName(msg),
+    authorId: senderUserId,
+    me: Boolean(
+      msg.me
+      || (currentUserId && senderUserId && String(senderUserId) === String(currentUserId))
+    ),
+  };
+}
+
+function mapRoom(room) {
+  return {
+    id: room.id || room.uuid,
+    name: room.title || room.name || (room.roomType === 'ib_private' ? 'IB Community' : 'Group'),
+    roomType: room.roomType || room.room_type,
+    memberCount: room.memberCount ?? room.member_count,
+    ...room,
+  };
+}
+
 export const fetchCommunity = createAsyncThunk(
   'community/fetchList',
   async (_params = {}, { getState, rejectWithValue }) => {
     try {
       const token = getState().auth.data?.accessToken;
       const api = cfxApi(token);
-      const response = await api.get(API_ROUTES.CHAT_ROOMS_ME);
+      const response = await api.get(API_ROUTES.CHAT_ROOMS);
+      const data = parseApiData(response);
+      const rooms = Array.isArray(data)
+        ? data
+        : data?.rooms || data?.items || [];
+      const items = rooms.map(mapRoom);
+      return { items, total: items.length };
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const createGroupRoom = createAsyncThunk(
+  'community/createGroup',
+  async ({ title, memberUserUuids = [] }, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.post(API_ROUTES.CHAT_ROOMS, {
+        title,
+        memberUserUuids,
+      });
       const room = parseApiData(response);
-      if (!room) return { items: [], total: 0 };
-      return {
-        items: [
-          {
-            id: room.id || room.uuid,
-            name: room.title || 'IB Community',
-            ...room,
-          },
-        ],
-        total: 1,
-      };
+      return mapRoom(room);
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const fetchRoomMembers = createAsyncThunk(
+  'community/fetchMembers',
+  async ({ roomId }, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.get(API_ROUTES.CHAT_ROOM_MEMBERS(roomId));
+      const data = parseApiData(response);
+      const members = Array.isArray(data) ? data : data?.members || [];
+      return { roomId, members };
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const addRoomMembers = createAsyncThunk(
+  'community/addMembers',
+  async ({ roomId, userUuids }, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.post(API_ROUTES.CHAT_ROOM_MEMBERS(roomId), { userUuids });
+      const data = parseApiData(response);
+      const members = Array.isArray(data) ? data : data?.members || [];
+      return { roomId, members };
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const searchNetworkUsers = createAsyncThunk(
+  'community/searchNetworkUsers',
+  async ({ q = '', limit = 20 } = {}, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.get(API_ROUTES.CHAT_NETWORK_USERS, {
+        params: { q, limit },
+      });
+      const data = parseApiData(response);
+      const users = Array.isArray(data) ? data : data?.users || [];
+      return users;
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -37,6 +143,7 @@ export const fetchChatMessages = createAsyncThunk(
   async ({ roomId }, { getState, rejectWithValue }) => {
     try {
       const token = getState().auth.data?.accessToken;
+      const currentUserId = getState().auth.data?.actor?.uuid || getState().auth.data?.actor?.id;
       const api = cfxApi(token);
       const response = await api.get(`${API_ROUTES.CHAT_ROOMS}/${roomId}/messages`);
       const data = parseApiData(response);
@@ -44,18 +151,10 @@ export const fetchChatMessages = createAsyncThunk(
         ? data
         : data?.items || data?.messages || data?.rows || [];
       return {
-        items: items.map((msg) => ({
-          id: msg.id || msg.uuid,
-          body: msg.body,
-          createdAt: msg.createdAt || msg.created_at,
-          authorName:
-            msg.authorName
-            || [msg.first_name, msg.last_name].filter(Boolean).join(' ')
-            || msg.display_username
-            || 'Trader',
-          author: msg.author,
-          ...msg,
-        })),
+        items: items
+          .map((msg) => mapMessage(msg, currentUserId))
+          .filter(Boolean)
+          .reverse(),
       };
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
@@ -65,19 +164,24 @@ export const fetchChatMessages = createAsyncThunk(
 
 export const sendChatMessage = createAsyncThunk(
   'community/sendMessage',
-  async ({ roomId, body }, { getState, rejectWithValue }) => {
+  async ({ roomId, body, mentions = [] }, { getState, rejectWithValue }) => {
     try {
       const token = getState().auth.data?.accessToken;
+      const currentUserId = getState().auth.data?.actor?.uuid || getState().auth.data?.actor?.id;
       const api = cfxApi(token);
-      const response = await api.post(`${API_ROUTES.CHAT_ROOMS}/${roomId}/messages`, { body });
+      const response = await api.post(`${API_ROUTES.CHAT_ROOMS}/${roomId}/messages`, {
+        body,
+        mentions,
+      });
       const msg = parseApiData(response);
-      return {
-        id: msg?.id || msg?.uuid,
-        body: msg?.body || body,
-        createdAt: msg?.createdAt || msg?.created_at,
-        authorName: 'You',
-        ...msg,
-      };
+      return mapMessage(
+        {
+          ...msg,
+          authorName: 'You',
+          me: true,
+        },
+        currentUserId
+      );
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -94,6 +198,9 @@ const initialState = {
   messages: [],
   activeRoomId: null,
   streamConnected: false,
+  members: [],
+  membersLoading: false,
+  networkUsers: [],
   data: null,
 };
 
@@ -103,9 +210,16 @@ const communitySlice = createSlice({
   reducers: {
     setActiveRoom(state, action) {
       state.activeRoomId = action.payload;
+      state.members = [];
+      state.messages = [];
+      state.streamConnected = false;
     },
     appendChatMessage(state, action) {
-      state.messages.push(action.payload);
+      const incoming = action.payload;
+      if (!incoming) return;
+      const id = incoming.id || incoming.uuid;
+      if (id && state.messages.some((m) => m.id === id)) return;
+      state.messages.push(incoming);
     },
     setStreamConnected(state, action) {
       state.streamConnected = action.payload;
@@ -115,6 +229,9 @@ const communitySlice = createSlice({
     },
     clearCommunityError(state) {
       state.error = null;
+    },
+    clearNetworkUsers(state) {
+      state.networkUsers = [];
     },
   },
   extraReducers: (builder) => {
@@ -135,11 +252,41 @@ const communitySlice = createSlice({
         state.loading = false;
         state.error = errorMessage(action.payload);
       })
+      .addCase(createGroupRoom.fulfilled, (state, action) => {
+        if (!action.payload) return;
+        state.items = [...state.items, action.payload];
+        state.total = state.items.length;
+        state.activeRoomId = action.payload.id;
+        state.messages = [];
+      })
+      .addCase(fetchRoomMembers.pending, (state) => {
+        state.membersLoading = true;
+      })
+      .addCase(fetchRoomMembers.fulfilled, (state, action) => {
+        state.membersLoading = false;
+        state.members = action.payload.members;
+        const room = state.items.find((r) => r.id === action.payload.roomId);
+        if (room) room.memberCount = action.payload.members.length;
+      })
+      .addCase(fetchRoomMembers.rejected, (state) => {
+        state.membersLoading = false;
+      })
+      .addCase(addRoomMembers.fulfilled, (state, action) => {
+        state.members = action.payload.members;
+        const room = state.items.find((r) => r.id === action.payload.roomId);
+        if (room) room.memberCount = action.payload.members.length;
+      })
+      .addCase(searchNetworkUsers.fulfilled, (state, action) => {
+        state.networkUsers = action.payload;
+      })
       .addCase(fetchChatMessages.fulfilled, (state, action) => {
         state.messages = action.payload.items;
       })
       .addCase(sendChatMessage.fulfilled, (state, action) => {
-        if (action.payload) state.messages.push(action.payload);
+        if (!action.payload) return;
+        const id = action.payload.id;
+        if (id && state.messages.some((m) => m.id === id)) return;
+        state.messages.push(action.payload);
       });
   },
 });
@@ -150,5 +297,8 @@ export const {
   setStreamConnected,
   resetChatMessages,
   clearCommunityError,
+  clearNetworkUsers,
 } = communitySlice.actions;
 export default communitySlice.reducer;
+
+export { mapMessage };
