@@ -10,7 +10,7 @@
     color: var(--cfx-silver);
     background: var(--cfx-bg-elevated);
     border: 1px solid var(--cfx-border);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     padding: 1rem;
     margin-top: 0.75rem;
   }

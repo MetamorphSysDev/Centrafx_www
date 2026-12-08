@@ -135,11 +135,7 @@ function UserFormPage() {
     <div className="page page--form">
       <PageHeader
         title={isCreate ? 'users.createTitle' : 'users.editTitle'}
-        actions={
-          <Link to={ROUTES.ADMIN_USERS} className="btn btn-secondary btn-md">
-            {resolveCopy('common.back')}
-          </Link>
-        }
+        backTo={ROUTES.ADMIN_USERS}
       />
 
       <section className="page__section card">

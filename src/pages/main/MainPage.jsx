@@ -1,280 +1,340 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
+import clsx from 'clsx';
 import { fetchMain } from '@/store/features/main/mainSlice';
 import { useAuth } from '@/hooks/useAuth';
-import { ROUTES } from '@/app/constants/app-constants';
-import { greetingTimeOfDay, formatNumber } from '@/utils/helpers/format';
-import { formatCountdown, formatRelativeTime } from '@/utils/helpers/date';
+import { usePermission } from '@/hooks/usePermission';
+import { useSignalDetail } from '@/hooks/useSignalDetail';
+import { CHAT_ACTOR_TYPES, ROUTES } from '@/app/constants/app-constants';
+import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
+import ReminderButton from '@/components/calendar/ReminderButton';
+import LevelGrid from '@/components/signals/LevelGrid';
+import SidePill from '@/components/signals/SidePill';
+import { GotIt, Receipt } from '@/components/signals/SignalAck';
+import { normalizeSignal } from '@/utils/signals/normalizeSignal';
+import { describeUpdate } from '@/utils/signals/describeUpdate';
+import {
+  beirutMinutesOfDay,
+  formatBeirutDateTime,
+  formatBeirutDay,
+  formatBeirutTime,
+  formatCountdown,
+  formatRelativeTime,
+  isSameBeirutDay,
+} from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { actorFirstName } from '@/utils/helpers/actorName';
 
-function Spark({ path, up }) {
-  if (!path) return null;
-  const area = `${path} V36 H0 Z`;
+const SOON_MS = 15 * 60 * 1000;
+const PUBLISHER_ACTOR_TYPES = ['ib', 'signal_provider'];
+
+function greetingKey() {
+  const minutes = beirutMinutesOfDay() ?? 720;
+  if (minutes < 5 * 60) return 'tk.home.evening';
+  if (minutes < 12 * 60) return 'tk.home.morning';
+  if (minutes < 18 * 60) return 'tk.home.afternoon';
+  return 'tk.home.evening';
+}
+
+function useCountdown(target) {
+  const [state, setState] = useState({ label: '', remainingMs: null });
+  useEffect(() => {
+    if (!target) return undefined;
+    const end = new Date(target).getTime();
+    const tick = () => setState({ label: formatCountdown(target), remainingMs: end - Date.now() });
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [target]);
+  return state;
+}
+
+function Empty({ loading, emptyKey = 'common.noRecords' }) {
+  return <p className="tk-empty">{resolveCopy(loading ? 'common.loading' : emptyKey)}</p>;
+}
+
+function Eyebrow({ index, label, children }) {
   return (
-    <svg
-      className={`spark spark--${up ? 'up' : 'down'}`}
-      viewBox="0 0 120 36"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path className="spark__area" d={area} />
-      <path className="spark__line" d={path} />
-    </svg>
+    <p className="tk-eyebrow">
+      {index ? <span className="tk-eyebrow__index">{index}</span> : null}
+      <span>{label}</span>
+      {children}
+    </p>
+  );
+}
+
+/** 01 · Changed — the newest publisher update, previous → current value. */
+function ChangedCard({ change, signal }) {
+  if (!change) return null;
+  return (
+    <section className="tk-changed" aria-labelledby="tk-changed-title">
+      <Eyebrow index="01" label={resolveCopy('tk.home.changed')}>
+        <span className="tk-tag">{resolveCopy('tk.home.newest')}</span>
+        <time dateTime={change.at}>{formatBeirutTime(change.at)}</time>
+        <span className="tk-muted">· {formatRelativeTime(change.at)}</span>
+      </Eyebrow>
+      <h2 id="tk-changed-title" className="tk-changed__title">
+        {resolveCopy(change.titleKey)}
+        {change.from && change.to ? (
+          <span className="tk-changed__move tnum">
+            {change.from} <span className="tk-arrow" aria-hidden="true">→</span>
+            <span className="sr-only">{resolveCopy('tk.home.to')}</span> {change.to}
+          </span>
+        ) : null}
+        {change.remaining !== null && change.remaining !== undefined && !change.to ? (
+          <span className="tk-changed__move">{resolveCopy('tk.home.remaining', { n: change.remaining })}</span>
+        ) : null}
+      </h2>
+      {change.message ? <p className="tk-changed__msg">{change.message}</p> : null}
+      <p className="tk-muted tk-small">
+        {signal?.instrument} · {resolveCopy('tk.home.reviewFirst')}
+      </p>
+    </section>
+  );
+}
+
+/** 02 · In focus — the current signal with publisher levels. */
+function InFocus({ signal, updates, receipt, isClient, acking, onAck, loading, actorType, canPublish }) {
+  if (!signal) {
+    const isPublisher = PUBLISHER_ACTOR_TYPES.includes(actorType);
+    let copyKey = 'main.noSignalAny';
+    if (actorType === 'client') copyKey = 'main.noSignal';
+    else if (isPublisher) copyKey = 'main.noSignalOwn';
+    return (
+      <section className="tk-focus">
+        <Eyebrow index="02" label={resolveCopy('tk.home.inFocus')} />
+        {loading ? (
+          <div className="tk-skeleton" aria-busy="true" aria-label={resolveCopy('common.loading')}>
+            <span className="tk-skel tk-skel--title" />
+            <span className="tk-skel tk-skel--grid" />
+            <span className="tk-skel tk-skel--line" />
+          </div>
+        ) : (
+          <p className="tk-empty">{resolveCopy(copyKey)}</p>
+        )}
+        {canPublish && isPublisher ? (
+          <Link className="tk-btn tk-btn--primary" to={ROUTES.IB_SIGNALS_DESK}>
+            {resolveCopy('main.openSignalsDesk')}
+          </Link>
+        ) : null}
+      </section>
+    );
+  }
+
+  const slMove = updates.find((u) => u.levelKey === 'signals.level.stopLoss');
+  const notes = {};
+  if (slMove) notes.sl = { text: resolveCopy('tk.level.moved', { time: formatBeirutTime(slMove.at) }) };
+  if (signal.status === 'tp_reached') notes.tp1 = { text: resolveCopy('tk.level.hit'), tone: 'buy' };
+  if (signal.status === 'sl_reached') notes.sl = { text: resolveCopy('tk.level.slHit'), tone: 'sell' };
+
+  const partial = signal.remainingPortion !== null && signal.remainingPortion < 100 && signal.isLive;
+  return (
+    <section className="tk-focus" aria-labelledby="tk-focus-title">
+      <Eyebrow index="02" label={resolveCopy('tk.home.inFocus')}>
+        <span className="tk-muted">
+          {resolveCopy('tk.home.latestFrom', { name: signal.publisher || resolveCopy('tk.strip.publisher') })}
+          {updates.length ? ` · ${resolveCopy('tk.home.updates', { n: updates.length })}` : ''}
+        </span>
+      </Eyebrow>
+      <div className="tk-focus__head">
+        <h2 id="tk-focus-title" className="tk-instrument">{signal.instrument}</h2>
+        <SidePill signal={signal} />
+        <span className="tk-status">
+          {resolveCopy(`signals.status.${signal.status}`)}
+          {partial ? ` · ${resolveCopy('signals.remaining', { n: signal.remainingPortion })}` : ''}
+        </span>
+      </div>
+      <LevelGrid signal={signal} notes={notes} />
+      <p className="tk-note">
+        <span className="tk-note__icon" aria-hidden="true">i</span>
+        {resolveCopy('tk.home.publisherLevels')}
+        {signal.publishedAt ? ` · ${resolveCopy('tk.home.published', { at: formatBeirutDateTime(signal.publishedAt) })}` : ''}
+      </p>
+      <div className="tk-focus__actions">
+        {isClient ? <GotIt receipt={receipt} acking={acking} onAck={onAck} /> : null}
+        <Link className="tk-btn tk-btn--outline" to={ROUTES.SIGNALS}>
+          {resolveCopy('tk.home.openHistory')}
+        </Link>
+      </div>
+      <Receipt receipt={receipt} />
+      {isClient && !receipt?.viewer_acknowledged ? (
+        <GotIt receipt={receipt} acking={acking} onAck={onAck} sticky />
+      ) : null}
+    </section>
+  );
+}
+
+/** 03 · Ahead — next high-impact event with live countdown. */
+function Ahead({ event, loading }) {
+  const startsAt = event?.startsAt || event?.event_at;
+  const { label, remainingMs } = useCountdown(startsAt);
+  const soon = remainingMs !== null && remainingMs > 0 && remainingMs < SOON_MS;
+  return (
+    <section className="tk-ahead" aria-labelledby="tk-ahead-title">
+      <Eyebrow index="03" label={resolveCopy('tk.home.ahead')} />
+      {!event ? (
+        <Empty loading={loading} emptyKey="tk.home.noEvent" />
+      ) : (
+        <>
+          <h2 id="tk-ahead-title" className="tk-ahead__title">
+            {event.title}
+            {event.currency ? <span className="tk-muted"> · {event.currency}</span> : null}
+          </h2>
+          {event.impact ? (
+            <p className={clsx('tk-impact', `tk-impact--${String(event.impact).toLowerCase()}`)}>
+              {resolveCopy(`calendar.impact.${String(event.impact).toLowerCase()}`)}
+            </p>
+          ) : null}
+          <p className="tk-muted">{formatBeirutDateTime(startsAt)}</p>
+          <p className={clsx('tk-countdown tnum', soon && 'tk-countdown--soon')} aria-live="off">{label}</p>
+          {event.forecast || event.previous ? (
+            <p className="tk-muted tk-small">
+              {event.forecast ? resolveCopy('tk.home.forecast', { v: event.forecast }) : ''}
+              {event.previous ? ` · ${resolveCopy('tk.home.previous', { v: event.previous })}` : ''}
+            </p>
+          ) : null}
+          <ReminderButton event={{ id: event.id || event.uuid, startsAt }} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function YourIb({ nickname, canChat }) {
+  if (!nickname) return null;
+  return (
+    <section className="tk-side-block" aria-label={resolveCopy('main.yourIb')}>
+      <Eyebrow label={resolveCopy('main.yourIb')} />
+      <div className="tk-ib">
+        <span className="tk-avatar" aria-hidden="true">{nickname.slice(0, 1).toUpperCase()}</span>
+        <p className="tk-ib__name">{nickname}</p>
+      </div>
+      {canChat ? (
+        <Link className="tk-btn tk-btn--outline tk-btn--sm" to={ROUTES.COMMUNITY}>
+          {resolveCopy('main.openRoom')}
+        </Link>
+      ) : null}
+    </section>
+  );
+}
+
+function Notices({ items }) {
+  if (!items.length) return null;
+  return (
+    <section className="tk-side-block">
+      <Eyebrow label={resolveCopy('main.announcements')} />
+      <ul className="tk-rows">
+        {items.slice(0, 3).map((item) => (
+          <li key={item.id} className="tk-row">
+            <time dateTime={item.publishedAt}>{formatRelativeTime(item.publishedAt)}</time>
+            <span className="tk-row__main">{item.title}</span>
+            <span className={clsx('tk-chip', item.source === 'ib' ? 'tk-chip--accent' : 'tk-chip--neutral')}>
+              {resolveCopy(item.source === 'ib' ? 'main.fromYourIb' : 'main.fromOrganization')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function MarketHighlight({ featured, loading }) {
+  return (
+    <section className="tk-highlight">
+      <Eyebrow label={resolveCopy('main.marketHighlight')}>
+        {featured?.source ? <span className="tk-muted">· {featured.source}</span> : null}
+        {featured?.publishedAt ? <span className="tk-muted">· {formatRelativeTime(featured.publishedAt)}</span> : null}
+      </Eyebrow>
+      {featured ? (
+        <>
+          <h3 className="tk-highlight__title">{featured.title || featured.headline}</h3>
+          {featured.summary || featured.body ? <p className="tk-muted">{featured.summary || featured.body}</p> : null}
+        </>
+      ) : (
+        <Empty loading={loading} emptyKey="main.noNews" />
+      )}
+      <Link className="tk-btn tk-btn--outline tk-btn--sm" to={ROUTES.NEWS}>
+        {resolveCopy('main.allNews')}
+      </Link>
+    </section>
   );
 }
 
 function MainPage() {
   const dispatch = useDispatch();
-  const { actor } = useAuth();
+  const { actor, actorType } = useAuth();
+  const { hasPermission } = usePermission();
   const { data, loading } = useSelector((state) => state.main);
-  const [countdown, setCountdown] = useState('—');
 
   useEffect(() => {
     dispatch(fetchMain());
   }, [dispatch]);
 
-  const nextEvent = data?.nextEvent || null;
-  const signals = data?.latestSignals || (data?.latestSignal ? [data.latestSignal] : []);
+  const latestId = data?.latestSignal?.id || null;
+  const detail = useSignalDetail(latestId);
+  const signal = useMemo(
+    () => normalizeSignal(detail.signal || data?.latestSignal),
+    [detail.signal, data?.latestSignal]
+  );
+  const updates = useMemo(
+    () => detail.updates.map((u) => describeUpdate(u, signal?.decimals)).filter(Boolean),
+    [detail.updates, signal?.decimals]
+  );
+  const change = updates[0] || null;
+  const updatesToday = updates.filter((u) => isSameBeirutDay(u.at)).length;
+
   const announcements = data?.announcements || [];
-  const featured = data?.featuredNews || null;
-  const pairs = data?.pairs || [];
-  const ibName = data?.ib?.name || null;
-  const equity = data?.equity || null;
-  const signalMix = data?.signalMix || null;
-
-  useEffect(() => {
-    const next = nextEvent?.startsAt;
-    if (!next) {
-      setCountdown('—');
-      return undefined;
-    }
-    const tick = () => setCountdown(formatCountdown(next));
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [nextEvent?.startsAt]);
-
-  const name = actor?.name || actor?.email || 'Trader';
-  const greeting = resolveCopy('main.greeting', {
-    timeOfDay: greetingTimeOfDay(),
-    name,
-  });
+  const pinned = announcements.find((item) => item.isPinned) || null;
+  const nextEvent = data?.nextEvent || null;
+  const nextStart = nextEvent?.startsAt || nextEvent?.event_at;
+  const isClient = actorType === 'client';
+  const name = actorFirstName(actor) || resolveCopy('main.traderFallback');
 
   return (
-    <div className="page page--main desk-home">
-      <div className="hero-line">
-        <h3>{greeting}</h3>
-        <p>
-          {resolveCopy('brand.tagline')}
-          {ibName ? (
-            <>
-              {' '}
-              · Your IB: <strong>{ibName}</strong>
-            </>
-          ) : null}
+    <div className="page tk-home">
+      {pinned ? (
+        <p className="tk-pinned" role="note">
+          <span className="tk-pinned__label">{resolveCopy('tk.home.pinned')}</span>
+          <span className="tk-pinned__title">{pinned.title}</span>
         </p>
-      </div>
-
-      {pairs.length ? (
-        <div className="market-strip">
-          {pairs.slice(0, 4).map((pair) => {
-            const up = Number(pair.change) >= 0;
-            return (
-              <div className="pair" key={pair.symbol || pair.id}>
-                <div className="pair__top">
-                  <div className="sym">{pair.symbol}</div>
-                  {pair.change != null ? (
-                    <div className={`delta delta--${up ? 'up' : 'down'}`}>
-                      {up ? '+' : ''}
-                      {Number(pair.change).toFixed(2)}%
-                    </div>
-                  ) : null}
-                </div>
-                <div className="px">{pair.price ?? '—'}</div>
-                <Spark path={pair.spark} up={up} />
-              </div>
-            );
-          })}
-        </div>
       ) : null}
 
-      {equity || signalMix ? (
-        <div className="charts-row">
-          {equity ? (
-            <div className="panel chart-panel">
-              <div className="panel__head">
-                <h4>Desk equity · 30d</h4>
-                {equity.change != null ? (
-                  <span
-                    className={`mono tiny chart-panel__stat ${
-                      Number(equity.change) >= 0 ? 'delta--up' : 'delta--down'
-                    }`}
-                  >
-                    {Number(equity.change) >= 0 ? '+' : ''}
-                    {Number(equity.change).toFixed(1)}%
-                  </span>
-                ) : null}
-              </div>
-              <div className="panel__body chart-panel__body">
-                {equity.svgPath ? (
-                  <svg
-                    className="equity-chart"
-                    viewBox="0 0 560 160"
-                    preserveAspectRatio="none"
-                    role="img"
-                    aria-label="Desk equity curve"
-                  >
-                    <g className="equity-chart__grid">
-                      <line x1="0" y1="40" x2="560" y2="40" />
-                      <line x1="0" y1="80" x2="560" y2="80" />
-                      <line x1="0" y1="120" x2="560" y2="120" />
-                    </g>
-                    <path className="equity-chart__line" d={equity.svgPath} />
-                  </svg>
-                ) : (
-                  <p className="muted">{resolveCopy('common.noRecords')}</p>
-                )}
-              </div>
-            </div>
-          ) : null}
+      <header className="tk-greet">
+        <p className="tk-muted tk-small">
+          {formatBeirutDay(new Date())} · {formatBeirutTime(new Date())} {resolveCopy('common.beirut')}
+        </p>
+        <h1 className="tk-greet__title">{resolveCopy(greetingKey(), { name })}</h1>
+        <p className="tk-greet__sub">
+          {resolveCopy('tk.home.brief')}
+          {updatesToday && signal?.publisher
+            ? ` · ${resolveCopy('tk.home.updatesToday', { n: updatesToday, name: signal.publisher })}`
+            : ''}
+          {nextEvent && nextStart ? ` · ${resolveCopy('tk.home.eventIn', { title: nextEvent.title, time: formatBeirutTime(nextStart) })}` : ''}
+        </p>
+      </header>
 
-          {signalMix ? (
-            <div className="panel chart-panel">
-              <div className="panel__head">
-                <h4>Signal mix</h4>
-                {signalMix.live != null ? (
-                  <span className="mono tiny chart-panel__stat">{signalMix.live} live</span>
-                ) : null}
-              </div>
-              <div className="panel__body mix-panel">
-                <div className="mix-legend">
-                  <div className="mix-legend__row">
-                    <span className="swatch swatch--buy" />
-                    <span>BUY bias</span>
-                    <strong>{signalMix.buy ?? '—'}</strong>
-                  </div>
-                  <div className="mix-legend__row">
-                    <span className="swatch swatch--sell" />
-                    <span>SELL bias</span>
-                    <strong>{signalMix.sell ?? '—'}</strong>
-                  </div>
-                  {signalMix.hitRate != null ? (
-                    <div className="mix-bars">
-                      <div className="mix-bars__label">Hit rate · 7d</div>
-                      <div className="bar-track">
-                        <div
-                          className="bar-fill"
-                          style={{ width: `${Math.min(100, Number(signalMix.hitRate))}%` }}
-                        />
-                      </div>
-                      <div className="mix-bars__meta">
-                        <span>Wins {signalMix.wins ?? '—'}</span>
-                        <span>{signalMix.hitRate}%</span>
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          ) : null}
+      <div className="tk-home__grid">
+        <div className="tk-home__main">
+          <ChangedCard change={change} signal={signal} />
+          <InFocus
+            signal={signal}
+            updates={updates}
+            receipt={detail.receipt}
+            isClient={isClient}
+            acking={detail.acking}
+            onAck={detail.acknowledge}
+            loading={loading || detail.loading}
+            actorType={actorType}
+            canPublish={hasPermission(DATA_PERMISSIONS.SIGNAL_CREATE)}
+          />
+          <MarketHighlight featured={data?.featuredNews || null} loading={loading} />
         </div>
-      ) : null}
-
-      <div className="pulse">
-        <div className="panel">
-          <div className="panel__head">
-            <h4>{resolveCopy('main.latestSignal')}</h4>
-            <Link to={ROUTES.SIGNALS}>{resolveCopy('common.viewAll')}</Link>
-          </div>
-          <div className="panel__body">
-            {signals.length ? (
-              signals.slice(0, 3).map((signal) => {
-                const buy = String(signal.direction).toUpperCase() === 'BUY';
-                return (
-                  <div className="signal-row" key={signal.id || `${signal.pair}-${signal.publishedAt}`}>
-                    <span className={`badge badge--${buy ? 'buy' : 'sell'}`}>
-                      {String(signal.direction).toUpperCase()}
-                    </span>
-                    <div>
-                      <strong>{signal.pair}</strong>
-                      <div className="tiny">
-                        Entry {formatNumber(signal.entry)}
-                        {signal.stopLoss != null ? ` · SL ${formatNumber(signal.stopLoss)}` : ''}
-                        {signal.takeProfit != null ? ` · TP ${formatNumber(signal.takeProfit)}` : ''}
-                      </div>
-                    </div>
-                    <span className="mono tiny">{formatRelativeTime(signal.publishedAt)}</span>
-                  </div>
-                );
-              })
-            ) : (
-              <p className="muted">
-                {loading ? resolveCopy('common.loading') : resolveCopy('common.noRecords')}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="event-soon">
-          <p className="kicker">{resolveCopy('main.nextEvent')}</p>
-          {nextEvent ? (
-            <>
-              <h4>{nextEvent.title}</h4>
-              <p className="muted">
-                {[nextEvent.currency, nextEvent.impact].filter(Boolean).join(' · ') || '—'}
-              </p>
-              <div className="countdown">{countdown}</div>
-            </>
-          ) : (
-            <p className="muted">
-              {loading ? resolveCopy('common.loading') : resolveCopy('common.noRecords')}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid-2">
-        <div className="panel">
-          <div className="panel__head">
-            <h4>{resolveCopy('main.announcements')}</h4>
-            <Link to={ROUTES.NEWS}>{resolveCopy('common.viewAll')}</Link>
-          </div>
-          <div className="panel__body stack">
-            {announcements.length ? (
-              announcements.slice(0, 3).map((item) => (
-                <div key={item.id}>
-                  <strong>{item.title}</strong>
-                  <div className="tiny">{formatRelativeTime(item.publishedAt)}</div>
-                </div>
-              ))
-            ) : (
-              <p className="muted">
-                {loading ? resolveCopy('common.loading') : resolveCopy('common.noRecords')}
-              </p>
-            )}
-          </div>
-        </div>
-
-        <div className="panel">
-          <div className="panel__head">
-            <h4>{resolveCopy('main.featuredNews')}</h4>
-            <Link to={ROUTES.NEWS}>{resolveCopy('common.viewAll')}</Link>
-          </div>
-          <div className="panel__body">
-            {featured ? (
-              <>
-                <p className="kicker">{featured.source || 'Desk'}</p>
-                <h4>{featured.headline || featured.title || '—'}</h4>
-                <p className="muted">{featured.summary || ''}</p>
-              </>
-            ) : (
-              <p className="muted">
-                {loading ? resolveCopy('common.loading') : resolveCopy('common.noRecords')}
-              </p>
-            )}
-          </div>
-        </div>
+        <aside className="tk-home__side">
+          <Ahead event={nextEvent} loading={loading} />
+          {isClient ? <YourIb nickname={data?.ib?.nickname} canChat={CHAT_ACTOR_TYPES.includes(actorType)} /> : null}
+          <Notices items={announcements.filter((item) => item !== pinned)} />
+        </aside>
       </div>
     </div>
   );

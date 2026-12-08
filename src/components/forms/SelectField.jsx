@@ -32,6 +32,8 @@ function SelectField({
       <label className="desk-select form-select-wrap">
         <select
           {...fieldAriaProps(controlId, { error, helpText })}
+          id={controlId}
+          aria-label={label ? resolveCopy(label) : undefined}
           name={name}
           value={value}
           onChange={onChange}

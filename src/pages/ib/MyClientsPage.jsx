@@ -1,8 +1,119 @@
-import ResourceListPage from '@/components/pages/ResourceListPage';
+import { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import clsx from 'clsx';
 import { fetchIbClients } from '@/store/features/clients/clientsSlice';
+import { useInvitations, invitationStatus } from '@/hooks/useInvitations';
+import { useAuth } from '@/hooks/useAuth';
+import { usePermission } from '@/hooks/usePermission';
+import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
+import InviteClientPanel from '@/components/clients/InviteClientPanel';
+import InvitationList from '@/components/clients/InvitationList';
+import { formatBeirutDay } from '@/utils/helpers/date';
+import { resolveCopy } from '@/utils/helpers/copy';
+
+function clientName(row) {
+  return row.display_name || [row.first_name, row.last_name].filter(Boolean).join(' ') || row.email;
+}
+
+function ClientRow({ row }) {
+  const status = row.account_status || 'active';
+  return (
+    <li className="tk-clientrow">
+      <span className="tk-avatar tk-avatar--sm" aria-hidden="true">{clientName(row).slice(0, 1).toUpperCase()}</span>
+      <div className="tk-clientrow__who">
+        <strong>{clientName(row)}</strong>
+        <span className="tk-muted tk-small">{row.email}</span>
+      </div>
+      <span className="tk-muted tk-small tk-clientrow__since">
+        {resolveCopy('tk.clients.since', { when: formatBeirutDay(row.created_at) })}
+      </span>
+      <span className={clsx('tk-chip', status === 'active' ? 'tk-chip--buy' : 'tk-chip--warn')}>
+        {resolveCopy(`tk.clients.status.${status}`, {}, status)}
+      </span>
+    </li>
+  );
+}
 
 function MyClientsPage() {
-  return <ResourceListPage titleKey="nav.myClients" sliceKey="clients" fetchAction={fetchIbClients} />;
+  const dispatch = useDispatch();
+  const { actor } = useAuth();
+  const { hasPermission } = usePermission();
+  const canRevoke = hasPermission(DATA_PERMISSIONS.INVITATION_REVOKE);
+  const { items, loading, error } = useSelector((state) => state.clients);
+  const invites = useInvitations();
+  const [search, setSearch] = useState('');
+  const [inviting, setInviting] = useState(() => new URLSearchParams(window.location.search).get('new') === '1');
+
+  useEffect(() => {
+    dispatch(fetchIbClients({ pageSize: 100 }));
+  }, [dispatch]);
+
+  const clients = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (items || []).filter((row) => !q || `${clientName(row)} ${row.email}`.toLowerCase().includes(q));
+  }, [items, search]);
+  const pending = invites.items.filter((row) => ['pending', 'expired'].includes(invitationStatus(row)));
+  const circle = actor?.nickname ? resolveCopy('tk.clients.circleOf', { name: actor.nickname }) : null;
+
+  const onCreate = async (form) => {
+    const res = await invites.create(form);
+    return res;
+  };
+
+  return (
+    <div className="page tk-clients">
+      <header className="tk-clients__head">
+        <div>
+          <h1 className="tk-greet__title">{resolveCopy('nav.myClients')}</h1>
+          <p className="tk-muted">
+            {resolveCopy(pending.length === 1 ? 'tk.clients.summaryOne' : 'tk.clients.summary', { n: (items || []).length, p: pending.length })}
+          </p>
+        </div>
+        {!inviting ? (
+          <button type="button" className="tk-btn tk-btn--primary" onClick={() => setInviting(true)}>
+            <span aria-hidden="true">+</span> {resolveCopy('tk.clients.new')}
+          </button>
+        ) : null}
+      </header>
+
+      <div className={clsx('tk-clients__grid', inviting && 'tk-clients__grid--inviting')}>
+        <div className="tk-clients__main">
+          <section className="tk-panel">
+            <div className="tk-panel__bar">
+              <p className="tk-eyebrow">{resolveCopy('tk.clients.list')}</p>
+              <input
+                className="tk-input tk-input--search"
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={resolveCopy('tk.clients.search')}
+                aria-label={resolveCopy('tk.clients.search')}
+              />
+            </div>
+            {error ? <p className="tk-alert tk-alert--danger" role="alert">{error}</p> : null}
+            {clients.length ? (
+              <ul className="tk-rows">{clients.map((row) => <ClientRow key={row.user_uuid || row.uuid} row={row} />)}</ul>
+            ) : (
+              <p className="tk-empty">
+                {resolveCopy(loading ? 'common.loading' : search ? 'tk.clients.noMatch' : 'tk.clients.empty')}
+              </p>
+            )}
+          </section>
+
+          <section className="tk-panel">
+            <p className="tk-eyebrow">{resolveCopy('tk.clients.pending')}</p>
+            {invites.loading ? (
+              <p className="tk-empty">{resolveCopy('common.loading')}</p>
+            ) : (
+              <InvitationList items={pending} onResend={invites.resend} onRevoke={invites.revoke} canRevoke={canRevoke} emptyKey="tk.clients.noPending" />
+            )}
+          </section>
+        </div>
+
+        {inviting ? <InviteClientPanel circleName={circle} onCreate={onCreate} onClose={() => setInviting(false)} /> : null}
+      </div>
+    </div>
+  );
 }
 
 export default MyClientsPage;

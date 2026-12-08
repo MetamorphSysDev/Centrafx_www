@@ -11,7 +11,9 @@ export function formatNumber(value, decimals = 2) {
 }
 
 export function greetingTimeOfDay(date = new Date()) {
-  const hour = date.getHours();
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Beirut', hour: '2-digit', hourCycle: 'h23' }).format(date)
+  );
   if (hour < 12) return 'morning';
   if (hour < 17) return 'afternoon';
   return 'evening';

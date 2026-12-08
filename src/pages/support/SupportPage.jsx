@@ -2,18 +2,20 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createSupportTicket, fetchMySupportTickets } from '@/store/features/support/supportSlice';
 import { triggerSuccessNotification, triggerErrorNotification } from '@/store/features/notificationsSlice';
+import Button from '@/components/common/Button';
+import EmptyState from '@/components/common/EmptyState';
 import { formatRelativeTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 
 function statusBadge(status) {
   const value = String(status || 'open').toLowerCase();
   if (value.includes('resolv') || value.includes('closed') || value === 'done') {
-    return { label: 'Resolved', className: 'badge--success' };
+    return { label: resolveCopy('status.resolved'), className: 'badge--success' };
   }
   if (value.includes('pending')) {
-    return { label: 'Pending', className: 'badge--info' };
+    return { label: resolveCopy('status.pending'), className: 'badge--info' };
   }
-  return { label: 'Open', className: 'badge--warn' };
+  return { label: resolveCopy('status.open'), className: 'badge--warn' };
 }
 
 function SupportPage() {
@@ -49,57 +51,55 @@ function SupportPage() {
     <div className="page page--support">
       <div className="page-head">
         <div>
-          <h3>{resolveCopy('support.title')}</h3>
-          <p>Tell us what’s broken or blocked.</p>
+          <h1 className="display display--page">{resolveCopy('support.title')}</h1>
+          <p>{resolveCopy('support.pageSubtitle')}</p>
         </div>
       </div>
 
-      <div className="grid-2">
-        <div className="panel">
-          <div className="panel__body">
+      <div className="support-grid">
+        <section className="plane">
             <form className="desk-form" onSubmit={onSubmit}>
               <div className="field">
-                <label htmlFor="support-subject">Subject</label>
+                <label htmlFor="support-subject">{resolveCopy('support.subject')}</label>
                 <input
                   id="support-subject"
-                  placeholder="Short summary"
+                  placeholder={resolveCopy('support.subjectPlaceholder')}
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   required
                 />
               </div>
               <div className="field">
-                <label htmlFor="support-message">Message</label>
+                <label htmlFor="support-message">{resolveCopy('support.messageLabel')}</label>
                 <textarea
                   id="support-message"
                   rows={6}
-                  placeholder="Describe the issue…"
+                  placeholder={resolveCopy('support.placeholder')}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   required
                 />
               </div>
-              <button className="btn--primary" type="submit" disabled={sending}>
-                {sending ? resolveCopy('common.loading') : resolveCopy('support.send')}
-              </button>
+              <div className="support-grid__actions">
+                <Button type="submit" variant="primary" loading={sending}>
+                  {resolveCopy(sending ? 'common.loading' : 'support.send')}
+                </Button>
+              </div>
             </form>
-          </div>
-        </div>
+        </section>
 
-        <div className="panel">
-          <div className="panel__head">
-            <h4>Your tickets</h4>
-          </div>
-          <div className="panel__body stack">
+        <section className="plane support-tickets" aria-labelledby="support-tickets-title">
+          <h2 id="support-tickets-title" className="section-head__title">{resolveCopy('support.yourTickets')}</h2>
+          <div className="support-tickets__list">
             {items?.length ? (
               items.map((ticket) => {
                 const badge = statusBadge(ticket.status);
                 const idLabel = ticket.number || ticket.id || ticket.uuid;
                 return (
-                  <div key={ticket.id || ticket.uuid}>
+                  <div key={ticket.id || ticket.uuid} className="support-tickets__item">
                     <strong>
                       {idLabel ? `#${String(idLabel).slice(0, 8)} ` : ''}
-                      {ticket.subject || 'Support request'}
+                      {ticket.subject || resolveCopy('support.untitled')}
                     </strong>
                     <div className="tiny">
                       <span className={`badge ${badge.className}`}>{badge.label}</span>
@@ -110,12 +110,14 @@ function SupportPage() {
                 );
               })
             ) : (
-              <p className="muted">
-                {loading ? resolveCopy('common.loading') : resolveCopy('common.noRecords')}
-              </p>
+              loading ? (
+                <p className="muted">{resolveCopy('common.loading')}</p>
+              ) : (
+                <EmptyState compact title="support.noTickets" description="support.noTicketsBody" />
+              )
             )}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

@@ -1,15 +1,15 @@
 @use 'variables' as *;
 
-@media (max-width: 1100px) {
+@media (max-width: $bp-drawer) {
   .sidebar-backdrop {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    z-index: 35;
+    background: var(--cfx-scrim);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.2s ease;
-    z-index: 35;
+    transition: opacity var(--dur-base) var(--ease);
 
     &--visible {
       opacity: 1;
@@ -17,75 +17,91 @@
     }
   }
 
-  .sidebar {
-    transform: translateX(-100%);
-
-    &--open {
-      transform: translateX(0);
-    }
-  }
-
   .main-content,
-  .app-layout--collapsed .main-content {
-    margin-left: 0;
+  .app-layout--expanded .main-content {
+    margin-inline-start: 0;
   }
 
+  // The tab bar's "More" sheet (shown to every role) replaces the hamburger on phones.
   .app-header__menu {
-    display: inline-flex;
+    display: none;
   }
 
-  .app-header__trail {
+  .app-header__wordmark {
+    display: inline;
+  }
+
+  .app-header__title {
+    display: none;
+  }
+
+  .app-header__clock {
     display: none;
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: $bp-phone) {
+  .app-header {
+    padding-inline: var(--space-4);
+  }
+
+  .main-content__inner {
+    padding: var(--space-4) var(--space-4) calc(#{$tabbar-height} + var(--space-6) + var(--safe-bottom));
+  }
+
+  // Floating capsule tab bar — native PWA feel.
   .mobile-bottom-nav {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: $mobile-nav-height;
-    background: rgba($cfx-bg-elevated, 0.96);
-    border-top: 1px solid $cfx-border;
-    backdrop-filter: blur(10px);
-    z-index: 45;
+    inset-inline-start: 12px;
+    inset-inline-end: 12px;
+    bottom: calc(8px + var(--safe-bottom));
+    z-index: 34;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    height: 56px;
+    padding: 4px;
+    border-radius: var(--radius-xl);
+    background: color-mix(in oklab, var(--cfx-bg-elevated) 88%, transparent);
+    backdrop-filter: blur(16px) saturate(140%);
+    box-shadow: var(--cfx-shadow);
 
     &__item {
       display: grid;
-      place-items: center;
-      gap: 0.15rem;
+      place-content: center;
+      justify-items: center;
+      gap: 2px;
+      min-height: 48px;
+      border: 0;
+      border-radius: var(--radius-lg);
+      background: transparent;
+      color: var(--cfx-text-muted);
+      font: inherit;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0;
+      line-height: 1.1;
       text-decoration: none;
-      color: $cfx-text-muted;
-      font-size: 0.68rem;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background var(--dur-micro) var(--ease), color var(--dur-micro) var(--ease);
 
       &--active {
-        color: $cfx-primary;
+        background: var(--cfx-primary-soft);
+        color: var(--cfx-primary-text);
       }
     }
   }
 
-  .main-content__inner {
-    padding-bottom: calc(#{$mobile-nav-height} + 1.25rem);
+  .support-bubble {
+    display: none;
   }
+}
 
-  .auth-layout {
-    grid-template-columns: 1fr;
-
-    &__brand {
-      display: none;
-    }
-  }
-
-  .main-dashboard,
-  .analysis-grid,
-  .games-coming-grid,
-  .signals-desk,
-  .community-layout,
-  .games-candle__controls {
-    grid-template-columns: 1fr;
+@media (min-width: #{$bp-phone + 1px}) {
+  .mobile-bottom-nav {
+    display: none;
   }
 }
 

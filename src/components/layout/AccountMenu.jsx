@@ -7,12 +7,14 @@ import { authLogout } from '@/store/features/auth/authSlice';
 import { ROUTES } from '@/app/constants/app-constants';
 import { resolveCopy } from '@/utils/helpers/copy';
 import NavIcon from '@/components/icons/NavIcon';
+import { actorFullName, actorInitials } from '@/utils/helpers/actorName';
 
-function initialsFromActor(actor) {
-  const name = actor?.name || actor?.firstName || actor?.email || 'U';
-  const parts = String(name).trim().split(/\s+/);
-  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-  return String(name).slice(0, 2).toUpperCase();
+const ROLES_WITH_LABELS = new Set(['ib', 'client', 'admin', 'staff', 'signal_provider']);
+
+function roleCaption(role) {
+  if (ROLES_WITH_LABELS.has(role)) return resolveCopy(`users.role.${role}`);
+  const text = String(role).replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function AccountMenu() {
@@ -37,8 +39,8 @@ function AccountMenu() {
     };
   }, [open]);
 
-  const name = actor?.name || actor?.email || 'Trader';
-  const role = actorType || actor?.primary_role || 'client';
+  const name = actorFullName(actor) || resolveCopy('main.traderFallback');
+  const role = roleCaption(actorType || actor?.primary_role || 'client');
 
   return (
     <div className={clsx('account-menu', open && 'is-open')} ref={rootRef}>
@@ -47,16 +49,21 @@ function AccountMenu() {
         className="account-menu__trigger"
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label={`${resolveCopy('account.menu')}: ${name}`}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <span className="account-menu__avatar">{initialsFromActor(actor)}</span>
-        <span className="account-menu__meta">
+        <span className="account-menu__avatar" aria-hidden="true">{actorInitials(actor)}</span>
+        <span className="account-menu__meta" aria-hidden="true">
           <strong>{name}</strong>
-          <span>{String(role).replace(/_/g, ' ')}</span>
+          <span>{role}</span>
         </span>
       </button>
 
       <div className="account-menu__panel" role="menu">
+        <div className="account-menu__head">
+          <strong>{name}</strong>
+          <span>{actor?.email || role}</span>
+        </div>
         <Link to={ROUTES.SUPPORT} role="menuitem" onClick={() => setOpen(false)}>
           <NavIcon name="support" />
           {resolveCopy('nav.support')}

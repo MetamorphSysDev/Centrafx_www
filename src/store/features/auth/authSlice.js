@@ -144,12 +144,17 @@ export const submitPasswordReset = createAsyncThunk(
 
 export const inviteSignup = createAsyncThunk(
   'auth/inviteSignup',
-  async ({ token, password, name }, { rejectWithValue }) => {
+  async ({ token, email, password, firstName, lastName }, { rejectWithValue }) => {
     try {
       const api = cfxApi();
-      const response = await api.post(API_ROUTES.AUTH_INVITE_SIGNUP, { token, password, name });
-      const data = parseApiData(response);
-      return normalizeAuthPayload(data, true);
+      const response = await api.post(API_ROUTES.AUTH_INVITE_SIGNUP, {
+        token,
+        email,
+        password,
+        firstName,
+        lastName
+      });
+      return parseApiData(response);
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -237,12 +242,6 @@ const authSlice = createSlice({
       .addCase(authLogin.rejected, (state, action) => {
         state.loading = false;
         state.error = errorMessage(action.payload);
-      })
-      .addCase(inviteSignup.fulfilled, (state, action) => {
-        state.loading = false;
-        state.data = { ...emptyAuthData(), ...action.payload };
-        state.verified = true;
-        saveToStorage(state.data, true);
       })
       .addCase(fetchMe.pending, (state) => {
         state.loading = true;

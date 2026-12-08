@@ -1,51 +1,173 @@
-$cfx-bg: #070a0e;
-$cfx-bg-elevated: #0c1118;
-$cfx-bg-card: #141c27;
-$cfx-primary: #00b4d8;
-$cfx-primary-deep: #0077a8;
-$cfx-text: #f2f5f8;
-$cfx-text-muted: #93a1b3;
-$cfx-silver: #93a1b3;
-$cfx-border: #2a3648;
-$cfx-success: #12b886;
-$cfx-danger: #e64980;
-$cfx-warning: #f59f00;
-$cfx-on-accent: #041018;
+// tikker.trade "Tape" · P1 Ultraviolet (near-black + violet, orchid signal accent), light and dark.
+// SCSS aliases resolve to runtime tokens so both schemes switch without a rebuild.
+// Use color-mix(), not rgba()/lighten(), on these: they are CSS custom properties.
+$cfx-bg: var(--cfx-bg);
+$cfx-bg-elevated: var(--cfx-bg-elevated);
+$cfx-bg-card: var(--cfx-bg-card);
+$cfx-primary: var(--cfx-primary);
+$cfx-primary-deep: var(--cfx-primary-deep);
+$cfx-text: var(--cfx-text);
+$cfx-text-muted: var(--cfx-text-muted);
+$cfx-silver: var(--cfx-text-muted);
+$cfx-border: var(--cfx-border);
+$cfx-success: var(--cfx-success);
+$cfx-danger: var(--cfx-danger);
+$cfx-warning: var(--cfx-warning);
+$cfx-on-accent: var(--cfx-on-accent);
 
 $body-bg: $cfx-bg;
-$body-font: 'Manrope', 'Outfit', 'Segoe UI', system-ui, sans-serif;
-$font-display: 'Sora', 'Manrope', sans-serif;
-$font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-$font-base: 14.5px;
+$body-font: 'Geist', 'Readex Pro', system-ui, 'Segoe UI', 'Noto Kufi Arabic', sans-serif;
+$font-display: 'Geist', 'Readex Pro', system-ui, 'Segoe UI', sans-serif;
+// Legacy stylesheets use $font-mono for figures and labels; DESIGN.md keeps those in the body face with
+// tabular numbers. Genuine copyable codes use $font-code.
+$font-mono: $body-font;
+$font-code: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+$font-base: 14px;
 
-$sidebar-width: 236px;
-$sidebar-width-collapsed: 84px;
-$header-height: 64px;
+$sidebar-width: 88px;
+$sidebar-width-collapsed: 88px;
+$sidebar-width-expanded: 248px;
+$header-height: 56px;
 $mobile-nav-height: 64px;
+$tabbar-height: 64px;
+$touch-target: 44px;
 
+$bp-phone: 720px;
+$bp-tablet: 1024px;
+$bp-drawer: 720px;
+
+$ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+// tikker.trade · P1 Ultraviolet · light
 :root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --cfx-bg: #F5F1FF;
+  --cfx-bg-elevated: #FAF8FF;
+  --cfx-bg-card: #FFFFFF;
+  --cfx-bg-soft: #EEE8FD;
+  --cfx-primary: #6A2CF0;
+  --cfx-primary-deep: #5520D0;
+  --cfx-primary-soft: #EEE6FF;
+  --cfx-primary-text: #6A2CF0;
+  --cfx-text: #140C27;
+  --cfx-text-muted: #62587F;
+  --cfx-faint: #62587F;
+  --cfx-silver: #62587F;
+  --cfx-border: #D9CEF3;
+  --cfx-border-soft: #E4DBFA;
+  --cfx-rule: #140C27;
+  --cfx-success: #04784C;
+  --cfx-success-soft: #E2F6EC;
+  --cfx-danger: #BF2D1C;
+  --cfx-danger-soft: #FDEAE6;
+  --cfx-warning: #8A5800;
+  --cfx-warning-soft: #FCF1DC;
+  --cfx-info: #1A5FC4;
+  --cfx-info-soft: #E5EFFD;
+  --cfx-on-accent: #FFFFFF;
+  --cfx-ink-fill: #140C27;
+  --cfx-on-ink: #F5F1FF;
+  --cfx-shadow: 0 12px 32px rgb(20 12 40 / 12%), 0 2px 6px rgb(20 12 40 / 6%);
+  --cfx-shadow-pop: 0 16px 40px rgb(20 12 40 / 16%);
+  --cfx-scrim: rgb(20 12 40 / 32%);
+
+  --tk-surface-0: #FAF8FF;
+  --tk-surface-1: #FFFFFF;
+  --tk-surface-2: #EEE8FD;
+  --tk-surface-3: #E4DBFA;
+  --tk-border-strong: #7F71A6;
+  --tk-text-2: #3A2F55;
+  --tk-focus: #6A2CF0;
+  --tk-sig: #93127F;
+  --tk-sig-grad: linear-gradient(180deg, #93127F 0%, #6A2CF0 100%);
+  --tk-acc-tint: #EEE6FF;
+  --tk-neu-tint: #EFEAFB;
+  --tk-skel: #E8E2F7;
+  --tk-skel-hi: #F3EFFC;
+}
+
+// tikker.trade · P1 Ultraviolet · dark
 [data-theme='dark'] {
-  --cfx-bg: #070a0e;
-  --cfx-bg-elevated: #0c1118;
-  --cfx-bg-card: #141c27;
-  --cfx-bg-soft: #1b2431;
-  --cfx-primary: #00b4d8;
-  --cfx-primary-deep: #0077a8;
-  --cfx-primary-soft: rgba(0, 180, 216, 0.14);
-  --cfx-text: #f2f5f8;
-  --cfx-text-muted: #93a1b3;
-  --cfx-faint: #667689;
-  --cfx-silver: #93a1b3;
-  --cfx-border: #2a3648;
-  --cfx-border-soft: rgba(255, 255, 255, 0.07);
-  --cfx-success: #12b886;
-  --cfx-danger: #e64980;
-  --cfx-warning: #f59f00;
-  --cfx-on-accent: #041018;
-  --cfx-gradient: linear-gradient(135deg, var(--cfx-primary), var(--cfx-primary-deep));
-  --cfx-radius: 8px;
-  --cfx-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  --cfx-glow: radial-gradient(800px 380px at 100% -5%, rgba(0, 180, 216, 0.16), transparent 55%);
+  color-scheme: dark;
+
+  --cfx-bg: #09060F;
+  --cfx-bg-elevated: #0D0917;
+  --cfx-bg-card: #120D1E;
+  --cfx-bg-soft: #1A1429;
+  --cfx-primary: #9F70FF;
+  --cfx-primary-deep: #8752F5;
+  --cfx-primary-soft: #251A45;
+  --cfx-primary-text: #B994FF;
+  --cfx-text: #F3EFFC;
+  --cfx-text-muted: #9B90B8;
+  --cfx-faint: #9B90B8;
+  --cfx-silver: #9B90B8;
+  --cfx-border: #302548;
+  --cfx-border-soft: #241C37;
+  --cfx-rule: #F3EFFC;
+  --cfx-success: #2EE59D;
+  --cfx-success-soft: #0D2B21;
+  --cfx-danger: #FF5C4D;
+  --cfx-danger-soft: #331413;
+  --cfx-warning: #FFC24F;
+  --cfx-warning-soft: #302512;
+  --cfx-info: #62B6FF;
+  --cfx-info-soft: #11233D;
+  --cfx-on-accent: #0A0612;
+  --cfx-ink-fill: #F3EFFC;
+  --cfx-on-ink: #09060F;
+  --cfx-shadow: 0 8px 24px rgb(0 0 0 / 18%), 0 1px 0 rgb(255 255 255 / 2%) inset;
+  --cfx-shadow-pop: 0 16px 48px rgb(0 0 0 / 55%);
+  --cfx-scrim: rgb(4 3 8 / 64%);
+
+  --tk-surface-0: #0D0917;
+  --tk-surface-1: #120D1E;
+  --tk-surface-2: #1A1429;
+  --tk-surface-3: #241C37;
+  --tk-border-strong: #6B5D8F;
+  --tk-text-2: #C9BFE2;
+  --tk-focus: #D2BCFF;
+  --tk-sig: #FF8CEA;
+  --tk-sig-grad: linear-gradient(180deg, #FF8CEA 0%, #9F70FF 100%);
+  --tk-acc-tint: #251A45;
+  --tk-neu-tint: #1D172B;
+  --tk-skel: #1C1629;
+  --tk-skel-hi: #271F38;
+}
+
+:root {
+  --cfx-gradient: linear-gradient(160deg, color-mix(in oklab, var(--cfx-primary) 18%, var(--cfx-bg)) 0%, var(--cfx-bg) 55%);
+  --cfx-glow: none;
+
+  --cfx-radius: 12px;
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --space-7: 64px;
+
+  --font-display: #{$font-display};
+  --font-body: #{$body-font};
+  --font-mono: #{$font-mono};
+
+  --dur-micro: 100ms;
+  --dur-base: 220ms;
+  --dur-sheet: 320ms;
+  --ease: #{$ease};
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 
   /* design-mock aliases */
   --accent: var(--cfx-primary);
@@ -54,6 +176,7 @@ $mobile-nav-height: 64px;
   --on-accent: var(--cfx-on-accent);
   --line: var(--cfx-border);
   --line-soft: var(--cfx-border-soft);
+  --rule: var(--cfx-border);
   --surface: var(--cfx-bg-card);
   --surface-2: var(--cfx-bg-soft);
   --ink: var(--cfx-bg);
@@ -64,28 +187,5 @@ $mobile-nav-height: 64px;
   --buy: var(--cfx-success);
   --sell: var(--cfx-danger);
   --radius: var(--cfx-radius);
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
-}
-
-[data-theme='light'] {
-  --cfx-bg: #e8edf3;
-  --cfx-bg-elevated: #f4f7fb;
-  --cfx-bg-card: #ffffff;
-  --cfx-bg-soft: #f3f6fa;
-  --cfx-primary: #008eb0;
-  --cfx-primary-deep: #006989;
-  --cfx-primary-soft: rgba(0, 142, 176, 0.12);
-  --cfx-text: #122033;
-  --cfx-text-muted: #5b6b7e;
-  --cfx-faint: #8494a7;
-  --cfx-silver: #5b6b7e;
-  --cfx-border: #d5dee9;
-  --cfx-border-soft: rgba(15, 30, 50, 0.08);
-  --cfx-success: #0ca678;
-  --cfx-danger: #d6336c;
-  --cfx-warning: #e67700;
-  --cfx-on-accent: #ffffff;
-  --cfx-gradient: linear-gradient(135deg, var(--cfx-primary), var(--cfx-primary-deep));
-  --cfx-shadow: 0 20px 50px rgba(18, 40, 70, 0.1);
-  --cfx-glow: radial-gradient(800px 380px at 100% -5%, rgba(0, 142, 176, 0.1), transparent 55%);
+  --mono: #{$font-mono};
 }

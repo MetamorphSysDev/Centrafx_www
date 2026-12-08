@@ -1,55 +1,36 @@
-import { useMemo } from 'react';
+import { useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { NavLink, useLocation } from 'react-router-dom';
-import { useNavGroups } from '@/hooks/useNavGroups';
-import { usePermission } from '@/hooks/usePermission';
+import { useVisibleNavGroups } from '@/hooks/useNavGroups';
 import NavIcon from '@/components/icons/NavIcon';
+import BrandMark from '@/components/brand/BrandMark';
+import { findActiveNavItem } from '@/utils/nav/findActiveNavItem';
 import { resolveCopy } from '@/utils/helpers/copy';
-import logo from '@/assets/logo/centrafx-logo.jpg';
-import { APP_NAME } from '@/app/constants/app-constants';
 
-function navItemVisible(item, { hasPermission, hasAnyPermission, isAdmin }) {
-  if (isAdmin) return true;
-  if (item.anyPermissions?.length) {
-    return hasAnyPermission(item.anyPermissions);
-  }
-  if (item.permission) {
-    return hasPermission(item.permission);
-  }
-  return true;
-}
+/** Dock labels for nav items whose full label does not fit the 88px rail. */
+const SHORT_LABELS = {
+  'nav.calendar': 'nav.short.calendar',
+  'nav.announcements': 'nav.short.announcements',
+  'nav.systemNotifications': 'nav.short.systemNotifications',
+  'nav.subscriptions': 'nav.short.subscriptions',
+  'nav.supportInbox': 'nav.short.supportInbox',
+  'nav.invitations': 'nav.short.invitations',
+  'nav.myClients': 'nav.short.myClients',
+  'nav.signalsDesk': 'nav.short.signalsDesk',
+  'nav.ibChat': 'nav.short.ibCommunity',
+  'nav.ibSupport': 'nav.short.ibSupport',
+};
 
-function pathMatches(itemPath, pathname, end) {
-  if (end) return pathname === itemPath;
-  return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
-}
-
-function Sidebar({ isOpen, onClose, collapsed, onToggleCollapsed }) {
-  const groups = useNavGroups();
-  const { hasPermission, hasAnyPermission, isAdmin } = usePermission();
+function Sidebar({ isOpen, onClose, expanded, onToggleExpanded }) {
+  const groups = useVisibleNavGroups();
   const { pathname } = useLocation();
-  const permissionCtx = { hasPermission, hasAnyPermission, isAdmin };
+  const activePath = findActiveNavItem(groups, pathname)?.path ?? null;
+  const navRef = useRef(null);
+  const isDock = !expanded && !isOpen;
 
-  const visibleNavItems = useMemo(() => {
-    const items = [];
-    for (const group of groups) {
-      for (const item of group.items) {
-        if (navItemVisible(item, permissionCtx)) {
-          items.push(item);
-        }
-      }
-    }
-    return items;
-  }, [groups, hasPermission, hasAnyPermission, isAdmin]);
-
-  const activePath = useMemo(() => {
-    let best = null;
-    for (const item of visibleNavItems) {
-      if (!pathMatches(item.path, pathname, item.end)) continue;
-      if (!best || item.path.length > best.length) best = item.path;
-    }
-    return best;
-  }, [visibleNavItems, pathname]);
+  useEffect(() => {
+    navRef.current?.querySelector('.sidebar__link--active')?.scrollIntoView({ block: 'nearest' });
+  }, [activePath]);
 
   return (
     <>
@@ -58,53 +39,61 @@ function Sidebar({ isOpen, onClose, collapsed, onToggleCollapsed }) {
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className={clsx('sidebar', isOpen && 'sidebar--open', collapsed && 'sidebar--collapsed')}>
+      <aside
+        className={clsx('sidebar', isOpen && 'sidebar--open', expanded && 'sidebar--expanded')}
+      >
         <div className="sidebar__brand">
-          <img src={logo} alt={APP_NAME} className="sidebar__logo" />
-          {!collapsed ? <span className="sidebar__name">{resolveCopy('brand.name')}</span> : null}
-          <button
-            type="button"
-            className="sidebar__collapse"
-            onClick={onToggleCollapsed}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand' : 'Collapse'}
-          >
-            <span aria-hidden="true">{collapsed ? '→' : '←'}</span>
-          </button>
+          <div className="sidebar__masthead">
+            <BrandMark className="sidebar__brand-mark" compact={!(expanded || isOpen)} />
+          </div>
+          {isOpen ? (
+            <button
+              type="button"
+              className="sidebar__close"
+              onClick={onClose}
+              aria-label={resolveCopy('common.closeMenu')}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sidebar__collapse"
+              onClick={onToggleExpanded}
+              aria-label={resolveCopy(expanded ? 'common.collapseMenu' : 'common.expandMenu')}
+              title={resolveCopy(expanded ? 'common.collapseMenu' : 'common.expandMenu')}
+            >
+              <span className="tk-arrow" aria-hidden="true">{expanded ? '‹' : '›'}</span>
+            </button>
+          )}
         </div>
 
-        <nav className="sidebar__nav" aria-label="Main">
-          {groups.map((group) => {
-            const groupItems = group.items.filter((item) =>
-              navItemVisible(item, permissionCtx)
-            );
-            if (groupItems.length === 0) return null;
-
-            return (
-              <SidebarNavGroup
-                key={group.titleKey}
-                group={group}
-                items={groupItems}
-                activePath={activePath}
-                collapsed={collapsed}
-                onNavigate={onClose}
-              />
-            );
-          })}
+        <nav className="sidebar__nav" ref={navRef} aria-label={resolveCopy('common.mainNavigation')}>
+          {groups.map((group) => (
+            <SidebarNavGroup
+              key={group.titleKey}
+              group={group}
+              activePath={activePath}
+              isDock={isDock}
+              onNavigate={onClose}
+            />
+          ))}
         </nav>
       </aside>
     </>
   );
 }
 
-function SidebarNavGroup({ group, items, activePath, collapsed, onNavigate }) {
+function SidebarNavGroup({ group, activePath, isDock, onNavigate }) {
   return (
     <div className="sidebar__group">
       <p className="sidebar__group-title">{resolveCopy(group.titleKey)}</p>
       <ul className="sidebar__list">
-        {items.map((item) => {
+        {group.items.map((item) => {
           const isActive = item.path === activePath;
           const label = resolveCopy(item.labelKey);
+          const shortKey = SHORT_LABELS[item.labelKey];
+          const visibleLabel = isDock && shortKey ? resolveCopy(shortKey) : label;
           return (
             <li key={`${item.path}-${item.labelKey}`}>
               <NavLink
@@ -112,11 +101,12 @@ function SidebarNavGroup({ group, items, activePath, collapsed, onNavigate }) {
                 end={item.end}
                 className={clsx('sidebar__link', isActive && 'sidebar__link--active')}
                 aria-current={isActive ? 'page' : undefined}
-                title={collapsed ? label : undefined}
+                aria-label={visibleLabel !== label ? label : undefined}
+                title={isDock ? label : undefined}
                 onClick={onNavigate}
               >
                 <NavIcon name={item.icon} />
-                <span className="sidebar__link-label">{label}</span>
+                <span className="sidebar__link-label">{visibleLabel}</span>
               </NavLink>
             </li>
           );

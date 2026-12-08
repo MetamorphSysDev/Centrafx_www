@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import PageHeader from '@/components/common/PageHeader';
 import Alert from '@/components/common/Alert';
 import Button from '@/components/common/Button';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import clsx from 'clsx';
 import { TextInput, Textarea, SelectField, Checkbox, FileDropzone } from '@/components/forms';
 import {
   NOTIFICATION_AUDIENCE,
@@ -20,6 +22,8 @@ import {
   clearLastUpload,
 } from '@/store/features/systemNotifications/systemNotificationsSlice';
 import { resolveCopy } from '@/utils/helpers/copy';
+
+const FORM_ID = 'system-notification-form';
 
 const INITIAL = {
   title: '',
@@ -41,6 +45,7 @@ function SystemNotificationsPage() {
   } = useSelector((state) => state.systemNotifications);
   const [form, setForm] = useState(INITIAL);
   const [errors, setErrors] = useState({});
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [localPreview, setLocalPreview] = useState(null);
   const previewGenerationRef = useRef(0);
   const localPreviewRef = useRef(null);
@@ -107,7 +112,7 @@ function SystemNotificationsPage() {
     dispatch(clearLastUpload());
   };
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
     const next = {};
     if (!form.title.trim()) next.title = 'common.required';
@@ -117,7 +122,11 @@ function SystemNotificationsPage() {
       setErrors(next);
       return;
     }
+    setConfirmOpen(true);
+  };
 
+  const sendNotification = async () => {
+    setConfirmOpen(false);
     try {
       await dispatch(
         createSystemNotification({
@@ -143,6 +152,16 @@ function SystemNotificationsPage() {
     }
   };
 
+  const title = form.title.trim();
+  const body = form.body.trim();
+  const roleOption = SYSTEM_NOTIFICATION_ROLE_OPTIONS.find((opt) => opt.value === form.primaryRole);
+  const confirmMessage =
+    form.audience === NOTIFICATION_AUDIENCE.ROLE
+      ? resolveCopy('systemNotifications.confirmRole', {
+          role: roleOption ? resolveCopy(roleOption.labelKey) : form.primaryRole,
+        })
+      : resolveCopy('systemNotifications.confirmAll');
+
   const successMessage = lastCreateResult
     ? lastCreateResult.stub
       ? resolveCopy('systemNotifications.stub')
@@ -164,7 +183,11 @@ function SystemNotificationsPage() {
       {successMessage ? <Alert variant="success">{successMessage}</Alert> : null}
 
       <div className="system-notification-layout">
-        <form className="card page__section form" onSubmit={handleSubmit}>
+        <form
+          id={FORM_ID}
+          className="card page__section form system-notification-layout__form"
+          onSubmit={handleSubmit}
+        >
           <TextInput
             label="systemNotifications.fields.title"
             name="title"
@@ -189,7 +212,7 @@ function SystemNotificationsPage() {
             </div>
             <FileDropzone
               label={uploading ? 'uploads.uploading' : 'uploads.dropHint'}
-              helpText="systemNotifications.fields.imageHelp"
+              helpText="systemNotifications.imageHelpLimit"
               accept={NOTIFICATION_IMAGE_ACCEPT}
               maxSize={NOTIFICATION_IMAGE_MAX_BYTES}
               onFiles={onFiles}
@@ -222,11 +245,6 @@ function SystemNotificationsPage() {
             checked={form.push}
             onChange={onChange}
           />
-          <div className="form-actions">
-            <Button type="submit" variant="primary" loading={creating || uploading}>
-              systemNotifications.send
-            </Button>
-          </div>
         </form>
 
         <aside
@@ -241,14 +259,31 @@ function SystemNotificationsPage() {
               <img src={previewImage} alt="" className="notification-card__image" />
             ) : null}
             <div className="notification-card__body">
-              <strong>
-                {form.title.trim() || resolveCopy('systemNotifications.fields.title')}
+              <strong className={clsx(!title && 'notification-card__placeholder')}>
+                {title || resolveCopy('systemNotifications.previewTitle')}
               </strong>
-              <p>{form.body.trim() || resolveCopy('systemNotifications.fields.body')}</p>
+              <p className={clsx(!body && 'notification-card__placeholder')}>
+                {body || resolveCopy('systemNotifications.previewBody')}
+              </p>
             </div>
           </article>
         </aside>
+
+        <div className="form-actions system-notification-layout__actions">
+          <Button type="submit" form={FORM_ID} variant="primary" loading={creating || uploading}>
+            systemNotifications.send
+          </Button>
+        </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="systemNotifications.confirmTitle"
+        message={confirmMessage}
+        confirmLabel="systemNotifications.confirmSend"
+        onConfirm={sendNotification}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

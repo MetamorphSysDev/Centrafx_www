@@ -7,6 +7,7 @@ import Alert from '@/components/common/Alert';
 import { TextInput } from '@/components/forms';
 import { requestPasswordReset } from '@/store/features/auth/authSlice';
 import { ROUTES } from '@/app/constants/app-constants';
+import { resolveCopy } from '@/utils/helpers/copy';
 
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -29,8 +30,8 @@ function ForgotPasswordPage() {
   };
 
   return (
-    <AuthCardLayout titleKey="auth.forgotPassword" subtitleKey="auth.signInSubtitle">
-      {sent ? <Alert variant="success">common.submit</Alert> : null}
+    <AuthCardLayout titleKey="auth.forgotPassword" subtitleKey="auth.forgotSubtitle">
+      {sent ? <Alert variant="success">auth.forgotSent</Alert> : null}
       {error ? <Alert variant="danger">{error}</Alert> : null}
       <form className="auth-form" onSubmit={handleSubmit}>
         <TextInput
@@ -39,13 +40,16 @@ function ForgotPasswordPage() {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          placeholder="auth.emailPlaceholder"
+          autoComplete="email"
           required
+          hideRequiredMark
         />
         <Button type="submit" variant="primary" block loading={loading}>
-          common.submit
+          auth.sendResetLink
         </Button>
-        <Link to={ROUTES.LOGIN} className="auth-form__link">
-          common.back
+        <Link to={ROUTES.LOGIN} className="auth-form__link auth-form__link--back">
+          {resolveCopy('auth.backToSignIn')}
         </Link>
       </form>
     </AuthCardLayout>

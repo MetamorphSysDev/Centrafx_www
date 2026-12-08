@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import Sidebar from './Sidebar';
 import Header from './Header';
-import SupportBubble from './SupportBubble';
 import MobileBottomNav from './MobileBottomNav';
+import EventStrip from './EventStrip';
+import StatusBar from './StatusBar';
+import OfflineBanner from './OfflineBanner';
+import PageErrorBoundary from '@/components/common/PageErrorBoundary';
 import Toast from '@/components/common/Toast';
 import { clearNotification } from '@/store/features/notificationsSlice';
 import { SIDEBAR_COLLAPSE_KEY } from '@/app/constants/ui-constants';
@@ -13,9 +16,10 @@ import { resolveCopy } from '@/utils/helpers/copy';
 
 function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === '1');
-  const [supportOpen, setSupportOpen] = useState(false);
+  // The labelled sidebar is the default; localStorage '1' means the user collapsed it to the dock.
+  const [expanded, setExpanded] = useState(() => localStorage.getItem(SIDEBAR_COLLAPSE_KEY) !== '1');
   const dispatch = useDispatch();
+  const { pathname } = useLocation();
   const notification = useSelector((state) => state.notifications);
 
   const toggleSidebar = () => setSidebarOpen((prev) => !prev);
@@ -30,10 +34,10 @@ function AppLayout() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [sidebarOpen]);
 
-  const toggleCollapsed = () => {
-    setCollapsed((prev) => {
+  const toggleExpanded = () => {
+    setExpanded((prev) => {
       const next = !prev;
-      localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? '1' : '0');
+      localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? '0' : '1');
       return next;
     });
   };
@@ -43,26 +47,29 @@ function AppLayout() {
   }, [dispatch]);
 
   return (
-    <div className={clsx('app-layout', collapsed && 'app-layout--collapsed')}>
+    <div className={clsx('app-layout', expanded && 'app-layout--expanded')}>
       <a className="skip-link" href="#main-content">
         {resolveCopy('common.skipToContent')}
       </a>
       <Sidebar
         isOpen={sidebarOpen}
         onClose={closeSidebar}
-        collapsed={collapsed}
-        onToggleCollapsed={toggleCollapsed}
+        expanded={expanded}
+        onToggleExpanded={toggleExpanded}
       />
 
       <div className="main-content">
         <Header onToggleSidebar={toggleSidebar} />
+        <EventStrip />
         <main id="main-content" tabIndex={-1} className="main-content__inner">
-          <Outlet />
+          <OfflineBanner />
+          <PageErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </PageErrorBoundary>
         </main>
+        <StatusBar />
         <MobileBottomNav />
       </div>
-
-      <SupportBubble open={supportOpen} onOpenChange={setSupportOpen} />
 
       {notification.isVisible ? (
         <Toast

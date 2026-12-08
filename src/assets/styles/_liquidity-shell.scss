@@ -1,0 +1,468 @@
+@use 'variables' as *;
+@use 'buttons' as btn;
+@use 'forms' as form;
+
+// Liquidity shell layer: app chrome, buttons, forms, panels, menus, empty states. Loaded after the
+// legacy Edition layers (_trading-desk, _session) so its resets win. Each selector matches or exceeds
+// the specificity of the legacy rule it replaces.
+
+// ---------------------------------------------------------------------------
+// Buttons: legacy BEM aliases used by pages (btn--primary / btn--ghost / btn--sm)
+// ---------------------------------------------------------------------------
+
+.btn--primary,
+.btn--ghost,
+.btn--sm {
+  @include btn.btn-base;
+}
+
+.btn--primary {
+  @include btn.btn-tone-primary;
+}
+
+.btn--ghost {
+  @include btn.btn-tone-secondary;
+}
+
+.btn--sm {
+  @include btn.btn-size-sm;
+}
+
+// ---------------------------------------------------------------------------
+// Forms: legacy .field / .desk-form / .desk-select / .desk-toggle
+// ---------------------------------------------------------------------------
+
+.field {
+  gap: var(--space-2);
+
+  label,
+  > span:first-child {
+    @include form.field-label;
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    @include form.field-control;
+  }
+
+  input[type='checkbox'] {
+    @include form.checkbox-control;
+  }
+
+  textarea {
+    min-height: 120px;
+    resize: none;
+  }
+}
+
+.desk-form__actions {
+  padding-top: var(--space-2);
+  border-top: 0;
+}
+
+.desk-select {
+  @include form.select-chevron;
+
+  display: inline-flex;
+  width: auto;
+
+  &::after {
+    inset-inline-end: 0.875rem;
+  }
+
+  select {
+    @include form.field-control;
+
+    min-height: 40px;
+    padding-inline-end: 2.5rem;
+    font-weight: 500;
+  }
+}
+
+.desk-select.form-select-wrap,
+.field .desk-select,
+.desk-form .desk-select {
+  display: block;
+  width: 100%;
+
+  select {
+    min-height: $touch-target;
+    border-radius: var(--radius-md);
+    font-weight: 400;
+    padding-block: 0.625rem 0.625rem; padding-inline: 0.875rem 2.5rem;
+  }
+}
+
+.desk-toggle {
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--cfx-bg-soft);
+  font: inherit;
+
+  strong {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cfx-primary);
+    outline-offset: 2px;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Panels and page heads
+// ---------------------------------------------------------------------------
+
+.panel {
+  padding: var(--space-5);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--cfx-bg-card);
+
+  &__head {
+    padding: 0 0 var(--space-3);
+
+    h3,
+    h4 {
+      font-family: $font-display;
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-transform: none;
+    }
+  }
+
+  &__body {
+    padding: 0;
+  }
+
+  @media (max-width: $bp-phone) {
+    padding: var(--space-4);
+  }
+}
+
+.page-head {
+  align-items: center;
+  margin-bottom: var(--space-5);
+  padding-bottom: 0;
+  border-bottom: 0;
+
+  > div {
+    min-width: 0;
+  }
+
+  h1,
+  h3 {
+    font-family: $font-display;
+    font-weight: 700;
+    font-size: clamp(1.75rem, 1rem + 4vw, 2.75rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+    text-transform: none;
+  }
+
+  p {
+    font-family: $body-font;
+    font-size: 0.9375rem;
+    font-style: normal;
+    color: var(--cfx-text-muted);
+  }
+}
+
+.plane,
+.plane--accent {
+  border-top: 0;
+}
+
+.display,
+.display--page,
+.display--hero {
+  font-weight: 700;
+}
+
+.empty-line,
+.front__empty {
+  font-family: $body-font;
+  font-style: normal;
+  color: var(--cfx-text-muted);
+}
+
+.inline-alert {
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--cfx-bg-soft);
+  color: var(--cfx-text);
+
+  &--danger {
+    background: var(--cfx-danger-soft);
+  }
+
+  &--success {
+    background: var(--cfx-success-soft);
+  }
+
+  &--warning {
+    background: var(--cfx-warning-soft);
+  }
+
+  &--info {
+    background: var(--cfx-info-soft);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Header chrome: theme toggle, bell, account chip and menu
+// ---------------------------------------------------------------------------
+
+.header-actions-cluster {
+  gap: var(--space-2);
+}
+
+.theme-toggle,
+.notification-bell,
+.account-menu__bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--cfx-bg-soft);
+  color: var(--cfx-text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--dur-micro) var(--ease);
+
+  &:hover {
+    background: color-mix(in oklab, var(--cfx-bg-soft) 85%, var(--cfx-text));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cfx-primary);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    width: $touch-target;
+    height: $touch-target;
+  }
+}
+
+.account-menu {
+  &__trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 40px;
+    padding-block: 4px 4px; padding-inline: 4px var(--space-3);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--cfx-text);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--cfx-bg-soft);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cfx-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  &__avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--cfx-primary-soft);
+    color: var(--cfx-primary-text);
+    font-family: $body-font;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  &__meta strong {
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  &__meta span {
+    color: var(--cfx-text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  &__panel {
+    top: calc(100% + 8px);
+    min-width: 240px;
+    padding: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-lg);
+    background: var(--cfx-bg-card);
+    box-shadow: var(--cfx-shadow);
+  }
+
+  &__head {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3) var(--space-3);
+
+    strong,
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    strong {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    span {
+      color: var(--cfx-text-muted);
+      font-size: 0.8125rem;
+    }
+  }
+
+  &__panel a,
+  &__panel button {
+    gap: var(--space-3);
+    min-height: 40px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 0.875rem;
+
+    &:hover {
+      background: var(--cfx-bg-soft);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cfx-primary);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      min-height: $touch-target;
+    }
+  }
+
+  &__sep {
+    height: 1px;
+    margin: var(--space-1) var(--space-2);
+    background: var(--cfx-bg-soft);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Mobile "More" sheet
+// ---------------------------------------------------------------------------
+
+.more-sheet {
+  gap: var(--space-4);
+
+  &__title {
+    margin-bottom: var(--space-1);
+    padding: 0 var(--space-3);
+    border-bottom: 0;
+    color: var(--cfx-text-muted);
+    font-family: $body-font;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  &__grid {
+    gap: 2px;
+  }
+
+  &__item {
+    min-height: 48px;
+    padding: 0 var(--space-3);
+    border-bottom: 0;
+    border-radius: var(--radius-md);
+    font-size: 0.9375rem;
+
+    &:hover {
+      background: var(--cfx-bg-soft);
+    }
+
+    &.active {
+      background: var(--cfx-primary-soft);
+      color: var(--cfx-primary-text);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Modal and bottom sheet
+// ---------------------------------------------------------------------------
+
+.modal {
+  backdrop-filter: blur(2px);
+
+  &__dialog {
+    border: 1px solid var(--cfx-border-soft);
+    border-radius: var(--radius-lg);
+  }
+
+  &__header {
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-5) var(--space-5) var(--space-2);
+    border-bottom: 0;
+  }
+
+  &__title,
+  &__header h2,
+  &__header h3 {
+    margin: 0;
+    font-family: $body-font;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  &__body {
+    padding: var(--space-2) var(--space-5) var(--space-5);
+  }
+}
+
+.modal__dialog--sheet {
+  @media (max-width: $bp-phone) {
+    border: 0;
+    border-top: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+
+    &::before {
+      content: '';
+      display: block;
+      width: 36px;
+      height: 4px;
+      margin: var(--space-2) auto 0;
+      border-radius: var(--radius-pill);
+      background: var(--cfx-border);
+    }
+  }
+}

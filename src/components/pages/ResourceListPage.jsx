@@ -6,25 +6,26 @@ import StatusBadge from '@/components/common/StatusBadge';
 import { formatDateTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 import { usePermission } from '@/hooks/usePermission';
+import { toListRow } from '@/utils/lists/toListRow';
 
-const DEFAULT_COLUMNS = [
+export const DEFAULT_COLUMNS = [
   {
     key: 'name',
     labelKey: 'table.name',
     kind: 'identity',
     secondaryKey: 'email',
   },
-  { key: 'email', labelKey: 'table.email', mono: true, muted: true },
   {
     key: 'status',
     labelKey: 'table.status',
-    render: (row) => <StatusBadge status={row.status || 'pending'} />,
+    render: (row) => (row.status ? <StatusBadge status={row.status} /> : resolveCopy('common.notAvailable')),
   },
   {
     key: 'createdAt',
     labelKey: 'table.createdAt',
     mono: true,
-    render: (row) => formatDateTime(row.createdAt),
+    align: 'end',
+    render: (row) => (row.createdAt ? formatDateTime(row.createdAt) : resolveCopy('common.notAvailable')),
   },
 ];
 
@@ -40,6 +41,8 @@ function ResourceListPage({
   secondaryAction,
   onRowClick,
   emptyMessage,
+  emptyDescription,
+  emptyAction,
   actions = [],
   kpis,
   filters = [],
@@ -47,11 +50,12 @@ function ResourceListPage({
   searchPlaceholder = 'common.search',
   getKpis,
   filterItem,
+  hideMark = false,
 }) {
   const dispatch = useDispatch();
   const { hasPermission } = usePermission();
   const slice = useSelector((state) => state[sliceKey]);
-  const items = slice.items || [];
+  const items = useMemo(() => (slice.items || []).map(toListRow), [slice.items]);
   const total = slice.total || items.length;
   const page = slice.page || 1;
   const pageSize = slice.pageSize || 15;
@@ -101,6 +105,7 @@ function ResourceListPage({
     return [];
   }, [getKpis, kpis, items, total]);
 
+  const isFiltered = Boolean(query) || filter !== (filters[0]?.id || 'all');
   const from = visibleItems.length === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total || visibleItems.length);
   const footer =
@@ -111,7 +116,7 @@ function ResourceListPage({
         {resolveCopy('directory.showing', {
           from: visibleItems.length ? Math.min(from, visibleItems.length) : 0,
           to: Math.min(to, visibleItems.length) || visibleItems.length,
-          total: query || filter !== (filters[0]?.id || 'all') ? visibleItems.length : total,
+          total: isFiltered ? visibleItems.length : total,
         })}
       </span>
     );
@@ -139,6 +144,7 @@ function ResourceListPage({
       searchPlaceholder={searchPlaceholder}
       searchValue={query}
       onSearchChange={setQuery}
+      hasAnyItems={items.length > 0}
       filters={filters}
       filterValue={filter}
       onFilterChange={setFilter}
@@ -147,9 +153,12 @@ function ResourceListPage({
       loading={slice.loading}
       error={slice.error}
       emptyMessage={emptyMessage || 'common.noRecords'}
+      emptyDescription={emptyDescription}
+      emptyAction={emptyAction}
       onRowClick={onRowClick}
       rowActions={actions.length ? resolveRowActions : null}
       footer={footer}
+      hideMark={hideMark}
     />
   );
 }

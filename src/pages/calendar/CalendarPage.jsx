@@ -1,168 +1,167 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchCalendar } from '@/store/features/calendar/calendarSlice';
-import { formatCountdown } from '@/utils/helpers/date';
+import clsx from 'clsx';
+import { fetchCalendar, fetchReminders } from '@/store/features/calendar/calendarSlice';
+import ReminderButton from '@/components/calendar/ReminderButton';
+import SessionRail from '@/components/session/SessionRail';
+import SectionTabs from '@/components/common/SectionTabs';
+import EmptyState from '@/components/common/EmptyState';
+import { NEWS_SECTION_TABS } from '@/app/constants/app-constants';
+import { beirutDayKey, beirutMinutesOfDay, formatBeirutDay, formatBeirutTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 
-function impactClass(impact) {
-  const value = String(impact || '').toLowerCase();
-  if (value === 'high') return 'high';
-  if (value === 'medium' || value === 'med') return 'med';
-  return 'low';
+const REGIONS = ['all', 'US', 'EU'];
+const IMPACT_FILTERS = ['all', 'high'];
+const VISIBLE_IMPACTS = new Set(['medium', 'high']);
+
+/** Midnight in Beirut today. Beirut's offset is whole hours, so seconds and milliseconds match UTC. */
+function startOfBeirutTodayIso() {
+  const now = new Date();
+  const elapsedMs = (beirutMinutesOfDay(now) * 60 + now.getUTCSeconds()) * 1000 + now.getUTCMilliseconds();
+  return new Date(now.getTime() - elapsedMs).toISOString();
+}
+
+function Figure({ labelKey, value }) {
+  const missing = value === null || value === undefined || value === '';
+  return (
+    <div className={clsx('cal-event__figure', missing && 'cal-event__figure--missing')}>
+      <dt>{resolveCopy(labelKey)}</dt>
+      <dd>{missing ? resolveCopy('calendar.notReleased') : value}</dd>
+    </div>
+  );
+}
+
+function FilterGroup({ labelKey, options, value, onChange, copyPrefix }) {
+  return (
+    <div className="segmented" role="group" aria-label={resolveCopy(labelKey)}>
+      {options.map((id) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          className={clsx('segmented__item', value === id && 'segmented__item--active')}
+          onClick={() => onChange(id)}
+        >
+          {resolveCopy(`${copyPrefix}.${id}`)}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function CalendarPage() {
   const dispatch = useDispatch();
-  const calendar = useSelector((state) => state.calendar);
-  const [currency, setCurrency] = useState('all');
+  const { items, loading, error } = useSelector((state) => state.calendar);
+  const [region, setRegion] = useState('all');
   const [impact, setImpact] = useState('all');
-  const [countdown, setCountdown] = useState('—');
 
   useEffect(() => {
-    dispatch(fetchCalendar({}));
+    dispatch(fetchCalendar({ from: startOfBeirutTodayIso(), pageSize: 100 }));
+    dispatch(fetchReminders());
   }, [dispatch]);
 
-  const source = calendar.items || [];
+  const events = useMemo(
+    () =>
+      (items || []).filter((event) => {
+        if (!VISIBLE_IMPACTS.has(event.impact)) return false;
+        if (!['US', 'EU'].includes(event.countryCode)) return false;
+        if (region !== 'all' && event.countryCode !== region) return false;
+        if (impact === 'high' && event.impact !== 'high') return false;
+        return true;
+      }),
+    [items, region, impact]
+  );
 
-  const items = useMemo(() => {
-    return source.filter((item) => {
-      if (currency !== 'all' && String(item.currency).toUpperCase() !== currency) return false;
-      if (impact !== 'all' && impactClass(item.impact) !== impact) return false;
-      return true;
+  const days = useMemo(() => {
+    const groups = new Map();
+    events.forEach((event) => {
+      const key = beirutDayKey(event.startsAt);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(event);
     });
-  }, [source, currency, impact]);
+    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
+  }, [events]);
 
-  const nextHigh = useMemo(() => {
-    const sorted = [...source].sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
-    return sorted.find((item) => impactClass(item.impact) === 'high') || sorted[0] || null;
-  }, [source]);
-
-  useEffect(() => {
-    if (!nextHigh?.startsAt) {
-      setCountdown('—');
-      return undefined;
-    }
-    const tick = () => setCountdown(formatCountdown(nextHigh.startsAt));
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [nextHigh?.startsAt]);
+  const todayKey = beirutDayKey(new Date());
+  const todaysEvents = useMemo(
+    () => events.filter((event) => beirutDayKey(event.startsAt) === todayKey),
+    [events, todayKey]
+  );
 
   return (
     <div className="page page--calendar">
-      <div className="page-head">
-        <div>
-          <h3>{resolveCopy('calendar.title')}</h3>
-          <p>Know what can move the tape.</p>
-        </div>
-        <div className="filters">
-          <label className="desk-select">
-            <span className="sr-only">Currency</span>
-            <select value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Currency">
-              <option value="all">Currency: All</option>
-              <option value="USD">USD</option>
-              <option value="EUR">EUR</option>
-              <option value="GBP">GBP</option>
-            </select>
-          </label>
-          <label className="desk-select">
-            <span className="sr-only">Impact</span>
-            <select value={impact} onChange={(e) => setImpact(e.target.value)} aria-label="Impact">
-              <option value="all">Impact: All</option>
-              <option value="high">High</option>
-              <option value="med">Medium</option>
-              <option value="low">Low</option>
-            </select>
-          </label>
+      <header className="page-masthead">
+        <SectionTabs tabs={NEWS_SECTION_TABS} labelKey="news.title" />
+        <h1 className="display display--page">{resolveCopy('calendar.title')}</h1>
+        <p className="page-masthead__dek">{resolveCopy('calendar.subtitleWithZone')}</p>
+      </header>
+
+      <div className="page-toolbar">
+        <div className="cal-filters">
+          <FilterGroup
+            labelKey="calendar.currency"
+            options={REGIONS}
+            value={region}
+            onChange={setRegion}
+            copyPrefix="calendar.region"
+          />
+          <FilterGroup
+            labelKey="calendar.impact"
+            options={IMPACT_FILTERS}
+            value={impact}
+            onChange={setImpact}
+            copyPrefix="calendar.impactFilter"
+          />
         </div>
       </div>
 
-      <div className="session-heat panel">
-        <div className="session-heat__label">Sessions</div>
-        <div className="session-heat__track">
-          <span className="sess sess--done">Asia</span>
-          <span className="sess sess--live">
-            London
-            <span className="pulse-dot" />
-          </span>
-          <span className="sess">New York</span>
+      <SessionRail events={todaysEvents} />
+
+      {error ? <p className="inline-alert inline-alert--danger">{error}</p> : null}
+
+      {days.length ? (
+        <div className="cal-days">
+          {days.map(([key, dayEvents]) => (
+            <section key={key} className="cal-day" aria-labelledby={`cal-day-${key}`}>
+              <h2 id={`cal-day-${key}`} className="cal-day__title">
+                {key === todayKey ? resolveCopy('calendar.today') : formatBeirutDay(dayEvents[0].startsAt)}
+              </h2>
+              <ul className="cal-day__list">
+                {dayEvents.map((event) => (
+                  <li key={event.id} className={clsx('cal-event', `cal-event--${event.impact}`)}>
+                    <time className="cal-event__time" dateTime={event.startsAt}>
+                      {formatBeirutTime(event.startsAt)}
+                    </time>
+                    <div className="cal-event__main">
+                      <p className="cal-event__title">
+                        <span className="pill pill--muted">{event.currency || event.countryCode}</span>
+                        <span className="cal-event__name">{event.title}</span>
+                      </p>
+                      <dl className="cal-event__figures">
+                        <Figure labelKey="calendar.actual" value={event.actual} />
+                        <Figure labelKey="calendar.forecast" value={event.forecast} />
+                        <Figure labelKey="calendar.previous" value={event.previous} />
+                      </dl>
+                    </div>
+                    <div className="cal-event__side">
+                      <span className={clsx('pill', `pill--impact-${event.impact}`)}>
+                        {resolveCopy(`calendar.impact.${event.impact}`)}
+                      </span>
+                      <ReminderButton event={event} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
-      </div>
-
-      {nextHigh ? (
-        <div className="event-soon cal-hero">
-          <div>
-            <p className="kicker">Next high-impact</p>
-            <h4>{nextHigh.title}</h4>
-            <p className="muted">
-              {nextHigh.currency}
-              {nextHigh.forecast != null ? ` · Forecast ${nextHigh.forecast}` : ''}
-              {nextHigh.previous != null ? ` · Prev ${nextHigh.previous}` : ''}
-            </p>
-          </div>
-          <div className="countdown">{countdown}</div>
+      ) : loading ? (
+        <p className="muted empty-line">{resolveCopy('common.loading')}</p>
+      ) : (
+        <div className="plane">
+          <EmptyState title="calendar.empty" />
         </div>
-      ) : null}
-
-      <div className="cal-list">
-        {items.length ? (
-          items.map((item) => {
-            const level = impactClass(item.impact);
-            const when = item.startsAt ? new Date(item.startsAt) : null;
-            const day = when
-              ? when.toLocaleDateString(undefined, { weekday: 'short' })
-              : '—';
-            const time = when
-              ? when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-              : '—';
-            const vol = Number(item.vol) || (level === 'high' ? 90 : level === 'med' ? 55 : 25);
-
-            return (
-              <article
-                key={item.id}
-                className={`cal-row${level === 'high' ? ' cal-row--high' : level === 'med' ? ' cal-row--med' : ''}`}
-              >
-                <div className="cal-row__when">
-                  <span className="mono">{day}</span>
-                  <strong>{time}</strong>
-                </div>
-                <div className="cal-row__main">
-                  <div className="cal-row__title">
-                    <span className="ccy">{item.currency}</span>
-                    <strong>{item.title}</strong>
-                    <span className={`impact impact--${level}`}>
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                  </div>
-                  <div className="cal-metrics">
-                    <span>
-                      Act <em>{item.actual || '—'}</em>
-                    </span>
-                    <span>
-                      Fcst <em>{item.forecast || '—'}</em>
-                    </span>
-                    <span>
-                      Prev <em>{item.previous || '—'}</em>
-                    </span>
-                  </div>
-                </div>
-                <div className="cal-row__vol">
-                  <span className="tiny muted">Vol risk</span>
-                  <div className="vol-bar">
-                    <i style={{ width: `${Math.min(100, vol)}%` }} />
-                  </div>
-                </div>
-              </article>
-            );
-          })
-        ) : (
-          <p className="muted">
-            {calendar.loading ? resolveCopy('common.loading') : resolveCopy('calendar.empty')}
-          </p>
-        )}
-      </div>
+      )}
     </div>
   );
 }

@@ -1,173 +1,137 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import clsx from 'clsx';
 import { fetchSignals } from '@/store/features/signals/signalsSlice';
-import { formatNumber } from '@/utils/helpers/format';
-import { formatRelativeTime } from '@/utils/helpers/date';
+import { useAuth } from '@/hooks/useAuth';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import SidePill from '@/components/signals/SidePill';
+import SignalDetail from '@/components/signals/SignalDetail';
+import EmptyState from '@/components/common/EmptyState';
+import { normalizeSignal } from '@/utils/signals/normalizeSignal';
+import { formatBeirutDay, formatBeirutTime, isSameBeirutDay } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 
-const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'open', label: 'Open' },
-  { id: 'closed', label: 'Closed' },
-];
+const FILTERS = ['live', 'closed', 'all'];
+const SELECTED_KEY = 'signal';
 
-function isOpenStatus(status) {
-  const value = String(status || 'open').toLowerCase();
-  return value === 'open' || value === 'published' || value === 'live';
+function readSelected() {
+  return new URLSearchParams(window.location.search).get(SELECTED_KEY);
 }
 
-function statusBadge(status) {
-  const value = String(status || 'open').toLowerCase();
-  if (value.includes('tp') || value === 'won' || value === 'closed_win') {
-    return { label: 'Hit TP', className: 'badge--success' };
-  }
-  if (value.includes('sl') || value === 'lost' || value === 'closed_loss') {
-    return { label: 'Hit SL', className: 'badge--sell' };
-  }
-  if (!isOpenStatus(value)) {
-    return { label: 'Closed', className: 'badge--info' };
-  }
-  return { label: 'Open', className: 'badge--info' };
+function writeSelected(id) {
+  const url = new URL(window.location.href);
+  if (id) url.searchParams.set(SELECTED_KEY, id);
+  else url.searchParams.delete(SELECTED_KEY);
+  window.history.replaceState(window.history.state, '', url);
+}
+
+function SignalRow({ signal, selected, onSelect }) {
+  const partial = signal.remainingPortion !== null && signal.remainingPortion < 100 && signal.isLive;
+  const when = signal.updatedAt || signal.publishedAt;
+  return (
+    <li>
+      <button
+        type="button"
+        className={clsx('tk-sigrow', selected && 'tk-sigrow--selected', !signal.isLive && 'tk-sigrow--settled')}
+        aria-current={selected ? 'true' : undefined}
+        onClick={() => onSelect(signal.id)}
+      >
+        <time dateTime={when}>{isSameBeirutDay(when) ? formatBeirutTime(when) : formatBeirutDay(when)}</time>
+        <span className="tk-sigrow__main">
+          <strong>{signal.instrument}</strong>
+          <SidePill signal={signal} />
+        </span>
+        <span className={clsx('tk-chip', signal.isLive ? 'tk-chip--accent' : 'tk-chip--neutral')}>
+          {resolveCopy(`signals.status.${signal.status}`)}
+          {partial ? ` · ${signal.remainingPortion} %` : ''}
+        </span>
+      </button>
+    </li>
+  );
 }
 
 function SignalsPage() {
   const dispatch = useDispatch();
-  const signals = useSelector((state) => state.signals);
-  const [filter, setFilter] = useState('all');
+  const { actorType } = useAuth();
+  const { items: rawItems, loading, error } = useSelector((state) => state.signals);
+  const [filter, setFilter] = useState('live');
+  const [selectedId, setSelectedId] = useState(readSelected);
+  const isPhone = useMediaQuery('(max-width: 720px)');
 
   useEffect(() => {
     dispatch(fetchSignals({}));
   }, [dispatch]);
 
-  const source = signals.items || [];
+  const signals = useMemo(() => (rawItems || []).map(normalizeSignal).filter(Boolean), [rawItems]);
+  const groups = useMemo(
+    () => ({ live: signals.filter((s) => s.isLive), closed: signals.filter((s) => !s.isLive), all: signals }),
+    [signals]
+  );
+  const shown = groups[filter];
 
-  const items = useMemo(() => {
-    return source.filter((item) => {
-      const open = isOpenStatus(item.status);
-      if (filter === 'open') return open;
-      if (filter === 'closed') return !open;
-      return true;
-    });
-  }, [source, filter]);
+  // Desktop always has a selection; phones show the list until a signal is opened.
+  const effectiveId = selectedId || (!isPhone ? (groups.live[0] || signals[0])?.id : null);
 
-  const kpis = useMemo(() => {
-    const open = source.filter((item) => isOpenStatus(item.status)).length;
-    const hitTp = source.filter((item) => /tp|won|closed_win/i.test(String(item.status || ''))).length;
-    const hitSl = source.filter((item) => /sl|lost|closed_loss/i.test(String(item.status || ''))).length;
-    const decided = hitTp + hitSl;
-    const winRate = decided ? `${Math.round((hitTp / decided) * 100)}%` : '—';
-    return { open, hitTp, hitSl, winRate };
-  }, [source]);
+  const select = (id) => {
+    setSelectedId(id);
+    writeSelected(id);
+  };
 
   return (
-    <div className="page page--signals">
-      <div className="page-head">
-        <div>
-          <h3>{resolveCopy('signals.title')}</h3>
-          <p>Live ideas from your providers.</p>
+    <div className="page tk-signals">
+      <header className="tk-signals__head">
+        <h1 className="tk-greet__title">{resolveCopy('tk.signals.title')}</h1>
+        <p className="tk-muted">{resolveCopy('tk.signals.subtitle')}</p>
+      </header>
+
+      {error ? <p className="inline-alert inline-alert--danger">{error}</p> : null}
+
+      {!signals.length ? (
+        loading ? (
+          <p className="tk-empty">{resolveCopy('common.loading')}</p>
+        ) : (
+          <div className="tk-panel">
+            <EmptyState title="signals.empty" description="signals.emptyBody" />
+          </div>
+        )
+      ) : (
+        <div className={clsx('tk-signals__grid', isPhone && effectiveId && 'tk-signals__grid--detail')}>
+          <section className="tk-panel tk-signals__list" aria-label={resolveCopy('tk.signals.title')}>
+            <div className="tk-seg" role="group" aria-label={resolveCopy('tk.signals.filter')}>
+              {FILTERS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={filter === id}
+                  className={clsx('tk-seg__item', filter === id && 'tk-seg__item--active')}
+                  onClick={() => setFilter(id)}
+                >
+                  {resolveCopy(`signals.filter.${id}`)}
+                  <span className="tk-seg__count tnum">{groups[id].length}</span>
+                </button>
+              ))}
+            </div>
+            {shown.length ? (
+              <ul className="tk-siglist">
+                {shown.map((signal) => (
+                  <SignalRow key={signal.id} signal={signal} selected={signal.id === effectiveId} onSelect={select} />
+                ))}
+              </ul>
+            ) : (
+              <p className="tk-empty">{resolveCopy(`tk.signals.none.${filter}`)}</p>
+            )}
+          </section>
+
+          {effectiveId ? (
+            <SignalDetail
+              key={effectiveId}
+              signalId={effectiveId}
+              canAcknowledge={actorType === 'client'}
+              onBack={isPhone ? () => select(null) : undefined}
+            />
+          ) : null}
         </div>
-        <div className="chip-row">
-          {FILTERS.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              className={`chip${filter === chip.id ? ' is-active' : ''}`}
-              onClick={() => setFilter(chip.id)}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="kpi-strip">
-        <div className="kpi">
-          <span className="tiny muted">Open</span>
-          <strong>{kpis.open}</strong>
-        </div>
-        <div className="kpi">
-          <span className="tiny muted">Hit TP</span>
-          <strong className="up">{kpis.hitTp}</strong>
-        </div>
-        <div className="kpi">
-          <span className="tiny muted">Hit SL</span>
-          <strong className="down">{kpis.hitSl}</strong>
-        </div>
-        <div className="kpi">
-          <span className="tiny muted">Win rate</span>
-          <strong>{kpis.winRate}</strong>
-        </div>
-      </div>
-
-      <div className="signal-board">
-        {items.map((item) => {
-          const buy = String(item.direction).toUpperCase() === 'BUY';
-          const badge = statusBadge(item.status);
-          const rr = Number(item.rr) || null;
-          const open = isOpenStatus(item.status);
-
-          return (
-            <article
-              key={item.id}
-              className={`signal-card signal-card--${buy ? 'buy' : 'sell'}`}
-            >
-              <div className="signal-card__head">
-                <div>
-                  <span className="mono pair-lg">{item.pair}</span>
-                  <span className={`badge badge--${buy ? 'buy' : 'sell'}`}>
-                    {String(item.direction).toUpperCase()}
-                  </span>
-                </div>
-                <span className={`badge ${badge.className}`}>{badge.label}</span>
-              </div>
-
-              <div className="signal-levels">
-                <div>
-                  <span>Entry</span>
-                  <strong className="mono">{formatNumber(item.entry)}</strong>
-                </div>
-                <div>
-                  <span>SL</span>
-                  <strong className="mono">{formatNumber(item.stopLoss)}</strong>
-                </div>
-                <div>
-                  <span>TP</span>
-                  <strong className="mono">{formatNumber(item.takeProfit)}</strong>
-                </div>
-              </div>
-
-              {rr != null ? (
-                <div className="rr">
-                  <span className="tiny">R:R 1 : {rr}</span>
-                  <div className="rr__track">
-                    <i className="rr__risk" />
-                    <i className="rr__reward" style={{ flex: rr }} />
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="signal-card__foot">
-                <span className="tiny muted">
-                  {item.provider || 'Desk'} · {formatRelativeTime(item.publishedAt)}
-                </span>
-                {open ? (
-                  <span className="mono tiny live-tag">LIVE</span>
-                ) : item.pips ? (
-                  <span className="mono tiny">+{item.pips} pips</span>
-                ) : (
-                  <span className="mono tiny">—</span>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      {!items.length ? (
-        <p className="muted">
-          {signals.loading ? resolveCopy('common.loading') : resolveCopy('common.noRecords')}
-        </p>
-      ) : null}
+      )}
     </div>
   );
 }

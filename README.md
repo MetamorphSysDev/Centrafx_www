@@ -1,6 +1,6 @@
-# CentraFX Web (Centrafx_www)
+# tikker.trade Web (Centrafx_www)
 
-React 19 + Vite 6 frontend for CentraFX, structured to mirror **SFPG-FE** patterns: Redux Toolkit async thunks via Axios, guarded routes, shared components, SCSS design system, and `@` → `src` alias.
+React 19 + Vite 6 frontend for tikker.trade, structured to mirror **SFPG-FE** patterns: Redux Toolkit async thunks via Axios, guarded routes, shared components, SCSS design system, and `@` → `src` alias.
 
 ## Stack
 
@@ -26,11 +26,11 @@ Dev server defaults to port `5173`. API requests to `/api` proxy to `VITE_API_PR
 - `src/store/features` — domain slices with `createAsyncThunk`
 - `src/components` — reusable UI, forms, tables, layout, guards
 - `src/pages` — auth, client platform, admin workspace, IB workspace
-- `src/assets/styles` — global SCSS + CentraFX dark theme variables
+- `src/assets/styles` — global SCSS + tikker.trade dark theme variables
 
 ## Branding
 
-CSS variables are defined in `src/assets/styles/_variables.scss` using the CentraFX logo palette (`--cfx-primary`, `--cfx-bg`, etc.). Typography uses **Outfit** / **Space Grotesk** from Google Fonts.
+CSS variables are defined in `src/assets/styles/_variables.scss` using the tikker.trade logo palette (`--cfx-primary`, `--cfx-bg`, etc.). Typography uses **Outfit** / **Space Grotesk** from Google Fonts.
 
 ## Key flows
 

@@ -1,3 +1,4 @@
+import { resolveCopy } from '@/utils/helpers/copy';
 export function parseApiData(response) {
   const body = response?.data;
   if (body?.data !== undefined && !Array.isArray(body.data)) {
@@ -53,14 +54,14 @@ export function mapFieldErrors(errors) {
 export function toRejectedValue(error) {
   if (error && typeof error === 'object') {
     return {
-      message: error.message || 'An unexpected error occurred',
+      message: error.message || resolveCopy('common.unexpectedError'),
       status: error.status ?? null,
       code: error.data?.errorCode || error.data?.code || error.code || null,
       errors: Array.isArray(error.errors) ? error.errors : [],
     };
   }
   return {
-    message: String(error || 'An unexpected error occurred'),
+    message: String(error || resolveCopy('common.unexpectedError')),
     status: null,
     code: null,
     errors: [],

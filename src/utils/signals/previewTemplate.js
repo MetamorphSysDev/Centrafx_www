@@ -1,21 +1,25 @@
 import { formatNumber } from '@/utils/helpers/format';
+import { formatBeirutDateTime } from '@/utils/helpers/date';
 
-export function buildSignalPreview(form) {
-  const pair = form.pair || 'EUR/USD';
-  const direction = (form.direction || 'buy').toUpperCase();
-  const entry = formatNumber(form.entry || 0);
-  const sl = formatNumber(form.stopLoss || 0);
-  const tp = formatNumber(form.takeProfit || 0);
-  const notes = form.notes || '';
+// The wire text leaves the app (Telegram, email), so it is always English, whatever the UI language.
+const notSet = () => 'Not set';
+const price = (value, decimals) => (value === null || value === undefined ? notSet() : formatNumber(value, decimals));
 
-  return [
-    `CentraFX Signal — ${pair}`,
-    `Direction: ${direction}`,
-    `Entry: ${entry}`,
-    `Stop loss: ${sl}`,
-    `Take profit: ${tp}`,
-    notes ? `Notes: ${notes}` : null,
-  ]
-    .filter(Boolean)
-    .join('\n');
+/**
+ * Deterministic publication text (requirements §07): exactly the entered levels, no generated wording.
+ * "XAUUSD | BUY LIMIT | Entry: 2350.00 | SL: 2338.00 | TP1: 2368.00 | Published by: GoldDesk | Mon 7 Dec, 14:21 Beirut"
+ * Expects the output of normalizeSignal().
+ */
+export function buildSignalWireText(signal) {
+  if (!signal) return '';
+  const parts = [
+    signal.instrument || notSet(),
+    signal.orderTypeWire ? String(signal.orderTypeWire).toUpperCase() : notSet(),
+    `Entry: ${price(signal.entry, signal.decimals)}`,
+    `SL: ${price(signal.stopLoss, signal.decimals)}`,
+    ...signal.takeProfits.map((tp, index) => `TP${index + 1}: ${price(tp, signal.decimals)}`),
+  ];
+  if (signal.publisher) parts.push(`Published by: ${signal.publisher}`);
+  if (signal.publishedAt) parts.push(formatBeirutDateTime(signal.publishedAt, 'en'));
+  return parts.join(' | ');
 }

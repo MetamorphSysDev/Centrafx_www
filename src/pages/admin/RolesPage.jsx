@@ -1,37 +1,45 @@
 import { generatePath, useNavigate } from 'react-router-dom';
 import ResourceListPage from '@/components/pages/ResourceListPage';
+import { resolveCopy } from '@/utils/helpers/copy';
 import { ROUTES } from '@/app/constants/app-constants';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { fetchRoles } from '@/store/features/roles/rolesSlice';
+
+function countLabel(count, oneKey, manyKey) {
+  const value = Number(count) || 0;
+  return value === 1 ? resolveCopy(oneKey) : resolveCopy(manyKey, { count: value });
+}
 
 const ROLE_COLUMNS = [
   {
     key: 'name',
     labelKey: 'roles.col.role',
     kind: 'identity',
-    secondaryKey: 'slug',
-    markKey: 'slug',
   },
   {
     key: 'description',
     labelKey: 'roles.col.description',
     muted: true,
+    wide: true,
   },
   {
     key: 'permissionCount',
     labelKey: 'roles.col.permissions',
     pill: true,
-    pillTone: 'accent',
-    width: '7.5rem',
-    render: (row) => `${row.permissionCount ?? 0} perms`,
+    render: (row) => countLabel(row.permissionCount, 'roles.permissionCountOne', 'roles.permissionCountMany'),
   },
   {
     key: 'userCount',
     labelKey: 'roles.col.users',
     pill: true,
-    width: '6.5rem',
-    render: (row) => `${row.userCount ?? 0} users`,
+    render: (row) => countLabel(row.userCount, 'roles.userCountOne', 'roles.userCountMany'),
   },
+];
+
+const ROLE_FILTERS = [
+  { id: 'all', labelKey: 'roles.filter.all' },
+  { id: 'system', labelKey: 'roles.filter.system' },
+  { id: 'custom', labelKey: 'roles.filter.custom' },
 ];
 
 function RolesPage() {
@@ -44,10 +52,11 @@ function RolesPage() {
   return (
     <ResourceListPage
       titleKey="roles.title"
-      subtitle="roles.subtitle"
+      subtitle="roles.subtitleBundles"
       sliceKey="roles"
       fetchAction={fetchRoles}
       columns={ROLE_COLUMNS}
+      hideMark
       emptyMessage="roles.empty"
       createPath={ROUTES.ADMIN_ROLES_NEW}
       createLabelKey="roles.create"
@@ -63,11 +72,7 @@ function RolesPage() {
           { labelKey: 'roles.kpi.custom', value: Math.max((total || items.length) - system, 0) },
         ];
       }}
-      filters={[
-        { id: 'all', labelKey: 'roles.filter.all' },
-        { id: 'system', labelKey: 'roles.filter.system' },
-        { id: 'custom', labelKey: 'roles.filter.custom' },
-      ]}
+      filters={ROLE_FILTERS}
       filterItem={(row, filter) => {
         if (filter === 'system') return Boolean(row.isSystem);
         if (filter === 'custom') return !row.isSystem;
@@ -75,13 +80,7 @@ function RolesPage() {
       }}
       actions={[
         {
-          labelKey: 'common.edit',
-          permission: DATA_PERMISSIONS.ROLE_EDIT,
-          onClick: openRole,
-        },
-        {
           labelKey: 'roles.permissions',
-          variant: 'primary',
           permission: DATA_PERMISSIONS.ROLE_EDIT,
           onClick: openRole,
         },

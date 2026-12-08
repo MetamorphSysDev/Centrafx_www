@@ -1,154 +1,118 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchBreakingNews, fetchNews } from '@/store/features/news/newsSlice';
-import { formatRelativeTime } from '@/utils/helpers/date';
+import clsx from 'clsx';
+import SectionTabs from '@/components/common/SectionTabs';
+import EmptyState from '@/components/common/EmptyState';
+import { fetchNews } from '@/store/features/news/newsSlice';
+import { NEWS_INSTRUMENT_FILTERS, NEWS_SECTION_TABS } from '@/app/constants/app-constants';
+import { normalizeNewsList } from '@/utils/news/normalizeNews';
+import { formatBeirutDateTime, formatRelativeTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 
-const FILTERS = [
-  { id: 'all', label: 'All' },
-  { id: 'breaking', label: 'Breaking' },
-  { id: 'fx', label: 'FX' },
-  { id: 'metals', label: 'Metals' },
-];
+function Dateline({ item }) {
+  return (
+    <p className="story__dateline">
+      {item.source ? <span className="story__source">{item.source}</span> : null}
+      <time dateTime={item.publishedAt || undefined} title={formatBeirutDateTime(item.publishedAt)}>
+        {formatRelativeTime(item.publishedAt)}
+      </time>
+    </p>
+  );
+}
 
-function normalizeNews(items) {
-  return (items || []).map((item, index) => ({
-    id: item.id || `news-${index}`,
-    headline: item.headline || item.title || 'Untitled',
-    source: item.source || 'Desk',
-    summary: item.summary || item.body || '',
-    publishedAt: item.publishedAt,
-    breaking: Boolean(item.breaking),
-    sentiment: item.sentiment || null,
-    pairs: item.pairs || item.symbols || [],
-  }));
+function SourceLink({ url }) {
+  if (!url) return null;
+  return (
+    <a className="btn btn-ghost btn-sm story__link" href={url} target="_blank" rel="noopener noreferrer">
+      {resolveCopy('news.readSource')}
+      <span aria-hidden="true"> ↗</span>
+    </a>
+  );
+}
+
+function Story({ item, lead = false }) {
+  return (
+    <article className={clsx('story', lead && 'story--lead')}>
+      <Dateline item={item} />
+      {lead ? <h2 className="story__title">{item.title}</h2> : <h3 className="story__title">{item.title}</h3>}
+      {item.correction ? (
+        <p className="story__correction">
+          <strong>{resolveCopy('news.correction')}</strong> {item.correction}
+        </p>
+      ) : null}
+      {item.summary ? <p className="story__summary">{item.summary}</p> : null}
+      <SourceLink url={item.url} />
+    </article>
+  );
 }
 
 function NewsPage() {
   const dispatch = useDispatch();
-  const news = useSelector((state) => state.news);
+  const { items: rawItems, loading, error } = useSelector((state) => state.news);
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
-    dispatch(fetchBreakingNews({}));
-    dispatch(fetchNews({}));
+    dispatch(fetchNews({ pageSize: 30 }));
   }, [dispatch]);
 
-  const items = useMemo(() => {
-    const breakingRaw = Array.isArray(news.data) ? news.data : news.data?.items || [];
-    const fromApi = normalizeNews([
-      ...breakingRaw.map((item) => ({ ...item, breaking: true })),
-      ...(news.items || []),
-    ]);
-    const deduped = [];
-    const seen = new Set();
-    for (const item of fromApi) {
-      if (seen.has(item.id)) continue;
-      seen.add(item.id);
-      deduped.push(item);
-    }
-    return deduped;
-  }, [news.data, news.items]);
-
-  const filtered = useMemo(() => {
-    if (filter === 'breaking') return items.filter((item) => item.breaking);
-    if (filter === 'fx') {
-      return items.filter((item) =>
-        (item.pairs || []).some((p) => /USD|EUR|GBP|JPY|AUD|CAD|CHF|NZD/i.test(p) && !/XAU|XAG|GOLD/i.test(p))
-      );
-    }
-    if (filter === 'metals') {
-      return items.filter((item) => (item.pairs || []).some((p) => /XAU|XAG|GOLD/i.test(p)));
-    }
-    return items;
-  }, [items, filter]);
-
-  const hero = filtered.find((item) => item.breaking) || filtered[0];
-  const feed = filtered.filter((item) => item.id !== hero?.id);
+  const items = useMemo(() => normalizeNewsList(rawItems), [rawItems]);
+  const counts = useMemo(() => {
+    const map = { all: items.length };
+    items.forEach((item) => item.instruments.forEach((id) => (map[id] = (map[id] || 0) + 1)));
+    return map;
+  }, [items]);
+  const visible = filter === 'all' ? items : items.filter((item) => item.instruments.includes(filter));
+  const [lead, ...briefs] = visible;
 
   return (
     <div className="page page--news">
-      <div className="page-head">
-        <div>
-          <h3>{resolveCopy('news.title')}</h3>
-          <p>Headlines that can move the tape.</p>
-        </div>
-        <div className="chip-row">
-          {FILTERS.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              className={`chip${filter === chip.id ? ' is-active' : ''}`}
-              onClick={() => setFilter(chip.id)}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <header className="page-masthead">
+        <SectionTabs tabs={NEWS_SECTION_TABS} labelKey="news.title" />
+        <h1 className="display display--page">{resolveCopy('news.breakingTitle')}</h1>
+        <p className="page-masthead__dek">{resolveCopy('news.breakingDek')}</p>
+      </header>
 
-      {hero ? (
-        <article className="news-hero panel">
-          <div className="news-hero__meta">
-            {hero.breaking ? <span className="badge badge--sell">BREAKING</span> : null}
-            <span className="mono tiny">
-              {hero.source} · {formatRelativeTime(hero.publishedAt)}
-            </span>
-          </div>
-          <h3>{hero.headline}</h3>
-          <p>{hero.summary}</p>
-          {hero.pairs?.length ? (
-            <div className="tag-row">
-              {hero.pairs.map((pair) => (
-                <span className="pair-pill" key={pair}>
-                  {pair}
-                </span>
-              ))}
-            </div>
-          ) : null}
-        </article>
-      ) : (
-        <p className="muted">
-          {news.loading ? resolveCopy('common.loading') : resolveCopy('news.empty')}
-        </p>
-      )}
-
-      <div className="news-feed">
-        {feed.map((item) => {
-          const railClass =
-            item.breaking || item.sentiment === 'bull'
-              ? 'news-item__rail--hot'
-              : item.sentiment === 'bear'
-                ? 'news-item__rail--bear'
-                : '';
+      <div className="segmented" role="group" aria-label={resolveCopy('news.filterLabel')}>
+        {NEWS_INSTRUMENT_FILTERS.map((option) => {
+          const count = counts[option.id] || 0;
           return (
-            <article className="news-item" key={item.id}>
-              <div className={`news-item__rail ${railClass}`.trim()} />
-              <div className="news-item__body">
-                <div className="news-item__top">
-                  <span className="source">{item.source}</span>
-                  <span className="mono tiny">{formatRelativeTime(item.publishedAt)}</span>
-                </div>
-                <strong>{item.headline}</strong>
-                <p className="muted">{item.summary}</p>
-                <div className="tag-row">
-                  {(item.pairs || []).map((pair) => (
-                    <span className="pair-pill" key={pair}>
-                      {pair}
-                    </span>
-                  ))}
-                  {item.sentiment === 'bull' ? (
-                    <span className="sentiment sentiment--bull">Bullish</span>
-                  ) : null}
-                  {item.sentiment === 'bear' ? (
-                    <span className="sentiment sentiment--bear">Bearish</span>
-                  ) : null}
-                </div>
-              </div>
-            </article>
+            <button
+              key={option.id}
+              type="button"
+              className={clsx('segmented__item', filter === option.id && 'segmented__item--active')}
+              aria-pressed={filter === option.id}
+              disabled={count === 0 && filter !== option.id}
+              onClick={() => setFilter(option.id)}
+            >
+              {resolveCopy(option.labelKey)}
+              <span className="segmented__count">{count}</span>
+            </button>
           );
         })}
       </div>
+
+      {error ? <p className="inline-alert inline-alert--danger">{resolveCopy('news.unavailable')}</p> : null}
+
+      {lead ? (
+        <div className="news-sheet">
+          <div className="plane news-sheet__lead">
+            <Story item={lead} lead />
+          </div>
+          {briefs.length ? (
+            <div className="news-sheet__briefs">
+              {briefs.map((item) => (
+                <Story key={item.id} item={item} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : loading ? (
+        <p className="empty-line muted">{resolveCopy('common.loading')}</p>
+      ) : (
+        <div className="plane">
+          <EmptyState title="news.empty" description="news.emptyBody" />
+        </div>
+      )}
     </div>
   );
 }

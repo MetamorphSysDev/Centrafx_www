@@ -14,7 +14,7 @@
   border: 1px solid var(--cfx-border);
   background: var(--cfx-bg-card);
   color: var(--cfx-text-muted);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   padding: 0.35rem 0.75rem;
   font-size: 0.78rem;
   font-weight: 650;
@@ -35,7 +35,7 @@
   font-family: $font-mono;
   font-size: 0.72rem;
   padding: 0.22rem 0.5rem;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--cfx-bg-soft);
   border: 1px solid var(--cfx-border-soft);
 }
@@ -194,7 +194,7 @@
 .swatch {
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
 
   &--buy { background: var(--cfx-success); }
   &--sell { background: var(--cfx-danger); }
@@ -210,7 +210,7 @@
 .bar-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--cfx-primary), var(--cfx-success));
+  background: var(--cfx-primary);
 }
 
 .kpi-strip {
@@ -277,7 +277,7 @@
 .badge-success {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   padding: 0.15rem 0.5rem;
   font-size: 0.72rem;
   font-weight: 800;
@@ -373,9 +373,7 @@
   padding: 1.15rem 1.2rem;
   border: 1px solid var(--cfx-border);
   border-radius: var(--cfx-radius);
-  background:
-    radial-gradient(500px 180px at 100% 0%, color-mix(in srgb, var(--cfx-primary) 16%, transparent), transparent 60%),
-    var(--cfx-bg-card);
+  background: var(--cfx-bg-card);
 
   h3 {
     margin: 0.45rem 0;
@@ -428,7 +426,7 @@
   flex: 1;
   text-align: center;
   padding: 0.4rem;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: var(--cfx-bg-soft);
   border: 1px solid var(--cfx-border-soft);
   font-size: 0.78rem;
@@ -462,7 +460,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   padding: 0.15rem 0.4rem;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   background: var(--cfx-primary-soft);
   color: var(--cfx-primary);
 }
@@ -474,7 +472,7 @@
   i {
     width: 6px;
     height: 10px;
-    border-radius: 2px;
+    border-radius: var(--radius-xs);
     background: color-mix(in srgb, var(--cfx-faint) 45%, transparent);
   }
 
@@ -492,7 +490,7 @@
   i {
     display: block;
     height: 100%;
-    background: linear-gradient(90deg, var(--cfx-warning), var(--cfx-danger));
+    background: var(--cfx-warning);
   }
 }
 
@@ -520,7 +518,7 @@
     font-weight: 800;
     letter-spacing: 0.04em;
     padding: 0.2rem 0.45rem;
-    border-radius: 5px;
+    border-radius: var(--radius-xs);
 
     &--bull { color: var(--cfx-success); background: color-mix(in srgb, var(--cfx-success) 14%, transparent); }
     &--bear { color: var(--cfx-danger); background: color-mix(in srgb, var(--cfx-danger) 14%, transparent); }
@@ -590,7 +588,7 @@
 
 .predict {
   border: 1px solid var(--cfx-border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 0.75rem;
   font-weight: 800;
   cursor: pointer;
@@ -624,7 +622,7 @@
     gap: 0.55rem;
     align-items: center;
     padding: 0.55rem 0.45rem;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
 
     &.is-you { background: var(--cfx-primary-soft); }
   }
@@ -635,8 +633,8 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: var(--cfx-gradient);
-    color: var(--cfx-on-accent);
+    background: var(--cfx-ink-fill);
+    color: var(--cfx-on-ink);
     font-size: 0.7rem;
     font-weight: 800;
   }
@@ -659,7 +657,7 @@
   &__ico {
     width: 42px;
     height: 42px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     display: grid;
     place-items: center;
     background: var(--cfx-bg-soft);
@@ -672,7 +670,7 @@
   &__bell {
     width: 38px;
     height: 38px;
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     border: 1px solid var(--cfx-border);
     background: var(--cfx-bg-card);
     color: var(--cfx-text-muted);
@@ -684,7 +682,7 @@
     .dot {
       position: absolute;
       top: 8px;
-      right: 9px;
+      inset-inline-end: 9px;
       width: 7px;
       height: 7px;
       border-radius: 50%;
@@ -699,7 +697,7 @@
     border: 1px solid var(--cfx-border);
     background: var(--cfx-bg-card);
     border-radius: 999px;
-    padding: 0.28rem 0.65rem 0.28rem 0.28rem;
+    padding-block: 0.28rem 0.28rem; padding-inline: 0.28rem 0.65rem;
     color: var(--cfx-text);
     cursor: pointer;
   }
@@ -710,15 +708,15 @@
     border-radius: 50%;
     display: grid;
     place-items: center;
-    background: var(--cfx-gradient);
-    color: var(--cfx-on-accent);
+    background: var(--cfx-ink-fill);
+    color: var(--cfx-on-ink);
     font-size: 0.72rem;
     font-weight: 800;
   }
 
   &__meta {
     display: grid;
-    text-align: left;
+    text-align: start;
     line-height: 1.15;
 
     strong {
@@ -733,12 +731,12 @@
 
   &__panel {
     position: absolute;
-    right: 0;
+    inset-inline-end: 0;
     top: calc(100% + 0.45rem);
     min-width: 200px;
     border: 1px solid var(--cfx-border);
     background: var(--cfx-bg-card);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
     box-shadow: var(--cfx-shadow);
     padding: 0.35rem;
     display: none;
@@ -760,10 +758,10 @@
     color: var(--cfx-text);
     text-decoration: none;
     padding: 0.55rem 0.65rem;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
     font-size: 0.88rem;
-    text-align: left;
+    text-align: start;
 
     &:hover {
       background: var(--cfx-primary-soft);
@@ -791,7 +789,7 @@
   border: 1px solid var(--cfx-border);
   background: var(--cfx-bg-card);
   color: var(--cfx-text-muted);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   width: 38px;
   height: 38px;
   cursor: pointer;
@@ -800,7 +798,7 @@
 .pin-banner {
   margin: 0.75rem 1rem 0;
   padding: 0.65rem 0.8rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--cfx-warning) 35%, var(--cfx-border));
   background: color-mix(in srgb, var(--cfx-warning) 10%, var(--cfx-bg-card));
 }
@@ -811,7 +809,7 @@
   color: var(--cfx-primary);
   background: var(--cfx-primary-soft);
   padding: 0.05rem 0.3rem;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .mention {
@@ -819,7 +817,7 @@
   color: var(--cfx-primary);
   background: var(--cfx-primary-soft);
   padding: 0.05rem 0.3rem;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 
   &--me {
     color: var(--cfx-on-accent);
@@ -852,7 +850,7 @@
     width: 100%;
     background: var(--cfx-bg-elevated);
     border: 1px solid var(--cfx-border);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     padding: 0.62rem 0.72rem;
     color: var(--cfx-text);
     outline: none;
@@ -881,10 +879,10 @@
   gap: 1rem;
   padding: 0.75rem 0.85rem;
   border: 1px solid var(--cfx-border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--cfx-bg-elevated);
   color: var(--cfx-text);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 
   strong {
@@ -904,7 +902,7 @@
       content: '';
       position: absolute;
       top: 3px;
-      left: 3px;
+      inset-inline-start: 3px;
       width: 16px;
       height: 16px;
       border-radius: 50%;
@@ -1089,7 +1087,7 @@
   align-items: center;
   gap: 0.3rem;
   padding: 0.16rem 0.48rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 0.7rem;
   font-weight: 800;
 
@@ -1126,7 +1124,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   padding: 0.22rem 0.5rem;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 
   &--bull {
     color: var(--cfx-success);
@@ -1320,7 +1318,7 @@
     font-size: 0.85rem;
     font-weight: 650;
     line-height: 1.2;
-    padding: 0.5rem 2.15rem 0.5rem 0.85rem;
+    padding-block: 0.5rem 0.5rem; padding-inline: 0.85rem 2.15rem;
     cursor: pointer;
 
     &:focus {
@@ -1333,11 +1331,11 @@
   &::after {
     content: '';
     position: absolute;
-    right: 0.85rem;
+    inset-inline-end: 0.85rem;
     top: 50%;
     width: 0.45rem;
     height: 0.45rem;
-    border-right: 1.75px solid var(--cfx-text-muted);
+    border-inline-end: 1.75px solid var(--cfx-text-muted);
     border-bottom: 1.75px solid var(--cfx-text-muted);
     transform: translateY(-65%) rotate(45deg);
     pointer-events: none;
@@ -1349,9 +1347,9 @@
   display: block;
 
   select {
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     font-weight: 500;
-    padding: 0.62rem 2.15rem 0.62rem 0.72rem;
+    padding-block: 0.62rem 0.62rem; padding-inline: 0.72rem 2.15rem;
   }
 }
 
@@ -1379,7 +1377,7 @@
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-left: 0.35rem;
+  margin-inline-start: 0.35rem;
   border-radius: 50%;
   background: var(--cfx-primary);
   vertical-align: middle;
@@ -1422,7 +1420,7 @@
   font-weight: 800;
   letter-spacing: 0.04em;
   padding: 0.2rem 0.45rem;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
 
   &--bull { color: var(--cfx-success); background: color-mix(in srgb, var(--cfx-success) 14%, transparent); }
   &--bear { color: var(--cfx-danger); background: color-mix(in srgb, var(--cfx-danger) 14%, transparent); }
@@ -1458,19 +1456,19 @@
 }
 
 .rooms {
-  border-right: 1px solid var(--cfx-border);
+  border-inline-end: 1px solid var(--cfx-border);
   background: var(--cfx-bg-elevated);
   padding: 0.55rem;
 }
 
 .room {
   width: 100%;
-  text-align: left;
+  text-align: start;
   border: 0;
   background: transparent;
   color: var(--cfx-text-muted);
   padding: 0.6rem 0.65rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   margin-bottom: 0.2rem;
   display: grid;
@@ -1521,7 +1519,7 @@
 .msg {
   max-width: 72%;
   padding: 0.65rem 0.8rem;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--cfx-bg-soft);
   border: 1px solid var(--cfx-border-soft);
   font-size: 0.9rem;
@@ -1541,7 +1539,7 @@
   }
 
   &--me {
-    margin-left: auto;
+    margin-inline-start: auto;
     background: var(--cfx-primary-soft);
     border-color: color-mix(in srgb, var(--cfx-primary) 30%, var(--cfx-border));
   }
@@ -1549,9 +1547,9 @@
 
 .role-tag {
   display: inline-flex;
-  margin-left: 0.3rem;
+  margin-inline-start: 0.3rem;
   padding: 0.05rem 0.3rem;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: 0.65rem;
   font-weight: 800;
   background: var(--cfx-bg-card);
@@ -1576,7 +1574,7 @@
     resize: vertical;
     min-height: 44px;
     border: 1px solid var(--cfx-border);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     background: var(--cfx-bg);
     color: var(--cfx-text);
     padding: 0.55rem 0.7rem;
@@ -1585,16 +1583,16 @@
 
 .mention-menu {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline-start: 0;
+  inset-inline-end: 0;
   bottom: calc(100% + 0.35rem);
   margin: 0;
   padding: 0.35rem;
   list-style: none;
   background: var(--cfx-bg-card);
   border: 1px solid var(--cfx-border);
-  border-radius: 8px;
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--cfx-text) 12%, transparent);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
   max-height: 220px;
   overflow: auto;
   z-index: 5;
@@ -1608,9 +1606,9 @@
     border: 0;
     background: transparent;
     color: var(--cfx-text);
-    text-align: left;
+    text-align: start;
     padding: 0.45rem 0.55rem;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 
     &.is-active,
@@ -1628,7 +1626,7 @@
   max-height: 240px;
   overflow: auto;
   border: 1px solid var(--cfx-border-soft);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 
   &__item {
     display: flex;
@@ -1655,18 +1653,17 @@
 
 .btn--primary {
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   padding: 0.55rem 1rem;
   font-weight: 700;
   cursor: pointer;
-  background: linear-gradient(135deg, var(--cfx-primary), var(--cfx-primary-deep));
-  color: var(--cfx-on-accent);
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--cfx-primary) 28%, transparent);
+  background: var(--cfx-ink-fill);
+  color: var(--cfx-on-ink);
 }
 
 .btn--ghost {
   border: 1px solid var(--cfx-border);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--cfx-bg-card);
   color: var(--cfx-text-muted);
   cursor: pointer;
@@ -1689,14 +1686,23 @@
   gap: 0.35rem;
 
   &__bar {
+    appearance: none;
+    width: 100%;
     height: 8px;
+    border: 0;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--cfx-danger) 35%, var(--cfx-border-soft));
+    background: var(--cfx-danger-soft);
     overflow: hidden;
 
-    i {
-      display: block;
-      height: 100%;
+    &::-webkit-progress-bar {
+      background: var(--cfx-danger-soft);
+    }
+
+    &::-webkit-progress-value {
+      background: var(--cfx-success);
+    }
+
+    &::-moz-progress-bar {
       background: var(--cfx-success);
     }
   }
@@ -1716,7 +1722,7 @@
 .notif-ico {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   display: grid;
   place-items: center;
   background: var(--cfx-bg-soft);
@@ -1730,7 +1736,7 @@
 .notification-bell {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--cfx-border);
   background: var(--cfx-bg-card);
   color: var(--cfx-text-muted);
@@ -1742,7 +1748,7 @@
   &__badge {
     position: absolute;
     top: 4px;
-    right: 4px;
+    inset-inline-end: 4px;
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
