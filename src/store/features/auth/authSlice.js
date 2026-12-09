@@ -8,6 +8,7 @@ import {
   MESSAGES
 } from '@/app/constants/app-constants';
 import { permissionsForActorType } from '@/utils/helpers/permissions';
+import { clearAllDeskPublished } from '@/utils/helpers/deskSession';
 import {
   triggerSuccessNotification,
   triggerErrorNotification,
@@ -52,6 +53,7 @@ function saveToStorage(data, rememberMe = null) {
 function clearStorage() {
   localStorage.removeItem(STORAGE_KEY);
   sessionStorage.removeItem(SESSION_KEY);
+  clearAllDeskPublished();
 }
 
 function emptyAuthData() {
@@ -78,10 +80,11 @@ function normalizeAuthPayload(raw, rememberMe) {
     || raw?.actor?.type
     || 'client';
   const isAdmin = Boolean(raw?.isAdmin || actorType === 'admin');
-  const permissions =
-    Array.isArray(raw?.permissions) && raw.permissions.length
-      ? raw.permissions
-      : permissionsForActorType(actorType);
+  // Honor an explicit empty permissions array from the API (deny-by-default).
+  // Only fall back to ROLE_PERMISSION_MAP when the field is missing entirely.
+  const permissions = Array.isArray(raw?.permissions)
+    ? raw.permissions
+    : permissionsForActorType(actorType);
 
   return {
     accessToken: raw?.accessToken || null,
@@ -144,12 +147,18 @@ export const submitPasswordReset = createAsyncThunk(
 
 export const inviteSignup = createAsyncThunk(
   'auth/inviteSignup',
-  async ({ token, password, name }, { rejectWithValue }) => {
+  async ({ token, email, password, firstName, lastName, nickname }, { rejectWithValue }) => {
     try {
       const api = cfxApi();
-      const response = await api.post(API_ROUTES.AUTH_INVITE_SIGNUP, { token, password, name });
-      const data = parseApiData(response);
-      return normalizeAuthPayload(data, true);
+      const response = await api.post(API_ROUTES.AUTH_INVITE_SIGNUP, {
+        token,
+        email,
+        password,
+        firstName,
+        lastName,
+        ...(nickname ? { nickname } : {})
+      });
+      return parseApiData(response);
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -237,12 +246,6 @@ const authSlice = createSlice({
       .addCase(authLogin.rejected, (state, action) => {
         state.loading = false;
         state.error = errorMessage(action.payload);
-      })
-      .addCase(inviteSignup.fulfilled, (state, action) => {
-        state.loading = false;
-        state.data = { ...emptyAuthData(), ...action.payload };
-        state.verified = true;
-        saveToStorage(state.data, true);
       })
       .addCase(fetchMe.pending, (state) => {
         state.loading = true;

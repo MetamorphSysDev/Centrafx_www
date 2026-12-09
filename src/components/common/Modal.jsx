@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import clsx from 'clsx';
 import Button from '@/components/common/Button';
 import { resolveCopy } from '@/utils/helpers/copy';
 
 function Modal({ open, title, children, onClose, footer = null, size = 'md' }) {
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return undefined;
     document.body.classList.add('modal-open');
@@ -21,9 +23,9 @@ function Modal({ open, title, children, onClose, footer = null, size = 'md' }) {
 
   return (
     <div className="modal" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div className={clsx('modal__dialog', `modal__dialog--${size}`)} role="dialog" aria-modal="true">
+      <div className={clsx('modal__dialog', `modal__dialog--${size}`)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="modal__header">
-          <h2 className="modal__title">{resolveCopy(title)}</h2>
+          <h2 className="modal__title" id={titleId}>{resolveCopy(title)}</h2>
           <Button variant="ghost" size="sm" iconOnly onClick={onClose} aria-label={resolveCopy('common.close')}>
             ×
           </Button>

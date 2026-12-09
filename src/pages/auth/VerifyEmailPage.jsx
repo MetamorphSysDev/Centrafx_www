@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Link, useParams } from 'react-router-dom';
 import AuthCardLayout from './AuthCardLayout';
@@ -13,11 +13,16 @@ function VerifyEmailPage() {
   const dispatch = useDispatch();
   const [state, setState] = useState('loading');
   const [error, setError] = useState(null);
+  // Tokens are single-use: StrictMode re-runs effects, so both runs must share one request.
+  const request = useRef(null);
 
   useEffect(() => {
     let active = true;
+    if (request.current?.token !== token) {
+      request.current = { token, promise: dispatch(verifyEmail({ token })) };
+    }
     (async () => {
-      const result = await dispatch(verifyEmail({ token }));
+      const result = await request.current.promise;
       if (!active) return;
       if (verifyEmail.rejected.match(result)) {
         setState('error');
@@ -32,13 +37,26 @@ function VerifyEmailPage() {
   }, [dispatch, token]);
 
   return (
-    <AuthCardLayout titleKey="auth.verifyEmail" subtitleKey="auth.signInSubtitle">
-      {state === 'loading' ? <Loader /> : null}
-      {state === 'ok' ? <Alert variant="success">common.submit</Alert> : null}
-      {state === 'error' ? <Alert variant="danger">{error}</Alert> : null}
-      <Link to={ROUTES.LOGIN} className="auth-form__link">
-        {resolveCopy('auth.signIn')}
-      </Link>
+    <AuthCardLayout titleKey="auth.verifyEmail" subtitleKey="auth.verifySubtitle">
+      {state === 'loading' ? (
+        <div className="auth-status" role="status">
+          <Loader />
+          <p className="auth-status__body">{resolveCopy('auth.verifyingEmail')}</p>
+        </div>
+      ) : null}
+      {state === 'ok' ? <Alert variant="success">auth.emailVerified</Alert> : null}
+      {state === 'error' ? (
+        <div className="auth-status auth-status--error" role="alert">
+          <h2 className="auth-status__title">{resolveCopy('auth.verifyExpiredTitle')}</h2>
+          <p className="auth-status__body">{resolveCopy('auth.verifyExpiredBody')}</p>
+          {error ? <p className="auth-status__detail">{error}</p> : null}
+        </div>
+      ) : null}
+      {state !== 'loading' ? (
+        <Link to={ROUTES.LOGIN} className="btn btn-primary btn-md btn--block">
+          {resolveCopy('auth.signIn')}
+        </Link>
+      ) : null}
     </AuthCardLayout>
   );
 }

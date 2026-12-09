@@ -1,8 +1,123 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import clsx from 'clsx';
 import { fetchGames, submitCandlePrediction } from '@/store/features/games/gamesSlice';
 import EmptyState from '@/components/common/EmptyState';
 import { resolveCopy } from '@/utils/helpers/copy';
+
+const DIRECTIONS = ['above', 'below'];
+
+function Scoreline({ stats }) {
+  if (!stats) return null;
+  const cells = [
+    { key: 'streak', value: stats.streak ?? 0, up: Number(stats.streak) > 0 },
+    { key: 'rank', value: stats.rank != null ? `#${stats.rank}` : resolveCopy('games.notRanked') },
+    { key: 'score', value: stats.score ?? 0 },
+  ];
+  return (
+    <dl className="scoreline">
+      {cells.map((cell) => (
+        <div key={cell.key} className="scoreline__cell">
+          <dt>{resolveCopy(`games.${cell.key}`)}</dt>
+          <dd className={clsx(cell.up && 'up')}>{cell.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function CandleRound({ candle, direction, onPredict }) {
+  const title = candle?.timeframe
+    ? resolveCopy('games.next', { timeframe: candle.timeframe })
+    : resolveCopy('games.candleTitle');
+
+  return (
+    <section className="plane games-board__column games-round">
+      <header className="column-head">
+        <h2>{candle?.pair ? `${candle.pair} · ${title}` : title}</h2>
+        {candle?.closesIn ? (
+          <span className="mono">{resolveCopy('games.closesIn', { time: candle.closesIn })}</span>
+        ) : null}
+      </header>
+
+      {candle ? (
+        <>
+          <div className="predict-row">
+            {DIRECTIONS.map((next) => (
+              <button
+                key={next}
+                type="button"
+                className={clsx('predict', `predict--${next === 'above' ? 'up' : 'down'}`, direction === next && 'is-active')}
+                aria-pressed={direction === next}
+                onClick={() => onPredict(next)}
+              >
+                <span aria-hidden="true">{next === 'above' ? '▲' : '▼'}</span>
+                {resolveCopy(`games.direction.${next}`)}
+              </button>
+            ))}
+          </div>
+
+          {candle.crowd ? (
+            <div className="crowd">
+              <span className="kicker">{resolveCopy('games.crowd')}</span>
+              <progress
+                className="crowd__bar"
+                max={100}
+                value={candle.crowd.above ?? 50}
+                aria-label={resolveCopy('games.crowdShare', {
+                  n: candle.crowd.above ?? 0,
+                  direction: resolveCopy('games.direction.above'),
+                })}
+              />
+              <div className="crowd__meta">
+                {DIRECTIONS.map((side) => (
+                  <span key={side} className={side === 'above' ? 'up' : 'down'}>
+                    {resolveCopy('games.crowdShare', {
+                      n: candle.crowd[side] ?? 0,
+                      direction: resolveCopy(`games.direction.${side}`),
+                    })}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <EmptyState compact title="games.noRound" description="games.noRoundBody" />
+      )}
+    </section>
+  );
+}
+
+function Leaderboard({ rows }) {
+  return (
+    <section className="plane games-board__column">
+      <header className="column-head">
+        <h2>{resolveCopy('games.leaderboard')}</h2>
+        <span className="mono">{resolveCopy('games.today')}</span>
+      </header>
+      {rows.length ? (
+        <ol className="lb">
+          {rows.map((row, index) => (
+            <li key={row.id || index} className={clsx('lb__row', row.you && 'is-you')}>
+              <span className="lb__rank">{index + 1}</span>
+              <span className="lb__avatar">{row.initials || String(row.name || '?').slice(0, 2)}</span>
+              <div>
+                <strong>{row.name}</strong>
+                <div className="tiny muted">
+                  {row.wins != null ? resolveCopy('games.wins', { n: row.wins }) : row.subtitle || ''}
+                </div>
+              </div>
+              <strong className="mono">{row.score ?? 0}</strong>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <EmptyState compact title="games.noScores" description="games.noScoresBody" />
+      )}
+    </section>
+  );
+}
 
 function GamesPage() {
   const dispatch = useDispatch();
@@ -24,108 +139,15 @@ function GamesPage() {
 
   return (
     <div className="page page--games">
-      <div className="page-head">
-        <div>
-          <h3>{resolveCopy('games.title')}</h3>
-          <p>Predict the next candle. Climb the board.</p>
-        </div>
-        {stats ? (
-          <div className="kpi-strip kpi-strip--compact">
-            <div className="kpi">
-              <span className="tiny muted">Streak</span>
-              <strong className={Number(stats.streak) > 0 ? 'up' : ''}>{stats.streak ?? '—'}</strong>
-            </div>
-            <div className="kpi">
-              <span className="tiny muted">Rank</span>
-              <strong>{stats.rank != null ? `#${stats.rank}` : '—'}</strong>
-            </div>
-            <div className="kpi">
-              <span className="tiny muted">Score</span>
-              <strong>{stats.score ?? '—'}</strong>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      <header className="page-masthead">
+        <h1 className="display display--page">{resolveCopy('games.title')}</h1>
+        <p className="page-masthead__dek">{resolveCopy('games.dek')}</p>
+        <Scoreline stats={stats} />
+      </header>
 
       <div className="games-board">
-        <div className="panel">
-          <div className="panel__head">
-            <h4>
-              {candle?.pair || 'Candle game'}
-              {candle?.timeframe ? ` · next ${candle.timeframe}` : ''}
-            </h4>
-            {candle?.closesIn ? <span className="mono tiny">Closes in {candle.closesIn}</span> : null}
-          </div>
-          <div className="panel__body">
-            {candle?.candles?.length ? (
-              <svg className="candle-chart" viewBox="0 0 320 140" role="img" aria-label="Candle strip">
-                <g stroke="var(--cfx-border-soft)" strokeWidth="1">
-                  <line x1="0" y1="35" x2="320" y2="35" />
-                  <line x1="0" y1="70" x2="320" y2="70" />
-                  <line x1="0" y1="105" x2="320" y2="105" />
-                </g>
-              </svg>
-            ) : (
-              <EmptyState compact title="common.noRecords" />
-            )}
-
-            <div className="predict-row">
-              <button
-                className={`predict predict--up${direction === 'above' ? ' is-active' : ''}`}
-                type="button"
-                onClick={() => onPredict('above')}
-              >
-                ▲ Above
-              </button>
-              <button
-                className={`predict predict--down${direction === 'below' ? ' is-active' : ''}`}
-                type="button"
-                onClick={() => onPredict('below')}
-              >
-                ▼ Below
-              </button>
-            </div>
-
-            {candle?.crowd ? (
-              <div className="crowd">
-                <span className="tiny muted">Crowd</span>
-                <div className="crowd__bar">
-                  <i style={{ width: `${candle.crowd.above ?? 50}%` }} />
-                </div>
-                <div className="crowd__meta">
-                  <span className="up">{candle.crowd.above ?? 0}% Above</span>
-                  <span className="down">{candle.crowd.below ?? 0}% Below</span>
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="panel">
-          <div className="panel__head">
-            <h4>Leaderboard</h4>
-            <span className="tiny muted">Today</span>
-          </div>
-          <div className="lb">
-            {leaderboard.length ? (
-              leaderboard.map((row, index) => (
-                <div key={row.id || index} className={`lb__row${row.you ? ' is-you' : ''}`}>
-                  <span className="lb__rank">{index + 1}</span>
-                  <span className="lb__avatar">{row.initials || String(row.name || '?').slice(0, 2)}</span>
-                  <div>
-                    <strong>{row.name}</strong>
-                    <div className="tiny muted">
-                      {row.wins != null ? `${row.wins} wins` : row.subtitle || ''}
-                    </div>
-                  </div>
-                  <strong className="mono">{row.score ?? '—'}</strong>
-                </div>
-              ))
-            ) : (
-              <EmptyState compact title="common.noRecords" />
-            )}
-          </div>
-        </div>
+        <CandleRound candle={candle} direction={direction} onPredict={onPredict} />
+        <Leaderboard rows={leaderboard} />
       </div>
     </div>
   );

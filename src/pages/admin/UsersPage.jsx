@@ -1,10 +1,19 @@
 import { generatePath, useNavigate } from 'react-router-dom';
 import ResourceListPage from '@/components/pages/ResourceListPage';
 import StatusBadge from '@/components/common/StatusBadge';
-import { formatDate } from '@/utils/helpers/date';
+import { formatDateTime } from '@/utils/helpers/date';
+import { resolveCopy } from '@/utils/helpers/copy';
 import { ROUTES } from '@/app/constants/app-constants';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { fetchUsers } from '@/store/features/users/usersSlice';
+
+function roleLabel(role) {
+  const key = String(role || '').trim().toLowerCase();
+  if (!key) return resolveCopy('common.notAvailable');
+  const copyKey = `users.role.${key}`;
+  const label = resolveCopy(copyKey);
+  return label === copyKey ? key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : label;
+}
 
 const USER_COLUMNS = [
   {
@@ -12,12 +21,11 @@ const USER_COLUMNS = [
     labelKey: 'table.name',
     kind: 'identity',
     secondaryKey: 'email',
-    markKey: 'role',
   },
   {
     key: 'role',
     labelKey: 'table.role',
-    muted: true,
+    render: (row) => roleLabel(row.role),
   },
   {
     key: 'status',
@@ -28,10 +36,26 @@ const USER_COLUMNS = [
     key: 'createdAt',
     labelKey: 'table.createdAt',
     mono: true,
-    width: '8rem',
-    render: (row) => formatDate(row.createdAt),
+    align: 'end',
+    render: (row) => (row.createdAt ? formatDateTime(row.createdAt) : resolveCopy('common.notAvailable')),
   },
 ];
+
+const USER_FILTERS = [
+  { id: 'all', labelKey: 'users.filter.all' },
+  { id: 'active', labelKey: 'users.filter.active' },
+  { id: 'pending', labelKey: 'users.filter.pending' },
+];
+
+function userKpis(items, total) {
+  const active = items.filter((row) => String(row.status).toLowerCase() === 'active').length;
+  const pending = items.filter((row) => String(row.status).toLowerCase() === 'pending').length;
+  const kpis = [
+    { labelKey: 'users.kpi.total', value: total || items.length },
+    { labelKey: 'users.kpi.active', value: active },
+  ];
+  return pending ? [...kpis, { labelKey: 'users.filter.pending', value: pending }] : kpis;
+}
 
 function UsersPage() {
   const navigate = useNavigate();
@@ -43,7 +67,7 @@ function UsersPage() {
   return (
     <ResourceListPage
       titleKey="users.title"
-      subtitle="users.subtitle"
+      subtitle="users.subtitleAll"
       sliceKey="users"
       fetchAction={fetchUsers}
       columns={USER_COLUMNS}
@@ -54,31 +78,12 @@ function UsersPage() {
       searchPlaceholder="users.searchPlaceholder"
       searchKeys={['name', 'email', 'role', 'status']}
       onRowClick={openUser}
-      getKpis={(items, total) => {
-        const active = items.filter((row) => String(row.status).toLowerCase() === 'active').length;
-        return [
-          { labelKey: 'users.kpi.total', value: total || items.length },
-          { labelKey: 'users.kpi.active', value: active },
-          { labelKey: 'users.kpi.other', value: Math.max((total || items.length) - active, 0) },
-        ];
-      }}
-      filters={[
-        { id: 'all', labelKey: 'users.filter.all' },
-        { id: 'active', labelKey: 'users.filter.active' },
-        { id: 'pending', labelKey: 'users.filter.pending' },
-      ]}
+      getKpis={userKpis}
+      filters={USER_FILTERS}
       filterItem={(row, filter) => {
         if (filter === 'all') return true;
         return String(row.status || '').toLowerCase() === filter;
       }}
-      actions={[
-        {
-          labelKey: 'common.edit',
-          permission: DATA_PERMISSIONS.USER_EDIT,
-          variant: 'primary',
-          onClick: openUser,
-        },
-      ]}
     />
   );
 }

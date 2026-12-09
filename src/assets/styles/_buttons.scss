@@ -1,54 +1,130 @@
 @use 'variables' as *;
 
-.btn {
+@mixin btn-base {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--radius-md);
   font-family: inherit;
+  font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition:
+    background var(--dur-micro) var(--ease),
+    color var(--dur-micro) var(--ease),
+    transform var(--dur-micro) var(--ease);
 
-  &:disabled {
-    opacity: 0.55;
+  &:focus-visible {
+    outline: 2px solid var(--cfx-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    opacity: 0.45;
     cursor: not-allowed;
   }
+
+  &:not(:disabled):active {
+    transform: scale(0.98);
+  }
+
+  @media (pointer: coarse) {
+    min-height: $touch-target;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:not(:disabled):active {
+      transform: none;
+    }
+  }
+}
+
+@mixin btn-tone-primary {
+  background: var(--cfx-primary);
+  color: var(--cfx-on-accent);
+
+  &:not(:disabled):hover {
+    background: color-mix(in oklab, var(--cfx-primary) 88%, white);
+    color: var(--cfx-on-accent);
+  }
+}
+
+@mixin btn-tone-secondary {
+  background: var(--cfx-bg-soft);
+  color: var(--cfx-text);
+
+  &:not(:disabled):hover {
+    background: color-mix(in oklab, var(--cfx-bg-soft) 85%, var(--cfx-text));
+    color: var(--cfx-text);
+  }
+}
+
+@mixin btn-size-sm {
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+}
+
+.btn {
+  @include btn-base;
 
   &--block {
     width: 100%;
   }
-}
 
-.btn-md {
-  padding: 0.65rem 1.15rem;
-  font-size: 0.95rem;
-}
+  &--icon {
+    min-width: 40px;
+    padding-inline: 0;
 
-.btn-sm {
-  padding: 0.4rem 0.75rem;
-  font-size: 0.85rem;
-}
-
-.btn-primary {
-  color: $cfx-text;
-  background: var(--cfx-gradient);
-  box-shadow: var(--cfx-shadow);
-
-  &:hover:not(:disabled) {
-    transform: translateY(-1px);
+    @media (pointer: coarse) {
+      min-width: $touch-target;
+    }
   }
 }
 
+.btn-md {
+  padding: 0 1.125rem;
+  font-size: 0.875rem;
+}
+
+.btn-sm {
+  @include btn-size-sm;
+}
+
+.btn-primary {
+  @include btn-tone-primary;
+}
+
+.btn-secondary {
+  @include btn-tone-secondary;
+}
+
 .btn-ghost {
-  color: $cfx-silver;
   background: transparent;
-  border-color: $cfx-border;
+  color: var(--cfx-text-muted);
+
+  &:not(:disabled):hover {
+    background: var(--cfx-bg-soft);
+    color: var(--cfx-text);
+  }
 }
 
 .btn-danger {
-  color: $cfx-text;
-  background: $cfx-danger;
+  background: var(--cfx-danger);
+  color: var(--cfx-bg);
+
+  &:not(:disabled):hover {
+    background: color-mix(in oklab, var(--cfx-danger) 88%, black);
+  }
 }

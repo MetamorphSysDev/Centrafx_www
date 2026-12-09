@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
+import Button from '@/components/common/Button';
 import { cfxApi } from '@/utils/api/clients';
 import { API_ROUTES } from '@/app/constants/app-constants';
 import { triggerSuccessNotification, triggerErrorNotification } from '@/store/features/notificationsSlice';
 import { resolveCopy } from '@/utils/helpers/copy';
+import SelectField from '@/components/forms/SelectField';
+import TextInput from '@/components/forms/TextInput';
+import { fetchMe } from '@/store/features/auth/authSlice';
 
 const ALERTS_KEY = 'centrafx.alertPrefs';
 
@@ -21,14 +25,21 @@ function readAlertPrefs() {
 
 function SettingsPage() {
   const dispatch = useDispatch();
-  const { actor, accessToken } = useAuth();
+  const { actor, actorType, accessToken } = useAuth();
   const { theme, setTheme } = useTheme();
-  const [displayName, setDisplayName] = useState(actor?.name || '');
-  const [email] = useState(actor?.email || '');
+  const isIb = actorType === 'ib';
+  const [profile, setProfile] = useState({
+    first_name: actor?.first_name || '',
+    last_name: actor?.last_name || '',
+    phone: actor?.phone || '',
+    nickname: '',
+  });
+  const [initial, setInitial] = useState(null);
   const [appearance, setAppearance] = useState(theme);
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [pushAlerts, setPushAlerts] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [nicknameTouched, setNicknameTouched] = useState(false);
 
   useEffect(() => {
     const prefs = readAlertPrefs();
@@ -36,30 +47,60 @@ function SettingsPage() {
     setPushAlerts(Boolean(prefs.pushAlerts));
   }, []);
 
+  // Load the saved profile (IB nickname lives on the IB profile, not the user row).
   useEffect(() => {
-    setDisplayName(actor?.name || '');
-  }, [actor?.name]);
+    if (!accessToken) return;
+    let alive = true;
+    cfxApi(accessToken)
+      .get(API_ROUTES.PROFILE)
+      .then((response) => {
+        if (!alive) return;
+        const data = response?.data?.data || {};
+        const next = {
+          first_name: data.user?.first_name || '',
+          last_name: data.user?.last_name || '',
+          phone: data.user?.phone || '',
+          nickname: data.profile?.nickname || '',
+        };
+        setProfile(next);
+        setInitial(next);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [accessToken]);
 
   useEffect(() => {
     setAppearance(theme);
   }, [theme]);
 
+  const set = (key) => (e) => setProfile((current) => ({ ...current, [key]: e.target.value }));
+  const nicknameMissing = isIb && !profile.nickname.trim();
+
   const onSave = async (e) => {
     e.preventDefault();
+    if (isIb) setNicknameTouched(true);
+    if (nicknameMissing || !profile.first_name.trim()) return;
     setSaving(true);
     try {
       setTheme(appearance);
-      localStorage.setItem(
-        ALERTS_KEY,
-        JSON.stringify({ emailAlerts, pushAlerts })
-      );
+      localStorage.setItem(ALERTS_KEY, JSON.stringify({ emailAlerts, pushAlerts }));
 
-      if (accessToken && displayName.trim() && displayName.trim() !== actor?.name) {
-        const api = cfxApi(accessToken);
-        await api.patch(API_ROUTES.PROFILE, { displayName: displayName.trim(), name: displayName.trim() });
+      const changed = !initial || Object.keys(profile).some((key) => profile[key] !== initial[key]);
+      if (accessToken && changed) {
+        const body = {
+          first_name: profile.first_name.trim(),
+          last_name: profile.last_name.trim(),
+          phone: profile.phone.trim(),
+          ...(isIb ? { nickname: profile.nickname.trim() } : {}),
+        };
+        await cfxApi(accessToken).patch(API_ROUTES.PROFILE, body);
+        setInitial(profile);
+        dispatch(fetchMe());
       }
 
-      dispatch(triggerSuccessNotification('common.save'));
+      dispatch(triggerSuccessNotification('settings.saved'));
     } catch {
       dispatch(triggerErrorNotification('common.tryAgain'));
     } finally {
@@ -71,75 +112,79 @@ function SettingsPage() {
     <div className="page page--settings">
       <div className="page-head">
         <div>
-          <h3>{resolveCopy('nav.settings')}</h3>
-          <p>Profile, theme, and alert preferences.</p>
+          <h1 className="display display--page">{resolveCopy('nav.settings')}</h1>
+          <p>{resolveCopy('settings.subtitle')}</p>
         </div>
       </div>
 
-      <div className="panel settings-panel">
-        <div className="panel__body">
-          <form className="desk-form" onSubmit={onSave}>
-            <div className="field">
-              <label htmlFor="settings-display-name">Display name</label>
-              <input
-                id="settings-display-name"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                autoComplete="name"
-              />
+      <form className="settings-grid" onSubmit={onSave} noValidate>
+        <section className="plane settings-grid__section" aria-labelledby="settings-profile-title">
+          <h2 id="settings-profile-title" className="section-head__title">{resolveCopy('settings.profile')}</h2>
+          <div className="settings-grid__row">
+            <TextInput label="auth.firstName" name="first_name" value={profile.first_name}
+              onChange={set('first_name')} autoComplete="given-name" maxLength={80} required />
+            <TextInput label="auth.lastName" name="last_name" value={profile.last_name}
+              onChange={set('last_name')} autoComplete="family-name" maxLength={80} />
+          </div>
+          {isIb ? (
+            <TextInput label="auth.nickname" name="nickname" value={profile.nickname}
+              onChange={(e) => { setNicknameTouched(true); set('nickname')(e); }}
+              onBlur={() => setNicknameTouched(true)}
+              helpText="auth.nicknameHelp" maxLength={60} required
+              error={nicknameTouched && nicknameMissing ? 'auth.nicknameRequired' : undefined} />
+          ) : null}
+          <TextInput label="clients.create.phone" name="phone" value={profile.phone}
+            onChange={set('phone')} autoComplete="tel" maxLength={40} />
+          <TextInput label="settings.email" name="email" value={actor?.email || ''} disabled
+            helpText="settings.emailLocked" />
+
+          <SelectField
+            label="settings.appearance"
+            name="appearance"
+            value={appearance}
+            onChange={(e) => setAppearance(e.target.value)}
+            options={[
+              { value: 'dark', labelKey: 'settings.themeDark' },
+              { value: 'light', labelKey: 'settings.themeLight' },
+            ]}
+          />
+        </section>
+
+        <section className="plane settings-grid__section" aria-labelledby="settings-alerts-title">
+          <h2 id="settings-alerts-title" className="section-head__title">{resolveCopy('settings.alerts')}</h2>
+          <button
+            type="button"
+            className={`desk-toggle${emailAlerts ? ' is-on' : ''}`}
+            onClick={() => setEmailAlerts((v) => !v)}
+            aria-pressed={emailAlerts}
+          >
+            <div>
+              <strong>{resolveCopy('settings.emailAlerts')}</strong>
+              <div className="tiny">{resolveCopy('settings.emailAlertsHelp')}</div>
             </div>
+            <i aria-hidden="true" />
+          </button>
 
-            <div className="field">
-              <label htmlFor="settings-email">Email</label>
-              <input id="settings-email" value={email} disabled />
+          <button
+            type="button"
+            className={`desk-toggle${pushAlerts ? ' is-on' : ''}`}
+            onClick={() => setPushAlerts((v) => !v)}
+            aria-pressed={pushAlerts}
+          >
+            <div>
+              <strong>{resolveCopy('settings.pushAlerts')}</strong>
+              <div className="tiny">{resolveCopy('settings.pushAlertsHelp')}</div>
             </div>
+            <i aria-hidden="true" />
+          </button>
+        </section>
 
-            <div className="field">
-              <label htmlFor="settings-appearance">Appearance</label>
-              <label className="desk-select">
-                <select
-                  id="settings-appearance"
-                  value={appearance}
-                  onChange={(e) => setAppearance(e.target.value)}
-                >
-                  <option value="dark">Dark</option>
-                  <option value="light">Light</option>
-                </select>
-              </label>
-            </div>
-
-            <button
-              type="button"
-              className={`desk-toggle${emailAlerts ? ' is-on' : ''}`}
-              onClick={() => setEmailAlerts((v) => !v)}
-              aria-pressed={emailAlerts}
-            >
-              <div>
-                <strong>Email alerts</strong>
-                <div className="tiny">Signals and announcements</div>
-              </div>
-              <i aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              className={`desk-toggle${pushAlerts ? ' is-on' : ''}`}
-              onClick={() => setPushAlerts((v) => !v)}
-              aria-pressed={pushAlerts}
-            >
-              <div>
-                <strong>Push alerts</strong>
-                <div className="tiny">Browser push when online</div>
-              </div>
-              <i aria-hidden="true" />
-            </button>
-
-            <button className="btn--primary" type="submit" disabled={saving}>
-              {saving ? resolveCopy('common.loading') : 'Save changes'}
-            </button>
-          </form>
+        <div className="settings-grid__actions">
+          <Button type="submit" variant="primary" loading={saving}>
+            {resolveCopy(saving ? 'common.loading' : 'settings.save')}
+          </Button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

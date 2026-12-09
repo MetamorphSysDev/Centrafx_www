@@ -11,9 +11,9 @@ function alignClass(prefix, align) {
   return `${prefix}--start`;
 }
 
-function columnStyle(col) {
-  if (!col?.width) return undefined;
-  return { width: col.width, maxWidth: col.width };
+/** Column widths are tokens (`size: 'xs' | 'sm' | 'md'`) mapped to classes in _tables.scss. */
+function columnClass(col) {
+  return col?.size ? `data-table__col--${col.size}` : undefined;
 }
 
 function DataTable({
@@ -140,25 +140,23 @@ function DataTableBody({
         <table className="data-table__table">
           <colgroup>
             {columns.map((col) => (
-              <col key={col.key} style={columnStyle(col)} />
+              <col key={col.key} className={columnClass(col)} />
             ))}
-            {showActions ? <col style={{ width: '6.5rem' }} /> : null}
+            {showActions ? <col className="data-table__col--xs" /> : null}
           </colgroup>
           <thead>
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={alignClass('data-table__th', col.align)}
-                  style={columnStyle(col)}
+                  className={clsx(alignClass('data-table__th', col.align), columnClass(col))}
                 >
                   {resolveCopy(col.labelKey || col.label)}
                 </th>
               ))}
               {showActions ? (
                 <th
-                  className={alignClass('data-table__th', actionsAlign)}
-                  style={{ width: '6.5rem' }}
+                  className={clsx(alignClass('data-table__th', actionsAlign), 'data-table__col--xs')}
                 >
                   {actionsText}
                 </th>
@@ -175,8 +173,7 @@ function DataTableBody({
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={alignClass('data-table__td', col.align)}
-                    style={columnStyle(col)}
+                    className={clsx(alignClass('data-table__td', col.align), columnClass(col))}
                   >
                     {typeof col.render === 'function' ? col.render(row) : row[col.key]}
                   </td>

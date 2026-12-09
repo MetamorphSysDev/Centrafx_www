@@ -5,7 +5,7 @@ export const PAGE_SIZE = 15;
 export const PASSWORD_MIN = 8;
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1';
-export const APP_NAME = import.meta.env.VITE_APP_NAME || 'CentraFX';
+export const APP_NAME = import.meta.env.VITE_APP_NAME || 'tikker.trade';
 export const BRAND_TAGLINE = 'Trade smarter. Grow stronger.';
 
 export const AUTH_STORAGE_KEYS = {
@@ -16,8 +16,10 @@ export const AUTH_STORAGE_KEYS = {
 export const AUTH_ME_TIMEOUT_MS = 15000;
 
 export const PUBLIC_AUTH_PATHS = Object.freeze([
+  '/auth/invitation',
   '/auth/login',
   '/auth/invite-signup',
+  '/auth/register',
   '/auth/forgot-password',
   '/auth/reset-password',
   '/auth/verify-email'
@@ -34,6 +36,7 @@ export const ROUTES = {
   HOME: '/',
   LOGIN: '/login',
   INVITE_SIGNUP: '/invite/:token',
+  REGISTER: '/register',
   VERIFY_EMAIL: '/verify-email/:token',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password/:token',
@@ -79,12 +82,14 @@ export const API_ROUTES = {
   AUTH_FORGOT_PASSWORD: '/auth/forgot-password',
   AUTH_RESET_PASSWORD: '/auth/reset-password',
   AUTH_INVITE_SIGNUP: '/auth/register',
+  AUTH_INVITATION_PREVIEW: '/auth/invitation',
   AUTH_VERIFY_EMAIL: '/auth/verify-email',
   HEALTH: '/health',
   MAIN_DASHBOARD: '/main',
   NEWS: '/news',
   NEWS_BREAKING: '/news',
-  CALENDAR: '/calendar',
+  CALENDAR: '/calendar/events',
+  CALENDAR_REMINDERS: '/calendar/reminders',
   ANALYSIS: '/analyses',
   SIGNALS: '/signals',
   SIGNALS_PUBLISH: '/signals',
@@ -157,6 +162,12 @@ export const ACCOUNT_STATUS = {
   PENDING_VERIFICATION: 'pending_verification',
 };
 
+/** Who applied a client suspension — IB restore is allowed only for IB-originated ones. */
+export const SUSPENSION_REASON = {
+  IB: 'ib',
+  ADMIN: 'admin',
+};
+
 export const SYSTEM_NOTIFICATION_AUDIENCE_OPTIONS = [
   { value: NOTIFICATION_AUDIENCE.ALL, labelKey: 'systemNotifications.audience.all' },
   { value: NOTIFICATION_AUDIENCE.ROLE, labelKey: 'systemNotifications.audience.role' },
@@ -182,6 +193,7 @@ export const ACCOUNT_STATUS_OPTIONS = [
 ];
 
 export const UPLOAD_CATEGORY = {
+  IMAGE: 'image',
   NOTIFICATION_IMAGE: 'notification-image',
 };
 
@@ -199,6 +211,31 @@ export const TABLET_BREAKPOINT = 1100;
 export const TABLE_CARD_BREAKPOINT = 640;
 
 /** Platform product areas — visible to every signed-in role (admin included). */
+export const NEWS_SECTION_TABS = [
+  { path: ROUTES.NEWS, labelKey: 'news.tabs.breaking' },
+  { path: ROUTES.CALENDAR, labelKey: 'news.tabs.calendar' },
+];
+
+/** Breaking news covers these markets only (requirements §05). */
+export const NEWS_INSTRUMENT_FILTERS = [
+  { id: 'all', labelKey: 'news.filter.all' },
+  { id: 'gold', labelKey: 'news.filter.gold' },
+  { id: 'silver', labelKey: 'news.filter.silver' },
+  { id: 'oil', labelKey: 'news.filter.oil' },
+  { id: 'nasdaq', labelKey: 'news.filter.nasdaq' },
+  { id: 'dow', labelKey: 'news.filter.dow' },
+  { id: 'sp500', labelKey: 'news.filter.sp500' },
+];
+
+/** Analysis publishes at these Beirut times; each run opens a new "edition" of the portal. */
+export const ANALYSIS_EDITIONS = [
+  { id: 'morning', minutes: 90, label: '01:30' },
+  { id: 'afternoon', minutes: 930, label: '15:30' },
+];
+
+/** Only IBs and their clients have a private IB chat room (enforced by Centrafx_chat). */
+export const CHAT_ACTOR_TYPES = ['ib', 'client'];
+
 export const PLATFORM_NAV_GROUPS = [
   {
     titleKey: 'nav.group.overview',
@@ -223,7 +260,7 @@ export const PLATFORM_NAV_GROUPS = [
   {
     titleKey: 'nav.group.community',
     items: [
-      { path: ROUTES.COMMUNITY, labelKey: 'nav.chat', icon: 'chat' },
+      { path: ROUTES.COMMUNITY, labelKey: 'nav.chat', icon: 'chat', actorTypes: CHAT_ACTOR_TYPES },
     ],
   },
   {
@@ -295,12 +332,36 @@ export const IB_NAV_GROUPS = [
   },
 ];
 
+export const SIGNAL_INSTRUMENT_OPTIONS = [
+  { value: 'XAUUSD', labelKey: 'instrument.XAUUSD' },
+  { value: 'XAGUSD', labelKey: 'instrument.XAGUSD' },
+  { value: 'NAS100', labelKey: 'instrument.NAS100' },
+  { value: 'US30', labelKey: 'instrument.US30' },
+  { value: 'USOIL', labelKey: 'instrument.USOIL' },
+];
+
+export const SIGNAL_ORDER_TYPE_OPTIONS = [
+  { value: 'buy', labelKey: 'order.buy' },
+  { value: 'sell', labelKey: 'order.sell' },
+  { value: 'buy_limit', labelKey: 'order.buy_limit' },
+  { value: 'sell_limit', labelKey: 'order.sell_limit' },
+  { value: 'buy_stop', labelKey: 'order.buy_stop' },
+  { value: 'sell_stop', labelKey: 'order.sell_stop' },
+];
+
+/** Tab bar order follows the mobile concept: Main, News, Signals, Community, More (opens a sheet). */
 export const MOBILE_BOTTOM_NAV = [
   { path: ROUTES.MAIN, labelKey: 'nav.main', icon: 'home' },
+  { path: ROUTES.NEWS, labelKey: 'nav.news', icon: 'news' },
   { path: ROUTES.SIGNALS, labelKey: 'nav.signals', icon: 'signal' },
-  { path: ROUTES.COMMUNITY, labelKey: 'nav.chat', icon: 'chat' },
-  { path: ROUTES.CALENDAR, labelKey: 'nav.calendar', icon: 'calendar' },
-  { path: ROUTES.SETTINGS, labelKey: 'nav.more', icon: 'menu' },
+  { path: ROUTES.COMMUNITY, labelKey: 'nav.chat', icon: 'chat', actorTypes: CHAT_ACTOR_TYPES },
+  { action: 'more', labelKey: 'nav.more', icon: 'menu' },
+];
+
+export const MOBILE_MORE_EXTRAS = [
+  { path: ROUTES.NOTIFICATIONS, labelKey: 'nav.notifications', icon: 'bell' },
+  { path: ROUTES.SUPPORT, labelKey: 'nav.support', icon: 'support' },
+  { path: ROUTES.SETTINGS, labelKey: 'nav.settings', icon: 'settings' },
 ];
 
 export const SIGNAL_DIRECTIONS = {

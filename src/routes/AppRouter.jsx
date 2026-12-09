@@ -58,6 +58,7 @@ function AppRouter() {
       <Routes>
         <Route path={ROUTES.LOGIN} element={<LoginPage />} />
         <Route path={ROUTES.INVITE_SIGNUP} element={<InviteSignupPage />} />
+        <Route path={ROUTES.REGISTER} element={<InviteSignupPage />} />
         <Route path={ROUTES.VERIFY_EMAIL} element={<VerifyEmailPage />} />
         <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
         <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />

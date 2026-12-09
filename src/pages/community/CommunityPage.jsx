@@ -17,10 +17,14 @@ import { formatRelativeTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/common/Button';
+import EmptyState from '@/components/common/EmptyState';
+import { CHAT_ACTOR_TYPES } from '@/app/constants/app-constants';
 
 const PAIR_RE = /(\b(?:EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)\b(?:\s[\d.]+)?)/gi;
 const PAIR_TEST = /^(EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)/i;
 
+
+const KNOWN_ROLES = new Set(['admin', 'staff', 'ib', 'client', 'signal_provider']);
 function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -69,6 +73,12 @@ function renderMessageBody(text, mentions = [], currentUserId) {
   });
 }
 
+function memberCountLabel(count) {
+  return count === 1
+    ? resolveCopy('community.memberCountOne')
+    : resolveCopy('community.memberCount', { n: count });
+}
+
 function UserPickerList({
   users,
   selectedIds,
@@ -104,7 +114,7 @@ function UserPickerList({
   );
 }
 
-function CommunityPage() {
+function CommunityRoom() {
   const dispatch = useDispatch();
   const { accessToken, actor } = useAuth();
   const currentUserId = actor?.uuid || actor?.id;
@@ -149,7 +159,7 @@ function CommunityPage() {
         memberCount: room.memberCount,
         meta:
           room.memberCount != null
-            ? `${room.memberCount} member${room.memberCount === 1 ? '' : 's'}`
+            ? memberCountLabel(room.memberCount)
             : room.roomType === 'ib_private'
               ? resolveCopy('community.ibPrivate')
               : resolveCopy('community.group'),
@@ -363,21 +373,16 @@ function CommunityPage() {
     <div className="page page--community">
       <div className="page-head">
         <div>
-          <h3>{resolveCopy('community.title')}</h3>
-          <p>
-            Live desk rooms ·{' '}
-            <span className={`badge ${streamConnected ? 'badge--success' : 'badge--warn'}`}>
-              {streamConnected ? 'Active' : 'Connecting'}
-            </span>
-          </p>
+          <h1 className="display display--page">{resolveCopy('community.title')}</h1>
+          <p>{resolveCopy('community.dek')}</p>
         </div>
-        <button type="button" className="btn--primary btn--sm" onClick={openGroupModal}>
+        <Button variant="secondary" size="sm" onClick={openGroupModal}>
           {resolveCopy('community.newGroup')}
-        </button>
+        </Button>
       </div>
 
-      <div className="chat">
-        <div className="rooms">
+      <div className={`chat${roomList.length <= 1 ? ' chat--single-room' : ''}`}>
+        <div className="rooms" aria-label={resolveCopy('community.rooms')}>
           {roomList.length ? (
             roomList.map((room) => (
               <button
@@ -401,37 +406,38 @@ function CommunityPage() {
           <div className="chat-head">
             <div>
               <strong>{activeRoom?.name || 'Chat'}</strong>
-              <span className="tiny">
-                {streamConnected ? 'SSE connected' : 'Desk room'}
-                {activeRoom?.memberCount != null
-                  ? ` · ${activeRoom.memberCount} ${resolveCopy('community.members').toLowerCase()}`
-                  : ''}
+              <span className={`chat-head__status${streamConnected ? ' chat-head__status--live' : ''}`}>
+                <span className="chat-head__dot" aria-hidden="true" />
+                {resolveCopy(streamConnected ? 'community.live' : 'community.reconnecting')}
+                {activeRoom?.memberCount != null ? ` · ${memberCountLabel(activeRoom.memberCount)}` : ''}
               </span>
             </div>
             {roomId ? (
-              <button type="button" className="btn--ghost btn--sm" onClick={openAddModal}>
+              <Button variant="ghost" size="sm" onClick={openAddModal}>
                 {resolveCopy('community.addPeople')}
-              </button>
+              </Button>
             ) : null}
           </div>
 
-          <div className="msgs">
+          <div className={`msgs${stream.length ? '' : ' msgs--empty'}`}>
             {stream.length ? (
               stream.map((msg) => (
                 <div key={msg.id} className={`msg${msg.me ? ' msg--me' : ''}`}>
                   <div className="who">
                     {msg.authorName}
-                    {msg.roleTag ? <span className="role-tag">{msg.roleTag}</span> : null}
+                    {msg.roleTag ? <span className="role-tag">{KNOWN_ROLES.has(msg.roleTag) ? resolveCopy(`users.role.${msg.roleTag}`) : msg.roleTag}</span> : null}
                   </div>
-                  {msg.buyIdea ? <span className="badge badge--buy">BUY idea</span> : null}{' '}
-                  {renderMessageBody(msg.body, msg.metadata?.mentions, currentUserId)}
+                  {msg.buyIdea ? <span className="badge badge--buy">{resolveCopy('community.buyIdea')}</span> : null}{' '}
+                  <span className="msg__body" dir="auto">{renderMessageBody(msg.body, msg.metadata?.mentions, currentUserId)}</span>
                   <div className="when">{formatRelativeTime(msg.createdAt)}</div>
                 </div>
               ))
             ) : (
-              <p className="muted">
-                {loading ? resolveCopy('common.loading') : resolveCopy('common.noRecords')}
-              </p>
+              loading ? (
+                <p className="muted">{resolveCopy('common.loading')}</p>
+              ) : (
+                <EmptyState compact title="community.emptyTitle" description="community.emptyBody" />
+              )
             )}
           </div>
 
@@ -463,13 +469,13 @@ function CommunityPage() {
                 onKeyDown={onComposerKeyDown}
                 placeholder={resolveCopy('community.placeholder')}
                 rows={2}
-                aria-label="Message"
+                aria-label={resolveCopy('community.messageLabel')}
                 disabled={!roomId}
               />
             </div>
-            <button className="btn--primary" type="submit" disabled={!roomId || !draft.trim()}>
+            <Button variant="primary" type="submit" disabled={!roomId || !draft.trim()}>
               {resolveCopy('community.send')}
-            </button>
+            </Button>
           </form>
         </div>
       </div>
@@ -562,6 +568,18 @@ function CommunityPage() {
       </Modal>
     </div>
   );
+}
+
+function CommunityPage() {
+  const { actorType } = useAuth();
+  if (!CHAT_ACTOR_TYPES.includes(actorType)) {
+    return (
+      <div className="page">
+        <EmptyState title="community.unavailableTitle" description="community.unavailableBody" />
+      </div>
+    );
+  }
+  return <CommunityRoom />;
 }
 
 export default CommunityPage;

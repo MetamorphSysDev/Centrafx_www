@@ -24,7 +24,7 @@
   &__th,
   &__td {
     padding: 0.8rem 1.1rem;
-    text-align: left;
+    text-align: start;
     vertical-align: middle;
   }
 
@@ -47,7 +47,7 @@
 
   &__th--end,
   &__td--end {
-    text-align: right;
+    text-align: end;
   }
 
   &__th--center,
@@ -57,7 +57,7 @@
 
   &__th--start,
   &__td--start {
-    text-align: left;
+    text-align: start;
   }
 
   &__cell-title {
@@ -118,9 +118,24 @@
   }
 }
 
+.data-table__col--xs {
+  width: 6.5rem;
+  max-width: 6.5rem;
+}
+
+.data-table__col--sm {
+  width: 7.5rem;
+  max-width: 7.5rem;
+}
+
+.data-table__col--md {
+  width: 8rem;
+  max-width: 8rem;
+}
+
 .data-table-card {
   border: 1px solid var(--cfx-border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   padding: 0.9rem 1rem;
   background: var(--cfx-bg-card);
 
@@ -176,11 +191,11 @@
   &__menu {
     position: absolute;
     top: calc(100% + 0.35rem);
-    right: 0;
+    inset-inline-end: 0;
     min-width: 160px;
     background: var(--cfx-bg-card);
     border: 1px solid var(--cfx-border);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
     padding: 0.35rem;
     z-index: 20;
     box-shadow: var(--cfx-shadow);
@@ -188,12 +203,12 @@
 
   &__item {
     width: 100%;
-    text-align: left;
+    text-align: start;
     padding: 0.55rem 0.7rem;
     border: 0;
     background: transparent;
     color: var(--cfx-text);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     cursor: pointer;
 
     &:hover {
@@ -205,8 +220,8 @@
 .page--list {
   .panel--list {
     overflow: hidden;
-    border-radius: 12px;
-    box-shadow: 0 10px 30px color-mix(in srgb, var(--cfx-text) 4%, transparent);
+    border-radius: var(--radius-md);
+    box-shadow: none;
   }
 
   .panel__body--list {

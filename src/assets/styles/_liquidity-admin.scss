@@ -1,0 +1,248 @@
+@use 'variables' as *;
+
+// Liquidity layer for auth screens and directory/admin pages. Loaded last.
+
+// ---------------------------------------------------------------------------
+// Role form: permission groups as collapsible soft planes, sticky save bar
+// ---------------------------------------------------------------------------
+
+.page--form .form-section-title {
+  margin: var(--space-5) 0 var(--space-3);
+  color: var(--cfx-text);
+  font-family: $body-font;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.page--form .permissions-grid {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.page--form .permissions-group {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--cfx-bg-soft);
+
+  &[open] {
+    padding-bottom: var(--space-3);
+  }
+
+  &__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: $touch-target;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '';
+      flex: 0 0 auto;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-inline-end: 2px solid var(--cfx-text-muted);
+      border-bottom: 2px solid var(--cfx-text-muted);
+      transform: rotate(45deg) translateY(-2px);
+      transition: transform var(--dur-micro) var(--ease);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cfx-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  &[open] > .permissions-group__summary::after {
+    transform: rotate(-135deg) translate(-2px, 0);
+  }
+
+  &__title {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--cfx-text);
+    font-family: $body-font;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  &__count {
+    color: var(--cfx-text-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__body {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0 var(--space-4);
+  }
+
+  &__all {
+    margin: 0;
+    color: var(--cfx-text);
+    font-weight: 500;
+  }
+
+  &__items {
+    display: grid;
+    gap: var(--space-1) var(--space-4);
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+
+    .form-checkbox {
+      margin: 0;
+      min-height: 36px;
+      color: var(--cfx-text);
+    }
+  }
+}
+
+.page--form .role-form__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  justify-content: flex-end;
+  margin: var(--space-5) calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+  padding: var(--space-3) var(--space-5);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: color-mix(in oklab, var(--cfx-bg-card) 92%, transparent);
+  backdrop-filter: blur(8px);
+
+  @media (max-width: $bp-phone) {
+    bottom: calc(#{$tabbar-height} + var(--safe-bottom));
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+
+    .btn {
+      flex: 1 1 0;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// System notifications: preview sits above the send action on phones
+// ---------------------------------------------------------------------------
+
+.page .system-notification-layout {
+  display: grid;
+  gap: var(--space-4);
+
+  &__form {
+    margin: 0;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0;
+  }
+
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.8fr);
+    align-items: start;
+
+    &__form {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .system-notification-preview {
+      position: sticky;
+      top: var(--space-5);
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+
+    &__actions {
+      grid-column: 1;
+      grid-row: 2;
+    }
+  }
+
+  @media (max-width: $bp-phone) {
+    &__actions .btn {
+      width: 100%;
+    }
+  }
+}
+
+.page .system-notification-preview__title {
+  margin: 0 0 var(--space-3);
+  color: var(--cfx-text);
+  font-family: $body-font;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.page .notification-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--cfx-bg-soft);
+
+  &__body strong {
+    color: var(--cfx-text);
+    font-weight: 600;
+  }
+
+  &__body p {
+    margin: 0;
+    color: var(--cfx-text);
+  }
+
+  &__placeholder,
+  &__body p.notification-card__placeholder {
+    color: var(--cfx-text-muted);
+    font-weight: 400;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reassign IB modal
+// ---------------------------------------------------------------------------
+
+.reassign-form {
+  display: grid;
+  gap: var(--space-4);
+
+  .form-field {
+    margin: 0;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Data tables: sentence-case heads in the body face
+// ---------------------------------------------------------------------------
+
+.data-table__th {
+  color: var(--cfx-text-muted);
+  font-family: $body-font;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.data-table__meta {
+  border-bottom-color: var(--cfx-border-soft);
+  font-family: $body-font;
+}
+
+.pagination {
+  font-family: $body-font;
+
+  &__label {
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+}

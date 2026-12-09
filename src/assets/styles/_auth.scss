@@ -1,72 +1,297 @@
 @use 'variables' as *;
 
+// Sign-in: brand on a flat elevated plane, the form as a narrow column on the page plane.
+
 .auth-layout {
-  min-height: 100vh;
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(420px, 0.9fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--cfx-bg);
 
   &__brand {
-    padding: 2.5rem;
     display: grid;
-    align-content: center;
-    gap: 1.5rem;
-    background: radial-gradient(circle at 20% 20%, rgba($cfx-primary, 0.22), transparent 45%), $cfx-bg-elevated;
-    border-right: 1px solid $cfx-border;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-6);
+    padding: calc(var(--space-6) + var(--safe-top)) var(--space-7) var(--space-6);
+    background: var(--cfx-bg-elevated);
   }
 
-  &__logo {
-    width: 72px;
-    height: 72px;
-    border-radius: 18px;
-    object-fit: cover;
+  &__dateline {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    color: var(--cfx-text-muted);
+    font-family: $body-font;
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__masthead {
+    display: grid;
+    align-content: center;
+    gap: var(--space-4);
+  }
+
+  &__wordmark {
+    margin: 0;
+    font-family: $font-display;
+    font-size: clamp(3.25rem, 1.8rem + 5.5vw, 6.5rem);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+  }
+
+  &__desk {
+    margin: 0;
+    color: var(--cfx-text);
+    font-family: $font-display;
+    font-size: clamp(1.375rem, 1.1rem + 0.7vw, 1.625rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  &__lede {
+    max-width: 32rem;
+    margin: 0;
+    color: var(--cfx-text-muted);
+    font-size: 1.0625rem;
+    line-height: 1.55;
   }
 
   &__facts {
     display: grid;
-    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   &__fact {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.8rem 1rem;
-    border: 1px solid $cfx-border;
-    border-radius: 12px;
-    background: rgba($cfx-bg-card, 0.7);
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--cfx-bg-card);
 
     span {
-      color: $cfx-text-muted;
+      color: var(--cfx-text);
+      font-family: $body-font;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    strong {
+      color: var(--cfx-text-muted);
+      font-family: $body-font;
+      font-size: 0.9375rem;
+      font-weight: 500;
+      line-height: 1.45;
     }
   }
 
   &__card {
     display: grid;
     align-content: center;
-    padding: 2rem;
-    max-width: 480px;
-    margin: auto;
     width: 100%;
+    max-width: calc(400px + 2 * var(--space-5));
+    margin: auto;
+    padding: var(--space-6) var(--space-5);
+  }
+
+  &__mobile-mast {
+    display: none;
+    margin-bottom: var(--space-5);
+  }
+
+  &__header {
+    margin-bottom: var(--space-5);
   }
 
   &__title {
-    font-size: 1.8rem;
-    margin-bottom: 0.35rem;
+    margin: 0 0 var(--space-2);
+    font-family: $font-display;
+    font-size: 2.75rem;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
   }
 
   &__subtitle {
-    color: $cfx-text-muted;
-    margin-bottom: 1.25rem;
+    margin: 0;
+    color: var(--cfx-text-muted);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: $bp-tablet) {
+    grid-template-columns: 1fr;
+
+    &__brand {
+      display: none;
+    }
+
+    &__mobile-mast {
+      display: grid;
+      gap: var(--space-1);
+
+      .auth-layout__wordmark {
+        font-size: 2.25rem;
+      }
+
+      .auth-layout__desk {
+        color: var(--cfx-text-muted);
+        font-family: $body-font;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+    }
+
+    &__card {
+      align-content: start;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(var(--space-6) + var(--safe-top)) var(--space-4) var(--space-6);
+    }
+
+    &__title {
+      font-size: 2.125rem;
+    }
   }
 }
 
 .auth-form {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-4);
+
+  .form-field {
+    margin-bottom: 0;
+  }
+
+  &__group {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+
+    @media (max-width: $bp-phone) {
+      grid-template-columns: 1fr;
+      gap: var(--space-4);
+    }
+  }
 
   &__link {
-    color: $cfx-primary;
+    color: var(--cfx-primary-text);
+    font-weight: 500;
     text-decoration: none;
-    font-size: 0.9rem;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &--inline {
+      justify-self: start;
+      font-size: 0.875rem;
+    }
+
+    &--back {
+      display: inline-flex;
+      align-items: center;
+      justify-self: center;
+      min-height: $touch-target;
+      font-size: 0.875rem;
+    }
+  }
+
+  &__remember.form-toggle {
+    min-height: $touch-target;
+    margin: 0;
+  }
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+}
+
+.auth-password {
+  position: relative;
+  display: grid;
+
+  &__input.form-input {
+    padding-inline-end: 4.5rem;
+  }
+
+  &__toggle {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: var(--space-1);
+    min-width: $touch-target;
+    min-height: 36px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--cfx-text-muted);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transform: translateY(-50%);
+
+    &:hover {
+      background: var(--cfx-bg-soft);
+      color: var(--cfx-text);
+    }
+  }
+}
+
+.auth-status {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--cfx-bg-card);
+
+  &--error {
+    background: var(--cfx-danger-soft);
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--cfx-text);
+    font-family: $body-font;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+
+  &__body {
+    margin: 0;
+    color: var(--cfx-text);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  &__detail {
+    margin: 0;
+    color: var(--cfx-text-muted);
+    font-size: 0.8125rem;
   }
 }

@@ -1,8 +1,7 @@
-import ResourceListPage from '@/components/pages/ResourceListPage';
-import { fetchAnnouncements } from '@/store/features/announcements/announcementsSlice';
+import AnnouncementsManager from '@/components/admin/AnnouncementsManager';
 
 function AnnouncementsPage() {
-  return <ResourceListPage titleKey="nav.announcements" sliceKey="announcements" fetchAction={fetchAnnouncements} />;
+  return <AnnouncementsManager titleKey="nav.announcements" subtitle="announcements.subtitle" />;
 }
 
 export default AnnouncementsPage;

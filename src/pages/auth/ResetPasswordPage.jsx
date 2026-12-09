@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AuthCardLayout from './AuthCardLayout';
+import PasswordInput from './PasswordInput';
 import Button from '@/components/common/Button';
 import Alert from '@/components/common/Alert';
-import { TextInput } from '@/components/forms';
 import { submitPasswordReset } from '@/store/features/auth/authSlice';
 import { ROUTES, PASSWORD_MIN } from '@/app/constants/app-constants';
+import { resolveCopy } from '@/utils/helpers/copy';
 
 function ResetPasswordPage() {
   const { token } = useParams();
@@ -19,10 +20,15 @@ function ResetPasswordPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (password.length < PASSWORD_MIN || password !== confirm) {
-      setError('auth.confirmPassword');
+    if (password.length < PASSWORD_MIN) {
+      setError('auth.passwordTooShort');
       return;
     }
+    if (password !== confirm) {
+      setError('auth.passwordMismatch');
+      return;
+    }
+    setError(null);
     setLoading(true);
     const result = await dispatch(submitPasswordReset({ token, password }));
     setLoading(false);
@@ -34,28 +40,34 @@ function ResetPasswordPage() {
   };
 
   return (
-    <AuthCardLayout titleKey="auth.resetPassword" subtitleKey="auth.signInSubtitle">
+    <AuthCardLayout titleKey="auth.resetPassword" subtitleKey="auth.resetSubtitle">
       {error ? <Alert variant="danger">{error}</Alert> : null}
       <form className="auth-form" onSubmit={handleSubmit}>
-        <TextInput
+        <PasswordInput
           label="auth.newPassword"
-          type="password"
+          name="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          helpText="auth.passwordHelp"
+          minLength={PASSWORD_MIN}
           required
+          hideRequiredMark
         />
-        <TextInput
+        <PasswordInput
           label="auth.confirmPassword"
-          type="password"
+          name="confirmPassword"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
+          autoComplete="new-password"
           required
+          hideRequiredMark
         />
         <Button type="submit" variant="primary" block loading={loading}>
-          common.save
+          auth.updatePassword
         </Button>
-        <Link to={ROUTES.LOGIN} className="auth-form__link">
-          common.back
+        <Link to={ROUTES.LOGIN} className="auth-form__link auth-form__link--back">
+          {resolveCopy('auth.backToSignIn')}
         </Link>
       </form>
     </AuthCardLayout>

@@ -1,0 +1,22 @@
+{
+  "name": "tikker.trade",
+  "short_name": "tikker.trade",
+  "description": "Analysis, signals and your IB community, on one Beirut clock.",
+  "id": "/main",
+  "start_url": "/main",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09060F",
+  "theme_color": "#09060F",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Signals", "url": "/signals" },
+    { "name": "Community", "url": "/community" },
+    { "name": "Calendar", "url": "/calendar" }
+  ]
+}

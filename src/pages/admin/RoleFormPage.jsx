@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '@/components/common/PageHeader';
@@ -29,8 +29,37 @@ const INITIAL_FORM = {
   permissionUuids: [],
 };
 
+const LABEL_ACRONYMS = new Set(['ib', 'ibs', 'sl', 'tp', 'api', 'url', 'kpi', 'id', 'pwa', 'sms']);
+
 function mapPermissionUuid(perm) {
   return perm?.uuid ?? perm?.id;
+}
+
+/** "Ib Create" -> "IB create"; keeps known acronyms upper-case, everything else sentence case. */
+function sentenceLabel(value) {
+  const words = String(value || '').split(/[\s_-]+/).filter(Boolean);
+  return words
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (LABEL_ACRONYMS.has(lower)) return lower === 'ibs' ? 'IBs' : lower.toUpperCase();
+      return index === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+    })
+    .join(' ');
+}
+
+function GroupCheckbox({ label, selected, total, onChange }) {
+  const ref = useRef(null);
+  const id = useId();
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = selected > 0 && selected < total;
+  }, [selected, total]);
+
+  return (
+    <label className="form-checkbox permissions-group__all" htmlFor={id}>
+      <input id={id} ref={ref} type="checkbox" checked={total > 0 && selected === total} onChange={onChange} />
+      <span>{label}</span>
+    </label>
+  );
 }
 
 function RoleFormPage() {
@@ -51,6 +80,7 @@ function RoleFormPage() {
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
+  const [openGroups, setOpenGroups] = useState(null);
 
   useEffect(() => {
     dispatch(fetchPermissionsCatalog());
@@ -113,6 +143,27 @@ function RoleFormPage() {
     });
   };
 
+  // Until the user toggles a group, groups that already hold permissions start open.
+  const isGroupOpen = (category, selectedCount) =>
+    openGroups ? openGroups.has(category) : selectedCount > 0;
+
+  const onGroupToggle = (category, isOpen) => {
+    setOpenGroups((prev) => {
+      if (!prev && isOpen === isGroupOpen(category, countSelected(category))) return prev;
+      const base =
+        prev ??
+        new Set(Object.keys(groupedPermissions).filter((key) => countSelected(key) > 0));
+      const next = new Set(base);
+      if (isOpen) next.add(category);
+      else next.delete(category);
+      return next;
+    });
+  };
+
+  function countSelected(category) {
+    return (groupedPermissions[category] || []).filter((p) => form.permissionUuids.includes(p.id)).length;
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const nextErrors = {};
@@ -174,11 +225,7 @@ function RoleFormPage() {
     <div className="page page--form">
       <PageHeader
         title={isCreate ? 'roles.createTitle' : 'roles.editTitle'}
-        actions={
-          <Link to={ROUTES.ADMIN_ROLES} className="btn btn-secondary btn-md">
-            {resolveCopy('common.back')}
-          </Link>
-        }
+        backTo={ROUTES.ADMIN_ROLES}
       />
 
       <section className="page__section card">
@@ -211,36 +258,48 @@ function RoleFormPage() {
           ) : (
             <div className="permissions-grid">
               {Object.entries(groupedPermissions).map(([category, perms]) => {
-                const categoryIds = perms.map((p) => p.id);
-                const allSelected = categoryIds.every((id) => form.permissionUuids.includes(id));
+                const selectedCount = perms.filter((p) => form.permissionUuids.includes(p.id)).length;
+                const groupLabel = sentenceLabel(permissionGroupLabel(category, perms[0]?.categoryLabel));
 
                 return (
-                  <div key={category} className="permissions-group">
-                    <h3 className="permissions-group__title">
-                      <Checkbox
-                        label={permissionGroupLabel(category, perms[0]?.categoryLabel)}
-                        checked={allSelected}
+                  <details
+                    key={category}
+                    className="permissions-group"
+                    open={isGroupOpen(category, selectedCount)}
+                    onToggle={(e) => onGroupToggle(category, e.currentTarget.open)}
+                  >
+                    <summary className="permissions-group__summary">
+                      <span className="permissions-group__title">{groupLabel}</span>
+                      <span className="permissions-group__count">
+                        {resolveCopy('roles.groupCount', { selected: selectedCount, total: perms.length })}
+                      </span>
+                    </summary>
+                    <div className="permissions-group__body">
+                      <GroupCheckbox
+                        label={resolveCopy('roles.selectGroup', { group: groupLabel })}
+                        selected={selectedCount}
+                        total={perms.length}
                         onChange={() => toggleCategory(category)}
                       />
-                    </h3>
-                    <div className="permissions-group__items">
-                      {perms.map((perm) => (
-                        <Checkbox
-                          key={perm.id || perm.name}
-                          label={permissionLabel(perm.name) || perm.actionLabel}
-                          name={perm.name}
-                          checked={form.permissionUuids.includes(perm.id)}
-                          onChange={() => togglePermission(perm.id)}
-                        />
-                      ))}
+                      <div className="permissions-group__items">
+                        {perms.map((perm) => (
+                          <Checkbox
+                            key={perm.id || perm.name}
+                            label={sentenceLabel(perm.actionLabel || permissionLabel(perm.name))}
+                            name={perm.name}
+                            checked={form.permissionUuids.includes(perm.id)}
+                            onChange={() => togglePermission(perm.id)}
+                          />
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  </details>
                 );
               })}
             </div>
           )}
 
-          <div className="form-actions">
+          <div className="form-actions role-form__actions">
             <Button type="button" variant="secondary" onClick={() => navigate(ROUTES.ADMIN_ROLES)}>
               common.cancel
             </Button>

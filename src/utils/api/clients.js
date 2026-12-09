@@ -5,6 +5,7 @@ import {
   PUBLIC_AUTH_PATHS
 } from '@/app/constants/app-constants';
 import { refreshAccessToken } from '@/utils/api/tokenRefresh';
+import { clearAllDeskPublished } from '@/utils/helpers/deskSession';
 
 let apiInstance = null;
 let publicInstance = null;
@@ -19,6 +20,7 @@ function endSession() {
   latestAccessToken = null;
   localStorage.removeItem(AUTH_STORAGE_KEYS.PERSISTENT);
   sessionStorage.removeItem(AUTH_STORAGE_KEYS.SESSION);
+  clearAllDeskPublished();
   if (window.location.pathname !== '/login') {
     window.location.href = '/login';
   }

@@ -17,6 +17,13 @@
 @use 'misc-ui';
 @use 'mobile-native';
 @use 'trading-desk';
+@use 'session';
+@use 'liquidity';
+@use 'liquidity-shell';
+@use 'liquidity-admin';
+@use 'tikker';
+@use 'ui-polish';
+
 
 *,
 *::before,
@@ -44,16 +51,48 @@ body {
   font-family: $body-font;
   font-size: $font-base;
   background-color: var(--cfx-bg);
-  background-image: var(--cfx-glow);
-  background-attachment: fixed;
   color: var(--cfx-text);
-  line-height: 1.5;
+  line-height: 1.55;
+  font-feature-settings: 'kern', 'liga';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: $font-display;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--cfx-text);
 }
 
 a {
-  color: $cfx-primary;
+  color: var(--cfx-text);
+  text-decoration-color: color-mix(in srgb, var(--cfx-primary) 60%, transparent);
+  text-underline-offset: 3px;
+
+  &:hover {
+    text-decoration-color: var(--cfx-primary);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--cfx-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--cfx-primary-soft);
+  color: var(--cfx-text);
+}
+
+time,
+.mono {
+  font-variant-numeric: tabular-nums;
 }
 
 img {
