@@ -8,6 +8,8 @@ import { usePermission } from '@/hooks/usePermission';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import InviteClientPanel from '@/components/clients/InviteClientPanel';
 import InvitationList from '@/components/clients/InvitationList';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import { useApiAction } from '@/hooks/useApiAction';
 import { formatBeirutDay } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 
@@ -15,8 +17,10 @@ function clientName(row) {
   return row.display_name || [row.first_name, row.last_name].filter(Boolean).join(' ') || row.email;
 }
 
-function ClientRow({ row }) {
+function ClientRow({ row, canStatus, onStatus, busy }) {
   const status = row.account_status || 'active';
+  // An IB can lift only a suspension they applied themselves (§03).
+  const canRestore = status === 'suspended' && (!row.suspension_reason || row.suspension_reason === 'ib');
   return (
     <li className="tk-clientrow">
       <span className="tk-avatar tk-avatar--sm" aria-hidden="true">{clientName(row).slice(0, 1).toUpperCase()}</span>
@@ -30,6 +34,16 @@ function ClientRow({ row }) {
       <span className={clsx('tk-chip', status === 'active' ? 'tk-chip--buy' : 'tk-chip--warn')}>
         {resolveCopy(`tk.clients.status.${status}`, {}, status)}
       </span>
+      {canStatus && status !== 'suspended' ? (
+        <button type="button" className="tk-btn tk-btn--ghost tk-btn--sm" disabled={busy} onClick={() => onStatus(row, 'suspended')}>
+          {resolveCopy('clients.action.suspend')}
+        </button>
+      ) : null}
+      {canStatus && canRestore ? (
+        <button type="button" className="tk-btn tk-btn--ghost tk-btn--sm" disabled={busy} onClick={() => onStatus(row, 'active')}>
+          {resolveCopy('clients.action.restore')}
+        </button>
+      ) : null}
     </li>
   );
 }
@@ -47,6 +61,9 @@ function MyClientsPage() {
   const { actor } = useAuth();
   const { hasPermission } = usePermission();
   const canRevoke = hasPermission(DATA_PERMISSIONS.INVITATION_REVOKE);
+  const canStatus = hasPermission(DATA_PERMISSIONS.CLIENT_STATUS);
+  const statusCall = useApiAction();
+  const [confirmSuspend, setConfirmSuspend] = useState(null);
   const clientsState = usePagedGet(API_ROUTES.IB_CLIENTS);
   const invites = useInvitations();
   const [search, setSearch] = useState('');
@@ -59,6 +76,16 @@ function MyClientsPage() {
   const pending = invites.items.filter((row) => ['pending', 'expired'].includes(invitationStatus(row)));
   const circle = actor?.nickname ? resolveCopy('tk.clients.circleOf', { name: actor.nickname }) : null;
 
+  const setStatus = async (row, status) => {
+    try {
+      await statusCall.run('patch', `${API_ROUTES.IB_CLIENTS}/${encodeURIComponent(row.user_uuid)}/status`, { account_status: status });
+      clientsState.reload();
+    } catch {
+      /* shown in panel */
+    }
+  };
+  const onStatus = (row, status) => (status === 'suspended' ? setConfirmSuspend(row) : setStatus(row, status));
+
   const onCreate = async (form) => {
     const res = await invites.create(form);
     return res;
@@ -70,7 +97,9 @@ function MyClientsPage() {
         <div>
           <h1 className="tk-greet__title">{resolveCopy('nav.myClients')}</h1>
           <p className="tk-muted">
-            {resolveCopy(pending.length === 1 ? 'tk.clients.summaryOne' : 'tk.clients.summary', { n: clientsState.total, p: pending.length })}
+            {resolveCopy(clientsState.total === 1 ? 'tk.clients.countOne' : 'tk.clients.countMany', { n: clientsState.total })}
+            {' · '}
+            {resolveCopy(pending.length === 1 ? 'tk.clients.openOne' : 'tk.clients.openMany', { n: pending.length })}
           </p>
         </div>
         {!inviting ? (
@@ -94,12 +123,13 @@ function MyClientsPage() {
                 aria-label={resolveCopy('tk.clients.search')}
               />
             </div>
+            {statusCall.error ? <p className="tk-alert tk-alert--danger" role="alert">{resolveCopy(statusCall.error)}</p> : null}
             {clientsState.error ? <p className="tk-alert tk-alert--danger" role="alert">{resolveCopy(clientsState.error)}</p> : null}
             {clientsState.truncated ? (
               <PartialNote what="tk.clients.list" loaded={clientsState.items.length} total={clientsState.total} />
             ) : null}
             {clients.length ? (
-              <ul className="tk-rows">{clients.map((row) => <ClientRow key={row.user_uuid || row.uuid} row={row} />)}</ul>
+              <ul className="tk-rows">{clients.map((row) => <ClientRow key={row.user_uuid || row.uuid} row={row} canStatus={canStatus} onStatus={onStatus} busy={statusCall.busy} />)}</ul>
             ) : (
               <p className="tk-empty">
                 {resolveCopy(clientsState.loading ? 'common.loading' : search ? 'tk.clients.noMatch' : 'tk.clients.empty')}
@@ -123,6 +153,18 @@ function MyClientsPage() {
 
         {inviting ? <InviteClientPanel circleName={circle} onCreate={onCreate} onClose={() => setInviting(false)} /> : null}
       </div>
+      <ConfirmDialog
+        open={Boolean(confirmSuspend)}
+        title="clients.action.suspend"
+        message={resolveCopy('clients.confirm.suspend', { name: confirmSuspend ? clientName(confirmSuspend) : '' })}
+        danger
+        onCancel={() => setConfirmSuspend(null)}
+        onConfirm={() => {
+          const row = confirmSuspend;
+          setConfirmSuspend(null);
+          setStatus(row, 'suspended');
+        }}
+      />
     </div>
   );
 }

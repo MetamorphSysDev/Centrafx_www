@@ -1,7 +1,25 @@
+import { useCallback, useMemo, useState } from 'react';
+import { useDispatch } from 'react-redux';
 import ResourceListPage, { DEFAULT_COLUMNS } from '@/components/pages/ResourceListPage';
+import StatusBadge from '@/components/common/StatusBadge';
+import { SelectField } from '@/components/forms';
+import SuspendIbModal from '@/components/admin/SuspendIbModal';
+import ExtendSubscriptionModal from '@/components/admin/ExtendSubscriptionModal';
+import EditNicknameModal from '@/components/admin/EditNicknameModal';
+import CreateInvitationModal from '@/components/admin/CreateInvitationModal';
+import { IbProfileModal } from '@/components/admin/ProfileModals';
+import Button from '@/components/common/Button';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
+import Can from '@/components/guards/Can';
+import { useApiAction } from '@/hooks/useApiAction';
+import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
+import { API_ROUTES } from '@/app/constants/app-constants';
 import { fetchAdminIbs } from '@/store/features/adminIbs/adminIbsSlice';
+import { triggerErrorNotification, triggerSuccessNotification } from '@/store/features/notificationsSlice';
+import { formatDate } from '@/utils/helpers/date';
+import { resolveCopy } from '@/utils/helpers/copy';
 
-const [IDENTITY, ...REST] = DEFAULT_COLUMNS;
+const [IDENTITY, STATUS] = DEFAULT_COLUMNS;
 
 const IB_COLUMNS = [
   {
@@ -13,20 +31,163 @@ const IB_COLUMNS = [
     },
   },
   { key: 'ib_code', labelKey: 'ibs.col.code', mono: true },
-  ...REST,
+  {
+    key: 'client_count',
+    labelKey: 'ibs.col.clients',
+    mono: true,
+    render: (row) => String(row.client_count ?? 0),
+  },
+  {
+    key: 'subscription_status',
+    labelKey: 'ibs.col.subscription',
+    render: (row) => {
+      const status = row.subscription_status || 'none';
+      const until = row.subscription_ends_at ? formatDate(row.subscription_ends_at) : null;
+      return (
+        <span className="directory-link">
+          <span className="directory-pill">{resolveCopy(`ibs.sub.${status}`)}</span>
+          {until ? <span className="directory-row__secondary">{resolveCopy('ibs.sub.until', { date: until })}</span> : null}
+        </span>
+      );
+    },
+  },
+  { ...STATUS, labelKey: 'ibs.col.account', render: (row) => <StatusBadge status={row.account_status || 'active'} /> },
 ];
 
+const ACCOUNT_FILTERS = [
+  { id: 'all', labelKey: 'clients.filter.all' },
+  { id: 'active', labelKey: 'status.active' },
+  { id: 'suspended', labelKey: 'status.suspended' },
+];
+
+const SUBSCRIPTION_OPTIONS = ['active', 'expired', 'cancelled', 'none'].map((id) => ({ value: id, labelKey: `ibs.sub.${id}` }));
+
 function IbsPage() {
+  const dispatch = useDispatch();
+  const [subscription, setSubscription] = useState('');
+  const [suspendFor, setSuspendFor] = useState(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [profileFor, setProfileFor] = useState(null);
+  const [extendFor, setExtendFor] = useState(null);
+  const [nicknameFor, setNicknameFor] = useState(null);
+  const [restoreFor, setRestoreFor] = useState(null);
+  const { run } = useApiAction();
+
+  const fetchBound = useCallback(
+    (params = {}) => fetchAdminIbs({ ...(subscription ? { subscription_status: subscription } : {}), ...params }),
+    [subscription]
+  );
+  const reload = () => dispatch(fetchBound({}));
+
+  const restore = async (row) => {
+    try {
+      const result = await run('post', `${API_ROUTES.ADMIN_IBS}/${encodeURIComponent(row.user_uuid)}/restore`, { include_clients: true });
+      dispatch(triggerSuccessNotification(resolveCopy('ibs.restore.done', { n: result?.clients_restored ?? 0 })));
+      reload();
+    } catch (err) {
+      dispatch(triggerErrorNotification(err?.message || 'common.error'));
+    }
+  };
+
+  const actions = useMemo(
+    () => [
+      {
+        label: 'ibs.action.suspend', danger: true,
+        permission: DATA_PERMISSIONS.USER_STATUS,
+        show: (row) => row.account_status !== 'suspended',
+        onClick: (row) => setSuspendFor(row),
+      },
+      {
+        label: 'ibs.action.restore',
+        permission: DATA_PERMISSIONS.USER_STATUS,
+        show: (row) => row.account_status === 'suspended',
+        onClick: (row) => setRestoreFor(row),
+      },
+      {
+        label: 'ibs.action.extend',
+        permission: DATA_PERMISSIONS.SUBSCRIPTION_EXTEND,
+        onClick: (row) => setExtendFor(row),
+      },
+      {
+        label: 'ibs.action.nickname',
+        permission: DATA_PERMISSIONS.IB_EDIT,
+        onClick: (row) => setNicknameFor(row),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fetchBound]
+  );
+
   return (
-    <ResourceListPage
-      titleKey="nav.ibs"
-      subtitle="ibs.subtitle"
-      sliceKey="adminIbs"
-      fetchAction={fetchAdminIbs}
-      columns={IB_COLUMNS}
-      searchKeys={['nickname', 'name', 'email', 'ib_code']}
-      emptyMessage="ibs.empty"
-    />
+    <>
+      <ResourceListPage
+        titleKey="nav.ibs"
+        subtitle="ibs.subtitle"
+        sliceKey="adminIbs"
+        fetchAction={fetchBound}
+        columns={IB_COLUMNS}
+        actions={actions}
+        filters={ACCOUNT_FILTERS}
+        filterItem={(row, filter) => filter === 'all' || row.account_status === filter}
+        searchKeys={['nickname', 'name', 'email', 'ib_code']}
+        emptyMessage="ibs.empty"
+        onRowClick={(row) => setProfileFor(row)}
+        secondaryAction={
+          <span className="directory-actions-inline">
+            <SelectField
+              name="subscriptionFilter"
+              aria-label={resolveCopy('ibs.col.subscription')}
+              value={subscription}
+              onChange={(e) => setSubscription(e.target.value)}
+              placeholder="ibs.filter.anySubscription"
+              options={SUBSCRIPTION_OPTIONS}
+            />
+            <Can permission={DATA_PERMISSIONS.INVITATION_CREATE}>
+              <Button variant="primary" onClick={() => setInviteOpen(true)}>ibs.action.invite</Button>
+            </Can>
+          </span>
+        }
+      />
+      <SuspendIbModal
+        ib={suspendFor}
+        onClose={() => setSuspendFor(null)}
+        onDone={(result) => {
+          setSuspendFor(null);
+          dispatch(triggerSuccessNotification(resolveCopy('ibs.suspend.done', { n: result?.clients_suspended ?? 0 })));
+          reload();
+        }}
+      />
+      <IbProfileModal ib={profileFor} onClose={() => setProfileFor(null)} />
+      <CreateInvitationModal
+        open={inviteOpen}
+        initialRole="ib"
+        onClose={() => setInviteOpen(false)}
+        onCreated={() => dispatch(triggerSuccessNotification('invitations.done.created'))}
+      />
+      <ExtendSubscriptionModal ib={extendFor} onClose={() => setExtendFor(null)} onDone={reload} />
+      {nicknameFor ? (
+        <EditNicknameModal ib={nicknameFor} onClose={() => setNicknameFor(null)}
+          onDone={() => { dispatch(triggerSuccessNotification('ibs.nickname.done')); reload(); }} />
+      ) : null}
+      <ConfirmDialog
+        open={Boolean(restoreFor)}
+        title="ibs.action.restore"
+        message={
+          restoreFor
+            ? resolveCopy('ibs.confirm.restore', {
+                name: restoreFor.nickname || [restoreFor.first_name, restoreFor.last_name].filter(Boolean).join(' ') || restoreFor.email || '',
+              })
+            : ''
+        }
+        confirmLabel="ibs.action.restore"
+        onCancel={() => setRestoreFor(null)}
+        onConfirm={() => {
+          const row = restoreFor;
+          setRestoreFor(null);
+          restore(row);
+        }}
+      />
+    </>
   );
 }
 

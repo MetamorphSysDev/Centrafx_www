@@ -87,7 +87,8 @@ export function formatDate(value) {
   if (!value) return '—';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString(intlLocale(), { timeZone: BEIRUT_TZ });
+  // Same style as the rest of the app ("16 Dec 2026"), not the locale's numeric 16/12/2026.
+  return d.toLocaleDateString(intlLocale(), { timeZone: BEIRUT_TZ, day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatCountdown(target) {

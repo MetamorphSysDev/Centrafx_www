@@ -129,6 +129,7 @@ function ResourceListPage({
         label: action.label,
         labelKey: action.labelKey || action.label,
         variant: action.variant || 'ghost',
+        danger: Boolean(action.danger),
         onClick: action.onClick,
       }));
 

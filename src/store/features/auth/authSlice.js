@@ -80,10 +80,11 @@ function normalizeAuthPayload(raw, rememberMe) {
     || raw?.actor?.type
     || 'client';
   const isAdmin = Boolean(raw?.isAdmin || actorType === 'admin');
-  const permissions =
-    Array.isArray(raw?.permissions) && raw.permissions.length
-      ? raw.permissions
-      : permissionsForActorType(actorType);
+  // Honor an explicit empty permissions array from the API (deny-by-default).
+  // Only fall back to ROLE_PERMISSION_MAP when the field is missing entirely.
+  const permissions = Array.isArray(raw?.permissions)
+    ? raw.permissions
+    : permissionsForActorType(actorType);
 
   return {
     accessToken: raw?.accessToken || null,
@@ -146,7 +147,7 @@ export const submitPasswordReset = createAsyncThunk(
 
 export const inviteSignup = createAsyncThunk(
   'auth/inviteSignup',
-  async ({ token, email, password, firstName, lastName }, { rejectWithValue }) => {
+  async ({ token, email, password, firstName, lastName, nickname }, { rejectWithValue }) => {
     try {
       const api = cfxApi();
       const response = await api.post(API_ROUTES.AUTH_INVITE_SIGNUP, {
@@ -154,7 +155,8 @@ export const inviteSignup = createAsyncThunk(
         email,
         password,
         firstName,
-        lastName
+        lastName,
+        ...(nickname ? { nickname } : {})
       });
       return parseApiData(response);
     } catch (error) {

@@ -1,20 +1,8 @@
-import ResourceListPage from '@/components/pages/ResourceListPage';
-import { fetchAnnouncements } from '@/store/features/announcements/announcementsSlice';
-import { ANNOUNCEMENT_COLUMNS, ANNOUNCEMENT_SEARCH_KEYS } from '@/pages/admin/announcementColumns';
+import AnnouncementsManager from '@/components/admin/AnnouncementsManager';
 
+/** An IB's announcements go only to their own clients (§04). */
 function IbAnnouncementsPage() {
-  return (
-    <ResourceListPage
-      titleKey="nav.announcements"
-      subtitle="announcements.ibSubtitle"
-      sliceKey="announcements"
-      fetchAction={fetchAnnouncements}
-      columns={ANNOUNCEMENT_COLUMNS}
-      searchKeys={ANNOUNCEMENT_SEARCH_KEYS}
-      emptyMessage="announcements.empty"
-      hideMark
-    />
-  );
+  return <AnnouncementsManager titleKey="nav.announcements" subtitle="announcements.ibManageSubtitle" />;
 }
 
 export default IbAnnouncementsPage;

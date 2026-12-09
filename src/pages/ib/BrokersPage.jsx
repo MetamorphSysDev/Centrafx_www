@@ -1,7 +1,13 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import clsx from 'clsx';
 import ResourceListPage from '@/components/pages/ResourceListPage';
 import StatusBadge from '@/components/common/StatusBadge';
+import Can from '@/components/guards/Can';
+import BrokerFormModal from '@/components/admin/BrokerFormModal';
+import BrokerClientGroups from '@/components/admin/BrokerClientGroups';
+import { useAuth } from '@/hooks/useAuth';
+import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { fetchBrokers } from '@/store/features/brokers/brokersSlice';
 import {
   triggerErrorNotification,
@@ -9,17 +15,27 @@ import {
 } from '@/store/features/notificationsSlice';
 import { resolveCopy } from '@/utils/helpers/copy';
 
-function safeHttpUrl(value) {
+function safeHttpsUrl(value) {
   try {
     const url = new URL(String(value || ''));
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    return url.protocol === 'https:' ? url.href : null;
   } catch {
     return null;
   }
 }
 
+/**
+ * Brokers tab (§03): each broker with its external affiliation/signup link, plus clients
+ * grouped by broker. Broker links are separate from portal invitation links.
+ */
 function BrokersPage() {
   const dispatch = useDispatch();
+  const { actor } = useAuth();
+  const isIb = actor?.primary_role === 'ib';
+  const [view, setView] = useState('brokers');
+  const [form, setForm] = useState(null);
+  // Include inactive brokers so they can be switched back on.
+  const fetchAll = useCallback((params = {}) => fetchBrokers({ active: 'false', ...params }), []);
 
   const copyLink = useCallback(
     async (url) => {
@@ -39,14 +55,16 @@ function BrokersPage() {
         key: 'name',
         labelKey: 'table.name',
         kind: 'identity',
-        secondaryKey: 'slug',
+        getSecondary: (row) =>
+          isIb ? resolveCopy('brokers.groups.count', { n: row.client_count ?? 0 })
+            : [row.owner_ib_nickname, resolveCopy('brokers.groups.count', { n: row.client_count ?? 0 })].filter(Boolean).join(' · '),
       },
       {
-        key: 'website_url',
+        key: 'affiliation_url',
         labelKey: 'brokers.col.link',
         wide: true,
         render: (row) => {
-          const url = safeHttpUrl(row.website_url);
+          const url = safeHttpsUrl(row.affiliation_url || row.website_url);
           if (!url) return <span className="directory-row__secondary">{resolveCopy('brokers.noLink')}</span>;
           return (
             <span className="directory-link">
@@ -71,22 +89,76 @@ function BrokersPage() {
         key: 'status',
         labelKey: 'table.status',
         align: 'end',
-        render: (row) => <StatusBadge status={row.status || 'inactive'} />,
+        render: (row) => <StatusBadge status={row.is_active === false ? 'inactive' : 'active'} />,
       },
     ],
-    [copyLink]
+    [copyLink, isIb]
+  );
+
+  const actions = [
+    {
+      label: 'common.edit',
+      permission: DATA_PERMISSIONS.BROKER_EDIT,
+      onClick: (row) => setForm({ broker: row }),
+    },
+  ];
+
+  const tabs = (
+    <span className="directory-actions-inline" role="tablist">
+      {isIb
+        ? ['brokers', 'groups'].map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={view === id}
+              className={clsx('directory-chip', view === id && 'is-active')} onClick={() => setView(id)}>
+              {resolveCopy(`brokers.view.${id}`)}
+            </button>
+          ))
+        : null}
+      <Can permission={DATA_PERMISSIONS.BROKER_CREATE}>
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => setForm({ broker: null })}>
+          {resolveCopy('brokers.form.open')}
+        </button>
+      </Can>
+    </span>
   );
 
   return (
-    <ResourceListPage
-      titleKey="nav.brokers"
-      subtitle="brokers.subtitle"
-      sliceKey="brokers"
-      fetchAction={fetchBrokers}
-      columns={columns}
-      searchKeys={['name', 'slug', 'website_url']}
-      emptyMessage="brokers.empty"
-    />
+    <>
+      {view === 'groups' ? (
+        <div className="page page--directory">
+          <div className="page-head">
+            <div className="page-head__text">
+              <h1>{resolveCopy('nav.brokers')}</h1>
+              <p>{resolveCopy('brokers.groups.subtitle')}</p>
+            </div>
+            <div className="chip-row">{tabs}</div>
+          </div>
+          <BrokerClientGroups />
+        </div>
+      ) : (
+        <ResourceListPage
+          titleKey="nav.brokers"
+          subtitle="brokers.subtitle"
+          sliceKey="brokers"
+          fetchAction={fetchAll}
+          columns={columns}
+          actions={actions}
+          searchKeys={['name', 'slug', 'affiliation_url', 'owner_ib_nickname']}
+          emptyMessage="brokers.empty"
+          secondaryAction={tabs}
+        />
+      )}
+      {form ? (
+        <BrokerFormModal
+          broker={form.broker}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null);
+            dispatch(triggerSuccessNotification('brokers.form.saved'));
+            dispatch(fetchAll({}));
+          }}
+        />
+      ) : null}
+    </>
   );
 }
 

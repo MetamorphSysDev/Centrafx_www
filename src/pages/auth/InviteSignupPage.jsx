@@ -13,7 +13,7 @@ import { parseApiData } from '@/utils/helpers/api';
 import { formatBeirutDateTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 
-const INITIAL_FORM = { email: '', firstName: '', lastName: '', password: '' };
+const INITIAL_FORM = { email: '', firstName: '', lastName: '', nickname: '', password: '' };
 
 /** What the token says before the form is shown: pending | expired | revoked | accepted | invalid. */
 function useInvitationPreview(token) {
@@ -96,8 +96,15 @@ function InviteSignupPage() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
+  // IB signup also asks for the public nickname (§01): shown under "Your IB", in chat and on publications.
+  const isIbInvite = preview.invite_role === 'ib';
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isIbInvite && !String(form.nickname || '').trim()) {
+      setError('auth.nicknameRequired');
+      return;
+    }
     if (form.password.length < PASSWORD_MIN) {
       setError('auth.passwordTooShort');
       return;
@@ -111,6 +118,7 @@ function InviteSignupPage() {
         password: form.password,
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
+        nickname: isIbInvite ? form.nickname.trim() : undefined,
       })
     );
     setLoading(false);
@@ -118,7 +126,9 @@ function InviteSignupPage() {
       setError(result.payload?.message);
       return;
     }
-    navigate(ROUTES.LOGIN, { replace: true, state: { notice: 'auth.accountCreated' } });
+    // Say plainly when the verification email could not be sent, instead of promising a link.
+    const emailSent = result.payload?.email_sent !== false;
+    navigate(ROUTES.LOGIN, { replace: true, state: { notice: emailSent ? 'auth.accountCreated' : 'auth.accountCreatedNoEmail' } });
   };
 
   const redirecting = !pathToken && Boolean(queryToken);
@@ -174,6 +184,18 @@ function InviteSignupPage() {
                 hideRequiredMark
               />
             </div>
+            {isIbInvite ? (
+              <TextInput
+                label="auth.nickname"
+                name="nickname"
+                value={form.nickname || ''}
+                onChange={onChange}
+                helpText="auth.nicknameHelp"
+                maxLength={60}
+                required
+                hideRequiredMark
+              />
+            ) : null}
             <PasswordInput
               label="common.password"
               name="password"
@@ -187,7 +209,7 @@ function InviteSignupPage() {
             />
             <p className="tk-note">
               <span className="tk-note__icon" aria-hidden="true">i</span>
-              {resolveCopy('tk.join.privacy')}
+              {resolveCopy(isIbInvite ? 'tk.join.privacyIb' : 'tk.join.privacy')}
             </p>
             <Button type="submit" variant="primary" block loading={loading} disabled={!token || preview.status === 'loading'}>
               auth.createAccount

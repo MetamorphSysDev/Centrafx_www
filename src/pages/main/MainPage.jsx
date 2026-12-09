@@ -9,6 +9,8 @@ import { useSignalDetail } from '@/hooks/useSignalDetail';
 import { CHAT_ACTOR_TYPES, ROUTES } from '@/app/constants/app-constants';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import ReminderButton from '@/components/calendar/ReminderButton';
+import Modal from '@/components/common/Modal';
+import Button from '@/components/common/Button';
 import LevelGrid from '@/components/signals/LevelGrid';
 import SidePill from '@/components/signals/SidePill';
 import { GotIt, Receipt } from '@/components/signals/SignalAck';
@@ -25,6 +27,7 @@ import {
 } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 import { actorFirstName } from '@/utils/helpers/actorName';
+import { safeExternalUrl } from '@/utils/helpers/url';
 
 const SOON_MS = 15 * 60 * 1000;
 const PUBLISHER_ACTOR_TYPES = ['ib', 'signal_provider'];
@@ -219,19 +222,47 @@ function YourIb({ nickname, canChat }) {
   );
 }
 
-function Notices({ items }) {
+const fromLabel = (item) =>
+  item.source === 'ib'
+    ? item.authorName
+      ? resolveCopy('main.fromIbNamed', { name: item.authorName })
+      : resolveCopy('main.fromYourIb')
+    : resolveCopy('main.fromOrganization');
+
+/** Full announcement (§02, §04): banner, text, who published it and when. */
+function AnnouncementDetail({ item, onClose }) {
+  if (!item) return null;
+  const bannerSrc = safeExternalUrl(item.bannerUrl);
+  return (
+    <Modal open title={item.title} onClose={onClose} size="md"
+      footer={<Button variant="primary" onClick={onClose}>common.close</Button>}>
+      <article className="tk-announce">
+        {bannerSrc ? <img className="tk-announce__banner" src={bannerSrc} alt="" loading="lazy" /> : null}
+        <p className="tk-announce__meta">
+          <span className={clsx('tk-chip', item.source === 'ib' ? 'tk-chip--accent' : 'tk-chip--neutral')}>{fromLabel(item)}</span>
+          {item.publishedAt ? <time dateTime={item.publishedAt}>{formatBeirutDateTime(item.publishedAt)}</time> : null}
+        </p>
+        {item.body ? <p className="tk-announce__body">{item.body}</p> : null}
+      </article>
+    </Modal>
+  );
+}
+
+function Notices({ items, onOpen }) {
   if (!items.length) return null;
   return (
     <section className="tk-side-block">
       <Eyebrow label={resolveCopy('main.announcements')} />
       <ul className="tk-rows">
         {items.slice(0, 3).map((item) => (
-          <li key={item.id} className="tk-row">
-            <time dateTime={item.publishedAt}>{formatRelativeTime(item.publishedAt)}</time>
-            <span className="tk-row__main">{item.title}</span>
-            <span className={clsx('tk-chip', item.source === 'ib' ? 'tk-chip--accent' : 'tk-chip--neutral')}>
-              {resolveCopy(item.source === 'ib' ? 'main.fromYourIb' : 'main.fromOrganization')}
-            </span>
+          <li key={item.id}>
+            <button type="button" className="tk-row tk-row--button" onClick={() => onOpen(item)}>
+              <time dateTime={item.publishedAt}>{formatRelativeTime(item.publishedAt)}</time>
+              <span className="tk-row__main">{item.title}</span>
+              <span className={clsx('tk-chip', item.source === 'ib' ? 'tk-chip--accent' : 'tk-chip--neutral')}>
+                {fromLabel(item)}
+              </span>
+            </button>
           </li>
         ))}
       </ul>
@@ -284,8 +315,10 @@ function MainPage() {
   const change = updates[0] || null;
   const updatesToday = updates.filter((u) => isSameBeirutDay(u.at)).length;
 
+  const [openNotice, setOpenNotice] = useState(null);
   const announcements = data?.announcements || [];
   const pinned = announcements.find((item) => item.isPinned) || null;
+  const pinnedBanner = pinned ? safeExternalUrl(pinned.bannerUrl) : null;
   const nextEvent = data?.nextEvent || null;
   const nextStart = nextEvent?.startsAt || nextEvent?.event_at;
   const isClient = actorType === 'client';
@@ -294,10 +327,13 @@ function MainPage() {
   return (
     <div className="page tk-home">
       {pinned ? (
-        <p className="tk-pinned" role="note">
+        <button type="button" className={clsx('tk-pinned tk-pinned--button', pinnedBanner && 'tk-pinned--banner')}
+          onClick={() => setOpenNotice(pinned)}>
+          {pinnedBanner ? <img className="tk-pinned__banner" src={pinnedBanner} alt="" loading="lazy" /> : null}
           <span className="tk-pinned__label">{resolveCopy('tk.home.pinned')}</span>
           <span className="tk-pinned__title">{pinned.title}</span>
-        </p>
+          <span className="tk-pinned__from">{fromLabel(pinned)}</span>
+        </button>
       ) : null}
 
       <header className="tk-greet">
@@ -333,9 +369,10 @@ function MainPage() {
         <aside className="tk-home__side">
           <Ahead event={nextEvent} loading={loading} />
           {isClient ? <YourIb nickname={data?.ib?.nickname} canChat={CHAT_ACTOR_TYPES.includes(actorType)} /> : null}
-          <Notices items={announcements.filter((item) => item !== pinned)} />
+          <Notices items={announcements.filter((item) => item !== pinned)} onOpen={setOpenNotice} />
         </aside>
       </div>
+      <AnnouncementDetail item={openNotice} onClose={() => setOpenNotice(null)} />
     </div>
   );
 }

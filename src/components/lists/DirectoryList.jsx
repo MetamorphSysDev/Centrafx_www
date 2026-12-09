@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useEffect, useId, useRef, useState } from 'react';
 import Can from '@/components/guards/Can';
 import EmptyState from '@/components/common/EmptyState';
 import Loader from '@/components/common/Loader';
@@ -81,6 +82,102 @@ function rowIdentity(identityColumn, row) {
   return { title, secondary };
 }
 
+const INLINE_ACTIONS = 2;
+
+function ActionButton({ action, row }) {
+  return (
+    <button
+      type="button"
+      className={clsx(
+        'btn btn-sm',
+        action.variant === 'primary' ? 'btn-primary' : 'btn-ghost',
+        action.danger && 'is-danger'
+      )}
+      onClick={(e) => {
+        e.stopPropagation();
+        action.onClick?.(row);
+      }}
+    >
+      {resolveCopy(action.labelKey || action.label)}
+    </button>
+  );
+}
+
+/** Up to two actions sit inline; more fold into a "More" menu so rows stay one line. */
+function RowActions({ actions, row }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDoc = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        ref.current?.querySelector('button')?.focus();
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  if (actions.length <= INLINE_ACTIONS) {
+    return actions.map((action) => <ActionButton key={action.label || action.labelKey} action={action} row={row} />);
+  }
+  const [first, ...rest] = actions;
+  return (
+    <>
+      <ActionButton action={first} row={row} />
+      <div className="row-actions" ref={ref}>
+        <button
+          type="button"
+          className="btn btn-sm btn-ghost row-actions__more"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={menuId}
+          aria-label={resolveCopy('common.moreActions')}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((v) => !v);
+          }}
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+            <circle cx="3" cy="8" r="1.4" fill="currentColor" />
+            <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+            <circle cx="13" cy="8" r="1.4" fill="currentColor" />
+          </svg>
+        </button>
+        {open ? (
+          <div className="row-actions__menu" role="menu" id={menuId}>
+            {rest.map((action) => (
+              <button
+                key={action.label || action.labelKey}
+                type="button"
+                role="menuitem"
+                className={clsx('row-actions__item', action.danger && 'is-danger')}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                  action.onClick?.(row);
+                }}
+              >
+                {resolveCopy(action.labelKey || action.label)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
 function DirectoryRow({ row, identityColumn, dataColumns, actions, hasActions, hideMark, onRowClick }) {
   const { title, secondary } = rowIdentity(identityColumn, row);
   const markText = typeof identityColumn?.getMark === 'function' ? identityColumn.getMark(row) : title;
@@ -131,19 +228,7 @@ function DirectoryRow({ row, identityColumn, dataColumns, actions, hasActions, h
       </div>
       {hasActions ? (
         <div className="directory-row__actions" role="cell">
-          {(actions || []).map((action) => (
-            <button
-              key={action.label || action.labelKey}
-              type="button"
-              className={clsx('btn btn-sm', action.variant === 'primary' ? 'btn-primary' : 'btn-ghost')}
-              onClick={(e) => {
-                e.stopPropagation();
-                action.onClick?.(row);
-              }}
-            >
-              {resolveCopy(action.labelKey || action.label)}
-            </button>
-          ))}
+          <RowActions actions={actions || []} row={row} />
         </div>
       ) : null}
     </article>

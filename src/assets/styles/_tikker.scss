@@ -857,6 +857,7 @@ h1, h2, h3, h4 {
 // ---------- buttons, fields, alerts (forms) ----------
 .tk-btn--danger { background: var(--cfx-danger); color: var(--cfx-on-accent); }
 .tk-btn--ghost { background: transparent; color: var(--tk-text-2); &:hover { color: var(--cfx-text); background: var(--tk-surface-2); } }
+.tk-btn--sm { padding: 0 10px; font-size: 12px; min-height: 30px; }
 
 .tk-icon-btn {
   display: grid;

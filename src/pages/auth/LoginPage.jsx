@@ -12,7 +12,7 @@ import { ROUTES } from '@/app/constants/app-constants';
 import { defaultHomeRoute } from '@/utils/helpers/permissions';
 import { resolveCopy } from '@/utils/helpers/copy';
 
-const LOGIN_NOTICES = new Set(['auth.accountCreated']);
+const LOGIN_NOTICES = new Set(['auth.accountCreated', 'auth.accountCreatedNoEmail']);
 
 function LoginPage() {
   const location = useLocation();

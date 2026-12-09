@@ -443,3 +443,10 @@ $directory-compact-bp: 920px;
     max-width: none;
   }
 }
+
+.directory-actions-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
