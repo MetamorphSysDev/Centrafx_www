@@ -1,6 +1,7 @@
 import { UI_COPY } from '@/app/constants/ui-constants';
 import { UI_COPY_AR } from '@/i18n/ui-copy-ar';
 import { getLocale } from '@/i18n/locale';
+import { useLocale } from '@/i18n/useLocale';
 
 const TABLES = { en: UI_COPY, ar: UI_COPY_AR };
 
@@ -21,5 +22,6 @@ export function hasCopy(key) {
 }
 
 export function useCopy() {
+  useLocale();
   return { t: resolveCopy, resolveCopy };
 }

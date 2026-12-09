@@ -6,9 +6,12 @@ import ReminderButton from '@/components/calendar/ReminderButton';
 import SessionRail from '@/components/session/SessionRail';
 import SectionTabs from '@/components/common/SectionTabs';
 import EmptyState from '@/components/common/EmptyState';
-import { NEWS_SECTION_TABS } from '@/app/constants/app-constants';
+import { API_ROUTES, NEWS_SECTION_TABS } from '@/app/constants/app-constants';
 import { beirutDayKey, beirutMinutesOfDay, formatBeirutDay, formatBeirutTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { cfxApi } from '@/utils/api/clients';
+import { parsePaginatedResponse } from '@/utils/helpers/api';
+import { fetchAllPages } from '@/utils/helpers/pages';
 
 const REGIONS = ['all', 'US', 'EU'];
 const IMPACT_FILTERS = ['all', 'high'];
@@ -19,6 +22,20 @@ function startOfBeirutTodayIso() {
   const now = new Date();
   const elapsedMs = (beirutMinutesOfDay(now) * 60 + now.getUTCSeconds()) * 1000 + now.getUTCMilliseconds();
   return new Date(now.getTime() - elapsedMs).toISOString();
+}
+
+function normalizeEvent(row) {
+  return {
+    id: row.uuid ?? row.id,
+    title: row.title,
+    countryCode: row.country_code ?? row.countryCode ?? null,
+    currency: row.currency ?? null,
+    impact: String(row.impact || 'low').toLowerCase(),
+    startsAt: row.event_at ?? row.startsAt ?? null,
+    actual: row.actual_value ?? row.actual ?? null,
+    forecast: row.forecast_value ?? row.forecast ?? null,
+    previous: row.previous_value ?? row.previous ?? null,
+  };
 }
 
 function Figure({ labelKey, value }) {
@@ -51,14 +68,47 @@ function FilterGroup({ labelKey, options, value, onChange, copyPrefix }) {
 
 function CalendarPage() {
   const dispatch = useDispatch();
-  const { items, loading, error } = useSelector((state) => state.calendar);
+  const accessToken = useSelector((state) => state.auth.data?.accessToken);
+  const { error } = useSelector((state) => state.calendar);
   const [region, setRegion] = useState('all');
   const [impact, setImpact] = useState('all');
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const todayKey = beirutDayKey(new Date());
 
   useEffect(() => {
-    dispatch(fetchCalendar({ from: startOfBeirutTodayIso(), pageSize: 100 }));
     dispatch(fetchReminders());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!accessToken) {
+      setItems([]);
+      setLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    const from = startOfBeirutTodayIso();
+    setLoading(true);
+    dispatch(fetchCalendar({ from, pageSize: 100, page: 1 }));
+    fetchAllPages(({ page, pageSize }) =>
+      cfxApi(accessToken)
+        .get(API_ROUTES.CALENDAR, { params: { from, page, pageSize } })
+        .then(parsePaginatedResponse)
+    )
+      .then((result) => {
+        if (cancelled) return;
+        setItems((result.items || []).map(normalizeEvent));
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setItems([]);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, dispatch, todayKey]);
 
   const events = useMemo(
     () =>
@@ -82,7 +132,6 @@ function CalendarPage() {
     return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [events]);
 
-  const todayKey = beirutDayKey(new Date());
   const todaysEvents = useMemo(
     () => events.filter((event) => beirutDayKey(event.startsAt) === todayKey),
     [events, todayKey]

@@ -14,7 +14,7 @@ import Button from '@/components/common/Button';
 import LevelGrid from '@/components/signals/LevelGrid';
 import SidePill from '@/components/signals/SidePill';
 import { GotIt, Receipt } from '@/components/signals/SignalAck';
-import { normalizeSignal } from '@/utils/signals/normalizeSignal';
+import { lastTakeProfitIndex, normalizeSignal } from '@/utils/signals/normalizeSignal';
 import { describeUpdate } from '@/utils/signals/describeUpdate';
 import {
   beirutMinutesOfDay,
@@ -27,7 +27,7 @@ import {
 } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 import { actorFirstName } from '@/utils/helpers/actorName';
-import { safeExternalUrl } from '@/utils/helpers/url';
+import { safeAssetUrl } from '@/utils/helpers/url';
 
 const SOON_MS = 15 * 60 * 1000;
 const PUBLISHER_ACTOR_TYPES = ['ib', 'signal_provider'];
@@ -98,7 +98,7 @@ function ChangedCard({ change, signal }) {
 }
 
 /** 02 · In focus — the current signal with publisher levels. */
-function InFocus({ signal, updates, receipt, isClient, acking, onAck, loading, actorType, canPublish }) {
+function InFocus({ signal, updates, receipt, isClient, acking, ackError, onAck, loading, actorType, canPublish }) {
   if (!signal) {
     const isPublisher = PUBLISHER_ACTOR_TYPES.includes(actorType);
     let copyKey = 'main.noSignalAny';
@@ -128,7 +128,11 @@ function InFocus({ signal, updates, receipt, isClient, acking, onAck, loading, a
   const slMove = updates.find((u) => u.levelKey === 'signals.level.stopLoss');
   const notes = {};
   if (slMove) notes.sl = { text: resolveCopy('tk.level.moved', { time: formatBeirutTime(slMove.at) }) };
-  if (signal.status === 'tp_reached') notes.tp1 = { text: resolveCopy('tk.level.hit'), tone: 'buy' };
+  if (signal.status === 'tp_reached') {
+    const hitIndex = lastTakeProfitIndex(signal.takeProfits);
+    const slot = hitIndex >= 0 ? hitIndex + 1 : 1;
+    notes[`tp${slot}`] = { text: resolveCopy('tk.level.hit'), tone: 'buy' };
+  }
   if (signal.status === 'sl_reached') notes.sl = { text: resolveCopy('tk.level.slHit'), tone: 'sell' };
 
   const partial = signal.remainingPortion !== null && signal.remainingPortion < 100 && signal.isLive;
@@ -155,14 +159,14 @@ function InFocus({ signal, updates, receipt, isClient, acking, onAck, loading, a
         {signal.publishedAt ? ` · ${resolveCopy('tk.home.published', { at: formatBeirutDateTime(signal.publishedAt) })}` : ''}
       </p>
       <div className="tk-focus__actions">
-        {isClient ? <GotIt receipt={receipt} acking={acking} onAck={onAck} /> : null}
+        {isClient ? <GotIt receipt={receipt} acking={acking} onAck={onAck} error={ackError} /> : null}
         <Link className="tk-btn tk-btn--outline" to={ROUTES.SIGNALS}>
           {resolveCopy('tk.home.openHistory')}
         </Link>
       </div>
       <Receipt receipt={receipt} />
       {isClient && !receipt?.viewer_acknowledged ? (
-        <GotIt receipt={receipt} acking={acking} onAck={onAck} sticky />
+        <GotIt receipt={receipt} acking={acking} onAck={onAck} error={ackError} sticky />
       ) : null}
     </section>
   );
@@ -232,7 +236,7 @@ const fromLabel = (item) =>
 /** Full announcement (§02, §04): banner, text, who published it and when. */
 function AnnouncementDetail({ item, onClose }) {
   if (!item) return null;
-  const bannerSrc = safeExternalUrl(item.bannerUrl);
+  const bannerSrc = safeAssetUrl(item.bannerUrl);
   return (
     <Modal open title={item.title} onClose={onClose} size="md"
       footer={<Button variant="primary" onClick={onClose}>common.close</Button>}>
@@ -318,7 +322,7 @@ function MainPage() {
   const [openNotice, setOpenNotice] = useState(null);
   const announcements = data?.announcements || [];
   const pinned = announcements.find((item) => item.isPinned) || null;
-  const pinnedBanner = pinned ? safeExternalUrl(pinned.bannerUrl) : null;
+  const pinnedBanner = pinned ? safeAssetUrl(pinned.bannerUrl) : null;
   const nextEvent = data?.nextEvent || null;
   const nextStart = nextEvent?.startsAt || nextEvent?.event_at;
   const isClient = actorType === 'client';
@@ -359,6 +363,7 @@ function MainPage() {
             receipt={detail.receipt}
             isClient={isClient}
             acking={detail.acking}
+            ackError={detail.ackError}
             onAck={detail.acknowledge}
             loading={loading || detail.loading}
             actorType={actorType}

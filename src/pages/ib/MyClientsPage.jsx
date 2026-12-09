@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { API_ROUTES } from '@/app/constants/app-constants';
+import { ACCOUNT_STATUS, API_ROUTES, SUSPENSION_REASON } from '@/app/constants/app-constants';
 import { usePagedGet } from '@/hooks/usePagedGet';
 import { useInvitations, invitationStatus } from '@/hooks/useInvitations';
 import { useAuth } from '@/hooks/useAuth';
@@ -18,9 +18,9 @@ function clientName(row) {
 }
 
 function ClientRow({ row, canStatus, onStatus, busy }) {
-  const status = row.account_status || 'active';
-  // An IB can lift only a suspension they applied themselves (§03).
-  const canRestore = status === 'suspended' && (!row.suspension_reason || row.suspension_reason === 'ib');
+  const status = row.account_status || ACCOUNT_STATUS.ACTIVE;
+  // An IB can lift only a suspension they applied themselves (§03). Missing reason fails closed.
+  const canRestore = status === ACCOUNT_STATUS.SUSPENDED && row.suspension_reason === SUSPENSION_REASON.IB;
   return (
     <li className="tk-clientrow">
       <span className="tk-avatar tk-avatar--sm" aria-hidden="true">{clientName(row).slice(0, 1).toUpperCase()}</span>
@@ -31,16 +31,16 @@ function ClientRow({ row, canStatus, onStatus, busy }) {
       <span className="tk-muted tk-small tk-clientrow__since">
         {resolveCopy('tk.clients.since', { when: formatBeirutDay(row.created_at) })}
       </span>
-      <span className={clsx('tk-chip', status === 'active' ? 'tk-chip--buy' : 'tk-chip--warn')}>
-        {resolveCopy(`tk.clients.status.${status}`, {}, status)}
+      <span className={clsx('tk-chip', status === ACCOUNT_STATUS.ACTIVE ? 'tk-chip--buy' : 'tk-chip--warn')}>
+        {resolveCopy(`tk.clients.status.${status}`)}
       </span>
-      {canStatus && status !== 'suspended' ? (
-        <button type="button" className="tk-btn tk-btn--ghost tk-btn--sm" disabled={busy} onClick={() => onStatus(row, 'suspended')}>
+      {canStatus && status !== ACCOUNT_STATUS.SUSPENDED ? (
+        <button type="button" className="tk-btn tk-btn--ghost tk-btn--sm" disabled={busy} onClick={() => onStatus(row, ACCOUNT_STATUS.SUSPENDED)}>
           {resolveCopy('clients.action.suspend')}
         </button>
       ) : null}
       {canStatus && canRestore ? (
-        <button type="button" className="tk-btn tk-btn--ghost tk-btn--sm" disabled={busy} onClick={() => onStatus(row, 'active')}>
+        <button type="button" className="tk-btn tk-btn--ghost tk-btn--sm" disabled={busy} onClick={() => onStatus(row, ACCOUNT_STATUS.ACTIVE)}>
           {resolveCopy('clients.action.restore')}
         </button>
       ) : null}
@@ -84,7 +84,7 @@ function MyClientsPage() {
       /* shown in panel */
     }
   };
-  const onStatus = (row, status) => (status === 'suspended' ? setConfirmSuspend(row) : setStatus(row, status));
+  const onStatus = (row, status) => (status === ACCOUNT_STATUS.SUSPENDED ? setConfirmSuspend(row) : setStatus(row, status));
 
   const onCreate = async (form) => {
     const res = await invites.create(form);
@@ -162,7 +162,7 @@ function MyClientsPage() {
         onConfirm={() => {
           const row = confirmSuspend;
           setConfirmSuspend(null);
-          setStatus(row, 'suspended');
+          setStatus(row, ACCOUNT_STATUS.SUSPENDED);
         }}
       />
     </div>

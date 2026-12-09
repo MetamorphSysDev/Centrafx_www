@@ -43,9 +43,9 @@ function InvitationsPage() {
     (params = {}) => fetchInvitations({ ...(role ? { invite_role: role } : {}), ...params }),
     [role]
   );
-  const reload = () => dispatch(fetchBound({}));
+  const reload = useCallback(() => dispatch(fetchBound({})), [dispatch, fetchBound]);
 
-  const resend = async (row) => {
+  const resend = useCallback(async (row) => {
     try {
       const data = await run('post', `${API_ROUTES.ADMIN_INVITATIONS}/${encodeURIComponent(row.uuid)}/resend`);
       setNewLink(data);
@@ -53,9 +53,9 @@ function InvitationsPage() {
     } catch (err) {
       dispatch(triggerErrorNotification(err?.message || 'common.error'));
     }
-  };
+  }, [run, reload, dispatch]);
 
-  const revoke = async (row) => {
+  const revoke = useCallback(async (row) => {
     try {
       await run('post', `${API_ROUTES.ADMIN_INVITATIONS}/${encodeURIComponent(row.uuid)}/revoke`);
       dispatch(triggerSuccessNotification('invitations.done.revoked'));
@@ -63,7 +63,7 @@ function InvitationsPage() {
     } catch (err) {
       dispatch(triggerErrorNotification(err?.message || 'common.error'));
     }
-  };
+  }, [run, reload, dispatch]);
 
   const actions = useMemo(
     () => [
@@ -75,9 +75,14 @@ function InvitationsPage() {
         onClick: (row) => setConfirm(row),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fetchBound]
+    [resend, revoke]
   );
+
+  const serverFilterParams = useCallback((filter) => {
+    if (filter === 'all') return {};
+    if (filter === 'expired' || filter === 'pending') return { status: 'pending' };
+    return { status: filter };
+  }, []);
 
   return (
     <>
@@ -89,13 +94,12 @@ function InvitationsPage() {
         columns={INVITATION_COLUMNS}
         actions={actions}
         filters={STATUS_FILTERS}
+        serverFilterParams={serverFilterParams}
         filterItem={(row, filter) => {
-          if (filter === 'all') return true;
-          if (filter === 'expired') return row.status === 'pending' && !isOpen(row);
           if (filter === 'pending') return isOpen(row);
-          return row.status === filter;
+          if (filter === 'expired') return row.status === 'pending' && !isOpen(row);
+          return true;
         }}
-        searchKeys={['email', 'invite_role', 'status', 'first_name', 'last_name', 'ib_nickname', 'invited_by_name']}
         emptyMessage="invitations.empty"
         emptyDescription="invitations.emptyBody"
         secondaryAction={

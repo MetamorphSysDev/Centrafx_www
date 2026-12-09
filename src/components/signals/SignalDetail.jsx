@@ -4,7 +4,7 @@ import { useSignalDetail } from '@/hooks/useSignalDetail';
 import LevelGrid from '@/components/signals/LevelGrid';
 import SidePill from '@/components/signals/SidePill';
 import { GotIt, Receipt } from '@/components/signals/SignalAck';
-import { normalizeSignal } from '@/utils/signals/normalizeSignal';
+import { lastTakeProfitIndex, normalizeSignal } from '@/utils/signals/normalizeSignal';
 import { describeUpdate } from '@/utils/signals/describeUpdate';
 import { formatBeirutDateTime, formatBeirutTime, formatRelativeTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
@@ -34,10 +34,20 @@ function SignalDetail({ signalId, canAcknowledge, onBack }) {
   const slMove = updates.find((u) => u.levelKey === 'signals.level.stopLoss');
   const notes = {};
   if (slMove) notes.sl = { text: resolveCopy('tk.level.moved', { time: formatBeirutTime(slMove.at) }) };
-  if (signal.status === 'tp_reached') notes.tp1 = { text: resolveCopy('tk.level.hit'), tone: 'buy' };
+  if (signal.status === 'tp_reached') {
+    const hitIndex = lastTakeProfitIndex(signal.takeProfits);
+    const slot = hitIndex >= 0 ? hitIndex + 1 : 1;
+    notes[`tp${slot}`] = { text: resolveCopy('tk.level.hit'), tone: 'buy' };
+  }
   if (signal.status === 'sl_reached') notes.sl = { text: resolveCopy('tk.level.slHit'), tone: 'sell' };
   const partial = signal.remainingPortion !== null && signal.remainingPortion < 100 && signal.isLive;
   const showAck = canAcknowledge && signal.isLive;
+  const ackProps = {
+    receipt: detail.receipt,
+    acking: detail.acking,
+    onAck: detail.acknowledge,
+    error: detail.ackError,
+  };
 
   return (
     <section className="tk-panel tk-detail" aria-labelledby="tk-detail-title">
@@ -64,7 +74,7 @@ function SignalDetail({ signalId, canAcknowledge, onBack }) {
         <span className="tk-note__icon" aria-hidden="true">i</span>
         {resolveCopy('tk.home.publisherLevels')}
       </p>
-      {showAck ? <GotIt receipt={detail.receipt} acking={detail.acking} onAck={detail.acknowledge} /> : null}
+      {showAck ? <GotIt {...ackProps} /> : null}
       <Receipt receipt={detail.receipt} />
 
       <p className="tk-eyebrow tk-detail__history">{resolveCopy('tk.signals.history')}</p>
@@ -87,9 +97,7 @@ function SignalDetail({ signalId, canAcknowledge, onBack }) {
           <p className="tk-timeline__what">{resolveCopy('tk.desk.logPublished', { type: signal.orderTypeLabel })}</p>
         </li>
       </ol>
-      {showAck && !detail.receipt?.viewer_acknowledged ? (
-        <GotIt receipt={detail.receipt} acking={detail.acking} onAck={detail.acknowledge} sticky />
-      ) : null}
+      {showAck && !detail.receipt?.viewer_acknowledged ? <GotIt {...ackProps} sticky /> : null}
     </section>
   );
 }

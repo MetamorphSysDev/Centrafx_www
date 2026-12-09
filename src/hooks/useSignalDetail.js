@@ -6,6 +6,7 @@ import { parseApiData } from '@/utils/helpers/api';
 
 const REFRESH_MS = 20000;
 const LOAD_ERROR = 'tk.desk.loadError';
+const ACK_ERROR = 'tk.gotit.error';
 
 function signalKey(signal) {
   return signal?.uuid || signal?.id || null;
@@ -15,28 +16,45 @@ function signalKey(signal) {
  * Signal record + receipt (counts only) + update timeline for one signal, refreshed while the page is open.
  * acknowledge() records "Got it" — seen-only, it never places, copies or closes a trade.
  * A response is applied only when it still belongs to the id that started the request.
+ * Token refresh does not wipe the current record; only signalId changes reset state.
  */
 export function useSignalDetail(signalId, { refresh = true } = {}) {
   const token = useSelector((state) => state.auth.data?.accessToken);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
   const [state, setState] = useState({ signal: null, receipt: null, updates: [], loading: false, error: null });
   const [acking, setAcking] = useState(false);
+  const [ackError, setAckError] = useState(null);
   const loadRef = useRef(async () => {});
   const activeId = useRef(signalId);
+  const seqRef = useRef(0);
 
   useEffect(() => {
     activeId.current = signalId;
-    let seq = 0;
     let cancelled = false;
     const requestedId = signalId;
+    seqRef.current += 1;
+    const effectSeq = seqRef.current;
 
     const run = async () => {
-      const mySeq = ++seq;
-      if (!requestedId || !token) return;
+      const mySeq = ++seqRef.current;
+      const tok = tokenRef.current;
+      if (!requestedId || !tok) {
+        if (!cancelled && mySeq === seqRef.current) {
+          setState((current) => ({
+            ...current,
+            loading: false,
+            error: requestedId && !tok ? current.error : current.error,
+            ...(requestedId ? {} : { signal: null, receipt: null, updates: [] }),
+          }));
+        }
+        return;
+      }
       try {
-        const api = cfxApi(token);
+        const api = cfxApi(tok);
         const path = `${API_ROUTES.SIGNALS}/${encodeURIComponent(requestedId)}`;
         const [detail, updates] = await Promise.all([api.get(path), api.get(`${path}/updates`)]);
-        if (cancelled || mySeq !== seq) return;
+        if (cancelled || mySeq !== seqRef.current || activeId.current !== requestedId) return;
         const signal = parseApiData(detail);
         setState({
           signal,
@@ -46,7 +64,7 @@ export function useSignalDetail(signalId, { refresh = true } = {}) {
           error: null,
         });
       } catch {
-        if (cancelled || mySeq !== seq) return;
+        if (cancelled || mySeq !== seqRef.current || activeId.current !== requestedId) return;
         setState((current) => {
           if (signalKey(current.signal) && String(signalKey(current.signal)) === String(requestedId)) {
             return { ...current, loading: false, error: LOAD_ERROR };
@@ -57,13 +75,14 @@ export function useSignalDetail(signalId, { refresh = true } = {}) {
     };
 
     loadRef.current = run;
-    setState({ signal: null, receipt: null, updates: [], loading: Boolean(requestedId && token), error: null });
+    setState({ signal: null, receipt: null, updates: [], loading: Boolean(requestedId && tokenRef.current), error: null });
+    setAckError(null);
     run();
 
     if (!refresh) {
       return () => {
         cancelled = true;
-        seq += 1;
+        seqRef.current = Math.max(seqRef.current, effectSeq) + 1;
       };
     }
 
@@ -72,17 +91,22 @@ export function useSignalDetail(signalId, { refresh = true } = {}) {
     }, REFRESH_MS);
     return () => {
       cancelled = true;
-      seq += 1;
+      seqRef.current = Math.max(seqRef.current, effectSeq) + 1;
       clearInterval(timer);
     };
-  }, [signalId, token, refresh]);
+  }, [signalId, refresh]);
+
+  useEffect(() => {
+    if (token && signalId) loadRef.current();
+  }, [token, signalId]);
 
   const acknowledge = useCallback(async () => {
-    if (!signalId || !token || acking) return false;
+    if (!signalId || !tokenRef.current || acking) return false;
     const requestedId = signalId;
     setAcking(true);
+    setAckError(null);
     try {
-      const response = await cfxApi(token).post(
+      const response = await cfxApi(tokenRef.current).post(
         `${API_ROUTES.SIGNALS}/${encodeURIComponent(requestedId)}/acknowledge`
       );
       const receipt = parseApiData(response);
@@ -93,11 +117,12 @@ export function useSignalDetail(signalId, { refresh = true } = {}) {
       });
       return true;
     } catch {
+      setAckError(ACK_ERROR);
       return false;
     } finally {
       setAcking(false);
     }
-  }, [signalId, token, acking]);
+  }, [signalId, acking]);
 
-  return { ...state, acking, acknowledge, reload: () => loadRef.current() };
+  return { ...state, acking, ackError, acknowledge, reload: () => loadRef.current() };
 }

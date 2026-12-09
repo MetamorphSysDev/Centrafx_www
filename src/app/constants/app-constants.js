@@ -162,6 +162,12 @@ export const ACCOUNT_STATUS = {
   PENDING_VERIFICATION: 'pending_verification',
 };
 
+/** Who applied a client suspension — IB restore is allowed only for IB-originated ones. */
+export const SUSPENSION_REASON = {
+  IB: 'ib',
+  ADMIN: 'admin',
+};
+
 export const SYSTEM_NOTIFICATION_AUDIENCE_OPTIONS = [
   { value: NOTIFICATION_AUDIENCE.ALL, labelKey: 'systemNotifications.audience.all' },
   { value: NOTIFICATION_AUDIENCE.ROLE, labelKey: 'systemNotifications.audience.role' },
@@ -187,6 +193,7 @@ export const ACCOUNT_STATUS_OPTIONS = [
 ];
 
 export const UPLOAD_CATEGORY = {
+  IMAGE: 'image',
   NOTIFICATION_IMAGE: 'notification-image',
 };
 

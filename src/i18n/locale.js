@@ -61,3 +61,13 @@ export function subscribeLocale(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
+
+/** Keep locale in sync across tabs that share the same origin storage. */
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY || !LOCALES.includes(event.newValue) || event.newValue === current) return;
+    current = event.newValue;
+    applyDocumentLocale(current);
+    listeners.forEach((fn) => fn(current));
+  });
+}

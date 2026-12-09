@@ -2,13 +2,16 @@ const BUY_TYPES = new Set(['buy', 'buy_limit', 'buy_stop']);
 
 const toPrice = (value) => {
   if (value === '' || value === null || value === undefined) return null;
-  const num = Number(String(value).trim());
+  const trimmed = String(value).trim();
+  if (!trimmed || /[eExX]/.test(trimmed)) return NaN;
+  const num = Number(trimmed);
   return Number.isFinite(num) && num > 0 ? num : NaN;
 };
 
 /**
  * Mirrors the API's level rules so the desk can explain problems inline.
  * Returns { errors: { field: copyKey }, payload } — payload is null while errors exist.
+ * Take-profits must be contiguous: TP3 requires TP2.
  */
 export function validateSignalDraft(draft) {
   const errors = {};
@@ -28,6 +31,10 @@ export function validateSignalDraft(draft) {
   Object.entries(prices).forEach(([field, value]) => {
     if (Number.isNaN(value)) errors[field] = 'signalsDesk.error.number';
   });
+
+  if (prices.tp3 && !prices.tp2 && !errors.tp2 && !Number.isNaN(prices.tp3)) {
+    errors.tp2 = 'signalsDesk.error.tpContiguous';
+  }
 
   const isBuy = BUY_TYPES.has(draft.orderType);
   const { entry, stopLoss } = prices;

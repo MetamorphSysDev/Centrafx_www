@@ -13,7 +13,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog';
 import Can from '@/components/guards/Can';
 import { useApiAction } from '@/hooks/useApiAction';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
-import { API_ROUTES } from '@/app/constants/app-constants';
+import { ACCOUNT_STATUS, API_ROUTES } from '@/app/constants/app-constants';
 import { fetchAdminIbs } from '@/store/features/adminIbs/adminIbsSlice';
 import { triggerErrorNotification, triggerSuccessNotification } from '@/store/features/notificationsSlice';
 import { formatDate } from '@/utils/helpers/date';
@@ -56,9 +56,14 @@ const IB_COLUMNS = [
 
 const ACCOUNT_FILTERS = [
   { id: 'all', labelKey: 'clients.filter.all' },
-  { id: 'active', labelKey: 'status.active' },
-  { id: 'suspended', labelKey: 'status.suspended' },
+  { id: ACCOUNT_STATUS.ACTIVE, labelKey: 'status.active' },
+  { id: ACCOUNT_STATUS.SUSPENDED, labelKey: 'status.suspended' },
 ];
+
+function serverFilterParams(filter) {
+  if (filter === 'all') return {};
+  return { account_status: filter };
+}
 
 const SUBSCRIPTION_OPTIONS = ['active', 'expired', 'cancelled', 'none'].map((id) => ({ value: id, labelKey: `ibs.sub.${id}` }));
 
@@ -94,13 +99,13 @@ function IbsPage() {
       {
         label: 'ibs.action.suspend', danger: true,
         permission: DATA_PERMISSIONS.USER_STATUS,
-        show: (row) => row.account_status !== 'suspended',
+        show: (row) => row.account_status !== ACCOUNT_STATUS.SUSPENDED,
         onClick: (row) => setSuspendFor(row),
       },
       {
         label: 'ibs.action.restore',
         permission: DATA_PERMISSIONS.USER_STATUS,
-        show: (row) => row.account_status === 'suspended',
+        show: (row) => row.account_status === ACCOUNT_STATUS.SUSPENDED,
         onClick: (row) => setRestoreFor(row),
       },
       {
@@ -114,8 +119,7 @@ function IbsPage() {
         onClick: (row) => setNicknameFor(row),
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fetchBound]
+    []
   );
 
   return (
@@ -128,8 +132,7 @@ function IbsPage() {
         columns={IB_COLUMNS}
         actions={actions}
         filters={ACCOUNT_FILTERS}
-        filterItem={(row, filter) => filter === 'all' || row.account_status === filter}
-        searchKeys={['nickname', 'name', 'email', 'ib_code']}
+        serverFilterParams={serverFilterParams}
         emptyMessage="ibs.empty"
         onRowClick={(row) => setProfileFor(row)}
         secondaryAction={

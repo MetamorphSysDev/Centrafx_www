@@ -51,15 +51,20 @@ const toNumberOrNull = (value) => {
 /**
  * Accepts the raw API row (snake_case) or the mapped Main payload (camelCase)
  * and returns one shape for presentation components.
+ * `takeProfits` keeps fixed slots [TP1, TP2, TP3] with nulls so labels never shift.
  */
 export function normalizeSignal(raw) {
   if (!raw) return null;
   const orderType = String(raw.orderType ?? raw.order_type ?? '').toLowerCase();
   const instrument = String(raw.instrument ?? raw.pair ?? '').toUpperCase();
-  const takeProfits = Array.isArray(raw.takeProfits)
+  const source = Array.isArray(raw.takeProfits)
     ? raw.takeProfits
     : [raw.take_profit, raw.take_profit_2, raw.take_profit_3];
-  const status = String(raw.status ?? 'active').toLowerCase();
+  const takeProfits = [0, 1, 2].map((index) => toNumberOrNull(source[index]));
+  const statusRaw = raw.status;
+  const status = statusRaw == null || statusRaw === ''
+    ? 'pending'
+    : String(statusRaw).toLowerCase();
 
   return {
     id: raw.id ?? raw.uuid,
@@ -74,11 +79,20 @@ export function normalizeSignal(raw) {
     isLive: LIVE_STATUSES.has(status),
     entry: toNumberOrNull(raw.entry ?? raw.entry_price),
     stopLoss: toNumberOrNull(raw.stopLoss ?? raw.stop_loss),
-    takeProfits: takeProfits.map(toNumberOrNull).filter((v) => v !== null),
+    takeProfits,
     remainingPortion: toNumberOrNull(raw.remainingPortion ?? raw.remaining_portion),
     publisher: raw.publisher ?? null,
     publishedAt: raw.publishedAt ?? raw.published_at ?? null,
     updatedAt: raw.updatedAt ?? raw.updated_at ?? null,
     decimals: INSTRUMENT_DECIMALS[instrument] ?? 2,
   };
+}
+
+/** Index of the last filled take-profit slot, or -1 when none are set. */
+export function lastTakeProfitIndex(takeProfits) {
+  if (!Array.isArray(takeProfits)) return -1;
+  for (let i = takeProfits.length - 1; i >= 0; i -= 1) {
+    if (takeProfits[i] !== null && takeProfits[i] !== undefined) return i;
+  }
+  return -1;
 }

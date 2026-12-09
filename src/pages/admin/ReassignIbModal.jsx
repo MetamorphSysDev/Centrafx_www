@@ -7,7 +7,6 @@ import { SearchInput, SelectField } from '@/components/forms';
 import { cfxApi } from '@/utils/api/clients';
 import { API_ROUTES } from '@/app/constants/app-constants';
 import { triggerSuccessNotification } from '@/store/features/notificationsSlice';
-import { fetchClients } from '@/store/features/clients/clientsSlice';
 import { parsePaginatedResponse } from '@/utils/helpers/api';
 import { resolveCopy } from '@/utils/helpers/copy';
 
@@ -77,17 +76,27 @@ export const ibLabel = (ib) => {
   return ib.nickname || person || ib.email || '';
 };
 
-function ReassignIbModal({ open, onClose, initialClientUuid = '' }) {
+function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
   const dispatch = useDispatch();
   const accessToken = useSelector((state) => state.auth.data?.accessToken);
-  const [clientUuid, setClientUuid] = useState(initialClientUuid);
+  const seedUuid = initialClient?.user_uuid || '';
+  const [clientUuid, setClientUuid] = useState(seedUuid);
   const [ibUuid, setIbUuid] = useState('');
-  const [pickedClient, setPickedClient] = useState(null);
+  const [pickedClient, setPickedClient] = useState(initialClient);
   const [pickedIb, setPickedIb] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const clients = useDirectorySearch(API_ROUTES.ADMIN_CLIENTS, accessToken, open);
   const ibs = useDirectorySearch(API_ROUTES.ADMIN_IBS, accessToken, open);
+
+  useEffect(() => {
+    if (!open) return;
+    setClientUuid(initialClient?.user_uuid || '');
+    setPickedClient(initialClient || null);
+    setIbUuid('');
+    setPickedIb(null);
+    setError(null);
+  }, [open, initialClient]);
 
   const clientOptions = useMemo(() => {
     const rows = clients.rows.some((row) => row.user_uuid === pickedClient?.user_uuid) || !pickedClient
@@ -125,7 +134,7 @@ function ReassignIbModal({ open, onClose, initialClientUuid = '' }) {
       const path = `${API_ROUTES.ADMIN_CLIENTS}/${encodeURIComponent(clientUuid)}/reassign-ib`;
       await cfxApi(accessToken).post(path, { ib_user_uuid: ibUuid });
       dispatch(triggerSuccessNotification('clients.reassignDone'));
-      dispatch(fetchClients({}));
+      if (typeof onDone === 'function') onDone();
       setSaving(false);
       setIbUuid('');
       onClose?.();

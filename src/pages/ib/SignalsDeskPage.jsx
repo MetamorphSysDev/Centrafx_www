@@ -13,6 +13,12 @@ import { clearDeskPublished, readDeskPublished, writeDeskPublished } from '@/uti
 
 const EMPTY = { instrument: '', orderType: '', entry: '', stopLoss: '', tp1: '', tp2: '', tp3: '', notes: '' };
 
+function newRequestId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `desk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 const localizeOptions = (options) => options.map((o) => ({ value: o.value, label: resolveCopy(o.labelKey) }));
 function serverMessage(payload) {
@@ -26,7 +32,7 @@ function SignalsDeskPage() {
   const [touched, setTouched] = useState(false);
   const [status, setStatus] = useState({ state: 'idle', message: '' });
   // One id per form submission: a repeated tap or network retry returns the first signal (spec §07).
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [requestId, setRequestId] = useState(newRequestId);
   // After publishing, the desk shows the read-only record until the IB starts a new signal.
   const [publishedId, setPublishedId] = useState(null);
 
@@ -57,6 +63,8 @@ function SignalsDeskPage() {
 
   const onChange = (field) => (event) => {
     setDraft((current) => ({ ...current, [field]: event.target.value }));
+    // After a failed publish, editing the draft starts a new idempotency key so a changed signal is not stuck to the first accept.
+    if (status.state === 'error') setRequestId(newRequestId());
     if (status.state !== 'saving') setStatus({ state: 'idle', message: '' });
   };
 
@@ -67,7 +75,7 @@ function SignalsDeskPage() {
     setStatus({ state: 'saving', message: '' });
     const result = await dispatch(publishSignal({ ...payload, publish: true, client_request_id: requestId }));
     if (publishSignal.fulfilled.match(result)) {
-      setRequestId(crypto.randomUUID());
+      setRequestId(newRequestId());
       setDraft(EMPTY);
       setTouched(false);
       setStatus({ state: 'done', message: resolveCopy('signalsDesk.published') });
@@ -84,6 +92,7 @@ function SignalsDeskPage() {
   const onNewSignal = () => {
     clearDeskPublished(userId);
     setPublishedId(null);
+    setRequestId(newRequestId());
     setStatus({ state: 'idle', message: '' });
   };
 

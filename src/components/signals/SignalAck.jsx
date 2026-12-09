@@ -3,7 +3,7 @@ import { formatBeirutTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 
 /** Seen-only acknowledgement. Never places, copies or closes a trade. */
-export function GotIt({ receipt, acking, onAck, sticky = false }) {
+export function GotIt({ receipt, acking, onAck, sticky = false, error = null }) {
   const done = receipt?.viewer_acknowledged;
   return (
     <div className={clsx('tk-gotit', sticky && 'tk-gotit--sticky', done && 'tk-gotit--done')}>
@@ -17,6 +17,11 @@ export function GotIt({ receipt, acking, onAck, sticky = false }) {
         ) : null}
       </button>
       <p className="tk-gotit__note">{resolveCopy('tk.gotit.note')}</p>
+      {error && !done ? (
+        <p className="tk-alert tk-alert--danger" role="alert">
+          {resolveCopy(error)}
+        </p>
+      ) : null}
     </div>
   );
 }

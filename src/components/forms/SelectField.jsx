@@ -123,19 +123,27 @@ function SelectField({
   };
 
   const labelText = label ? resolveCopy(label) : ariaLabel || (placeholder ? resolveCopy(placeholder) : undefined);
+  const valueText = selected && !selected.isPlaceholder
+    ? selected.text
+    : placeholder
+      ? resolveCopy(placeholder)
+      : '';
+  const triggerName = labelText && valueText ? `${labelText}: ${valueText}` : labelText || valueText || undefined;
   const describedBy = [helpText ? `${controlId}-help` : null, error ? `${controlId}-error` : null].filter(Boolean).join(' ') || undefined;
+  const missingRequired = required && (!current || selected?.isPlaceholder);
 
   const control = (
     <div ref={rootRef} className={clsx('cfx-select', `cfx-select--${size}`, open && 'is-open', open && dropUp && 'is-up', disabled && 'is-disabled')}>
       <button
         id={controlId}
         type="button"
+        role="combobox"
         className="cfx-select__trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
-        aria-label={labelText}
-        aria-invalid={error ? true : undefined}
+        aria-label={triggerName}
+        aria-invalid={error || missingRequired ? true : undefined}
         aria-required={required || undefined}
         aria-describedby={describedBy}
         aria-activedescendant={open && active >= 0 ? `${controlId}-opt-${active}` : undefined}
@@ -181,7 +189,22 @@ function SelectField({
           ))}
         </ul>
       ) : null}
-      {name ? <input type="hidden" name={name} value={current} /> : null}
+      {name ? (
+        <input
+          type="text"
+          name={name}
+          value={current}
+          required={required}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="sr-only"
+          onChange={() => {}}
+          onFocus={(event) => {
+            event.target.blur();
+            rootRef.current?.querySelector('button')?.focus();
+          }}
+        />
+      ) : null}
     </div>
   );
 

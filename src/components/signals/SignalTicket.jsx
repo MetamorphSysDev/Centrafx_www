@@ -53,7 +53,7 @@ function SignalTicket({ signal, compact = false, showWire = false, as: Tag = 'ar
           decimals={signal.decimals}
           tone={hasSide ? 'sell' : null}
         />
-        {(signal.takeProfits.length ? signal.takeProfits : [null]).map((tp, index) => (
+        {(signal.takeProfits.some((tp) => tp !== null && tp !== undefined) ? signal.takeProfits : [null]).map((tp, index) => (
           <Level
             key={`tp-${index}`}
             label={resolveCopy('signals.level.target', { n: index + 1 })}

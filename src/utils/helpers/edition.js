@@ -8,7 +8,10 @@ import { beirutMinutesOfDay } from '@/utils/helpers/date';
 export function currentEdition(date = new Date()) {
   const minutes = beirutMinutesOfDay(date) ?? 0;
   const sorted = [...ANALYSIS_EDITIONS].sort((a, b) => a.minutes - b.minutes);
-  const index = sorted.findLastIndex((edition) => edition.minutes <= minutes);
+  let index = -1;
+  for (let i = 0, n = sorted.length; i < n; i += 1) {
+    if (sorted[i].minutes <= minutes) index = i;
+  }
   const current = index === -1 ? sorted[sorted.length - 1] : sorted[index];
   const next = sorted[(sorted.indexOf(current) + 1) % sorted.length];
   return { current, next };

@@ -8,6 +8,8 @@ import { resolveCopy } from '@/utils/helpers/copy';
 import { usePermission } from '@/hooks/usePermission';
 import { toListRow } from '@/utils/lists/toListRow';
 
+const SEARCH_DEBOUNCE_MS = 300;
+
 export const DEFAULT_COLUMNS = [
   {
     key: 'name',
@@ -29,6 +31,11 @@ export const DEFAULT_COLUMNS = [
   },
 ];
 
+/**
+ * Directory list backed by a Redux slice.
+ * When `serverFilterParams` is provided, search + filter are sent to the API (paginated correctly).
+ * `filterItem` remains for derived client-only filters (e.g. invitation "expired").
+ */
 function ResourceListPage({
   titleKey,
   subtitle,
@@ -50,6 +57,7 @@ function ResourceListPage({
   searchPlaceholder = 'common.search',
   getKpis,
   filterItem,
+  serverFilterParams,
   hideMark = false,
 }) {
   const dispatch = useDispatch();
@@ -60,14 +68,28 @@ function ResourceListPage({
   const page = slice.page || 1;
   const pageSize = slice.pageSize || 15;
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [filter, setFilter] = useState(filters[0]?.id || 'all');
+  const useServerQuery = typeof serverFilterParams === 'function';
 
   useEffect(() => {
-    dispatch(fetchAction({}));
-  }, [dispatch, fetchAction]);
+    const timer = setTimeout(() => setDebouncedQuery(query.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const listParams = useMemo(() => {
+    const params = {};
+    if (debouncedQuery) params.search = debouncedQuery;
+    if (useServerQuery) Object.assign(params, serverFilterParams(filter) || {});
+    return params;
+  }, [debouncedQuery, filter, serverFilterParams, useServerQuery]);
+
+  useEffect(() => {
+    dispatch(fetchAction({ ...listParams, page: 1 }));
+  }, [dispatch, fetchAction, listParams]);
 
   const onPageChange = (nextPage) => {
-    dispatch(fetchAction({ page: nextPage }));
+    dispatch(fetchAction({ ...listParams, page: nextPage }));
   };
 
   const normalizedColumns = useMemo(() => {
@@ -87,7 +109,8 @@ function ResourceListPage({
   }, [columns]);
 
   const visibleItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    if (useServerQuery && typeof filterItem !== 'function') return items;
+    const q = useServerQuery ? '' : query.trim().toLowerCase();
     return items.filter((row) => {
       if (typeof filterItem === 'function' && !filterItem(row, filter)) return false;
       if (!q) return true;
@@ -97,7 +120,7 @@ function ResourceListPage({
       const hay = keys.map((key) => String(row[key] ?? '')).join(' ').toLowerCase();
       return hay.includes(q);
     });
-  }, [items, query, filter, filterItem, searchKeys, normalizedColumns]);
+  }, [items, query, filter, filterItem, searchKeys, normalizedColumns, useServerQuery]);
 
   const computedKpis = useMemo(() => {
     if (typeof getKpis === 'function') return getKpis(items, total);
@@ -106,20 +129,23 @@ function ResourceListPage({
   }, [getKpis, kpis, items, total]);
 
   const isFiltered = Boolean(query) || filter !== (filters[0]?.id || 'all');
+  const displayTotal = useServerQuery ? total : isFiltered ? visibleItems.length : total;
   const from = visibleItems.length === 0 ? 0 : (page - 1) * pageSize + 1;
-  const to = Math.min(page * pageSize, total || visibleItems.length);
-  const footer =
-    total > pageSize ? (
-      <Pagination page={page} pageSize={pageSize} total={total} onPageChange={onPageChange} />
-    ) : (
-      <span>
-        {resolveCopy('directory.showing', {
-          from: visibleItems.length ? Math.min(from, visibleItems.length) : 0,
-          to: Math.min(to, visibleItems.length) || visibleItems.length,
-          total: isFiltered ? visibleItems.length : total,
-        })}
-      </span>
-    );
+  const to = Math.min(page * pageSize, displayTotal || visibleItems.length);
+  const showPagination = useServerQuery ? total > pageSize : !isFiltered && total > pageSize;
+  const footer = showPagination ? (
+    <Pagination page={page} pageSize={pageSize} total={total} onPageChange={onPageChange} />
+  ) : (
+    <span>
+      {resolveCopy('directory.showing', {
+        from: visibleItems.length ? (useServerQuery ? from : Math.min(from, visibleItems.length)) : 0,
+        to: useServerQuery
+          ? Math.min(to, total)
+          : Math.min(to, visibleItems.length) || visibleItems.length,
+        total: displayTotal,
+      })}
+    </span>
+  );
 
   const resolveRowActions = (row) =>
     (actions || [])
@@ -145,7 +171,7 @@ function ResourceListPage({
       searchPlaceholder={searchPlaceholder}
       searchValue={query}
       onSearchChange={setQuery}
-      hasAnyItems={items.length > 0}
+      hasAnyItems={items.length > 0 || total > 0}
       filters={filters}
       filterValue={filter}
       onFilterChange={setFilter}

@@ -22,6 +22,7 @@ import {
   clearLastUpload,
 } from '@/store/features/systemNotifications/systemNotificationsSlice';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { safeAssetUrl } from '@/utils/helpers/url';
 
 const FORM_ID = 'system-notification-form';
 
@@ -70,7 +71,7 @@ function SystemNotificationsPage() {
   };
 
   const previewImage = useMemo(
-    () => lastUpload?.url || localPreview || null,
+    () => safeAssetUrl(lastUpload?.url) || localPreview || null,
     [lastUpload, localPreview]
   );
 

@@ -11,7 +11,7 @@ import { ClientProfileModal } from '@/components/admin/ProfileModals';
 import { usePermission } from '@/hooks/usePermission';
 import { useApiAction } from '@/hooks/useApiAction';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
-import { API_ROUTES } from '@/app/constants/app-constants';
+import { ACCOUNT_STATUS, API_ROUTES } from '@/app/constants/app-constants';
 import { fetchClients } from '@/store/features/clients/clientsSlice';
 import { fetchAdminIbs } from '@/store/features/adminIbs/adminIbsSlice';
 import { triggerErrorNotification, triggerSuccessNotification } from '@/store/features/notificationsSlice';
@@ -20,13 +20,19 @@ import ReassignIbModal, { ibLabel } from './ReassignIbModal';
 
 const STATUS_FILTERS = [
   { id: 'all', labelKey: 'clients.filter.all' },
-  { id: 'active', labelKey: 'status.active' },
-  { id: 'suspended', labelKey: 'status.suspended' },
-  { id: 'pending_verification', labelKey: 'status.pending_verification' },
+  { id: ACCOUNT_STATUS.ACTIVE, labelKey: 'status.active' },
+  { id: ACCOUNT_STATUS.SUSPENDED, labelKey: 'status.suspended' },
+  { id: ACCOUNT_STATUS.PENDING_VERIFICATION, labelKey: 'status.pending_verification' },
   { id: 'no_login', labelKey: 'clients.filter.noLogin' },
 ];
 
 const clientPath = (row, suffix) => `${API_ROUTES.ADMIN_CLIENTS}/${encodeURIComponent(row.user_uuid)}/${suffix}`;
+
+function serverFilterParams(filter) {
+  if (filter === 'all') return {};
+  if (filter === 'no_login') return { has_login: false };
+  return { account_status: filter };
+}
 
 function ClientsPage() {
   const dispatch = useDispatch();
@@ -35,7 +41,7 @@ function ClientsPage() {
   const clients = useSelector((state) => state.clients.items || []);
   const ibs = useSelector((state) => state.adminIbs.items || []);
   const [reassignOpen, setReassignOpen] = useState(false);
-  const [reassignClient, setReassignClient] = useState('');
+  const [reassignClient, setReassignClient] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [inviteFor, setInviteFor] = useState(null);
   const [historyFor, setHistoryFor] = useState(null);
@@ -50,7 +56,6 @@ function ClientsPage() {
     if (canListIbs) dispatch(fetchAdminIbs({ pageSize: 100 }));
   }, [dispatch, canListIbs]);
 
-  // Brokers for the broker filter (§03 "filter by IB, broker, account status").
   const canListBrokers = hasPermission(DATA_PERMISSIONS.BROKER_LIST);
   useEffect(() => {
     if (!canListBrokers) return;
@@ -59,7 +64,6 @@ function ClientsPage() {
       .catch(() => setBrokers([]));
   }, [canListBrokers, run]);
 
-  // Server-side IB filter (§03); paging keeps it because the bound thunk carries it.
   const fetchBound = useCallback(
     (params = {}) => {
       const extra = ibFilter === 'none' ? { unassigned: 'true' } : ibFilter ? { ib_user_uuid: ibFilter } : {};
@@ -68,7 +72,7 @@ function ClientsPage() {
     },
     [ibFilter, brokerFilter]
   );
-  const reload = () => dispatch(fetchBound({}));
+  const reload = useCallback(() => dispatch(fetchBound({})), [dispatch, fetchBound]);
 
   const act = async (method, url, body, successKey) => {
     try {
@@ -110,14 +114,16 @@ function ClientsPage() {
       show: (row) => row.has_login === false,
       onClick: (row) => setInviteFor(row),
     },
-    {
-      label: 'clients.action.reassign',
-      permission: DATA_PERMISSIONS.CLIENT_REASSIGN_IB,
-      onClick: (row) => {
-        setReassignClient(row.user_uuid);
-        setReassignOpen(true);
-      },
-    },
+    ...(canListIbs
+      ? [{
+          label: 'clients.action.reassign',
+          permission: DATA_PERMISSIONS.CLIENT_REASSIGN_IB,
+          onClick: (row) => {
+            setReassignClient(row);
+            setReassignOpen(true);
+          },
+        }]
+      : []),
     {
       label: 'clients.action.unlink', danger: true,
       permission: DATA_PERMISSIONS.CLIENT_REASSIGN_IB,
@@ -133,20 +139,20 @@ function ClientsPage() {
     {
       label: 'clients.action.suspend', danger: true,
       permission: DATA_PERMISSIONS.CLIENT_STATUS,
-      show: (row) => row.account_status !== 'suspended',
+      show: (row) => row.account_status !== ACCOUNT_STATUS.SUSPENDED,
       onClick: (row) =>
         setConfirm({
           title: 'clients.action.suspend',
           message: resolveCopy('clients.confirm.suspend', { name: row.name || '' }),
           danger: true,
-          run: () => act('patch', clientPath(row, 'status'), { account_status: 'suspended' }, 'clients.done.suspended'),
+          run: () => act('patch', clientPath(row, 'status'), { account_status: ACCOUNT_STATUS.SUSPENDED }, 'clients.done.suspended'),
         }),
     },
     {
       label: 'clients.action.restore',
       permission: DATA_PERMISSIONS.CLIENT_STATUS,
-      show: (row) => row.account_status === 'suspended',
-      onClick: (row) => act('patch', clientPath(row, 'status'), { account_status: 'active' }, 'clients.done.restored'),
+      show: (row) => row.account_status === ACCOUNT_STATUS.SUSPENDED,
+      onClick: (row) => act('patch', clientPath(row, 'status'), { account_status: ACCOUNT_STATUS.ACTIVE }, 'clients.done.restored'),
     },
     {
       label: 'clients.action.history',
@@ -170,10 +176,7 @@ function ClientsPage() {
         columns={columns}
         actions={actions}
         filters={STATUS_FILTERS}
-        filterItem={(row, filter) =>
-          filter === 'all' ? true : filter === 'no_login' ? row.has_login === false : row.account_status === filter
-        }
-        searchKeys={['name', 'email', 'ib_nickname', 'display_name']}
+        serverFilterParams={serverFilterParams}
         emptyMessage="clients.empty"
         onRowClick={(row) => setProfileFor(row)}
         secondaryAction={
@@ -204,7 +207,7 @@ function ClientsPage() {
             {canListIbs ? (
               <Can permission={DATA_PERMISSIONS.CLIENT_REASSIGN_IB}>
                 <button type="button" className="btn btn-secondary btn-sm"
-                  onClick={() => { setReassignClient(''); setReassignOpen(true); }}
+                  onClick={() => { setReassignClient(null); setReassignOpen(true); }}
                   disabled={!clients.length || !ibs.length}>
                   {resolveCopy('clients.reassignIb')}
                 </button>
@@ -219,7 +222,12 @@ function ClientsPage() {
         }
       />
       {reassignOpen ? (
-        <ReassignIbModal open initialClientUuid={reassignClient} onClose={() => setReassignOpen(false)} />
+        <ReassignIbModal
+          open
+          initialClient={reassignClient}
+          onClose={() => setReassignOpen(false)}
+          onDone={reload}
+        />
       ) : null}
       <CreateClientModal open={createOpen} ibs={ibs} onClose={() => setCreateOpen(false)} onCreated={reload} />
       <InviteRecordModal client={inviteFor} onClose={() => setInviteFor(null)} onDone={reload} />

@@ -7,11 +7,16 @@ import { TextInput, Textarea, SelectField, Checkbox, FileDropzone } from '@/comp
 import { useApiAction } from '@/hooks/useApiAction';
 import { useAuth } from '@/hooks/useAuth';
 import { cfxApi } from '@/utils/api/clients';
-import { API_ROUTES, NOTIFICATION_IMAGE_ACCEPT, NOTIFICATION_IMAGE_MAX_BYTES } from '@/app/constants/app-constants';
+import {
+  API_ROUTES,
+  NOTIFICATION_IMAGE_ACCEPT,
+  NOTIFICATION_IMAGE_MAX_BYTES,
+  UPLOAD_CATEGORY,
+} from '@/app/constants/app-constants';
 import { parsePaginatedResponse } from '@/utils/helpers/api';
 import { ibLabel } from '@/pages/admin/ReassignIbModal';
 import { resolveCopy } from '@/utils/helpers/copy';
-import { safeExternalUrl } from '@/utils/helpers/url';
+import { safeAssetUrl } from '@/utils/helpers/url';
 
 /** Admin targeting choices (§04). An IB's audience is fixed to their own clients by the server. */
 const ADMIN_AUDIENCES = ['one_ib', 'one_ib_and_clients', 'all_ibs', 'all_ibs_and_clients'];
@@ -47,7 +52,7 @@ function AnnouncementComposer({ open, announcement = null, onClose, onSaved }) {
             audience: announcement.audience || 'all_ibs_and_clients',
             target_ib_user_uuid: announcement.target_ib_user_uuid || '',
             is_pinned: Boolean(announcement.is_pinned),
-            banner_url: safeExternalUrl(announcement.banner_url) || '',
+            banner_url: safeAssetUrl(announcement.banner_url) || '',
           }
         : EMPTY
     );
@@ -91,13 +96,18 @@ function AnnouncementComposer({ open, announcement = null, onClose, onSaved }) {
 
   const uploadBanner = async ([file]) => {
     if (!file) return;
+    if (file.size > NOTIFICATION_IMAGE_MAX_BYTES) {
+      setUploadError('systemNotifications.uploadFailed');
+      return;
+    }
     setUploading(true);
     setUploadError(null);
     try {
       const data = new FormData();
       data.append('file', file);
-      const response = await cfxApi(token).post(`${API_ROUTES.UPLOADS}?category=image`, data);
-      setForm((current) => ({ ...current, banner_url: safeExternalUrl(response.data?.data?.url) || '' }));
+      data.append('category', UPLOAD_CATEGORY.IMAGE);
+      const response = await cfxApi(token).post(API_ROUTES.UPLOADS, data);
+      setForm((current) => ({ ...current, banner_url: safeAssetUrl(response.data?.data?.url) || '' }));
     } catch (err) {
       setUploadError(err?.message || 'common.error');
     }
@@ -109,7 +119,7 @@ function AnnouncementComposer({ open, announcement = null, onClose, onSaved }) {
       title: form.title.trim(),
       body: form.body.trim(),
       is_pinned: form.is_pinned,
-      banner_url: safeExternalUrl(form.banner_url) || null,
+      banner_url: safeAssetUrl(form.banner_url) || null,
     };
     if (!audienceLocked) {
       body.audience = form.audience;
@@ -190,7 +200,7 @@ function AnnouncementComposer({ open, announcement = null, onClose, onSaved }) {
           accept={NOTIFICATION_IMAGE_ACCEPT}
           maxSize={NOTIFICATION_IMAGE_MAX_BYTES}
           label={uploading ? 'uploads.uploading' : 'announcements.compose.banner'}
-          previewUrl={safeExternalUrl(form.banner_url) || null}
+          previewUrl={safeAssetUrl(form.banner_url) || null}
           onClear={() => setForm((current) => ({ ...current, banner_url: '' }))}
           disabled={uploading || save.busy}
         />

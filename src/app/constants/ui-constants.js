@@ -454,6 +454,7 @@ export const UI_COPY = {
   'signalsDesk.error.slSell': 'For a sell, stop loss must be above entry',
   'signalsDesk.error.tpBuy': 'For a buy, take profit must be above entry',
   'signalsDesk.error.tpSell': 'For a sell, take profit must be below entry',
+  'signalsDesk.error.tpContiguous': 'Fill TP2 before TP3',
   'signalsDesk.error.generic': 'Couldn’t publish the signal. Try again',
 
   'errors.forbidden.title': 'Access denied',
@@ -625,6 +626,7 @@ export const UI_COPY = {
   'tk.gotit.saving': "Saving…",
   'tk.gotit.done': "You got it",
   'tk.gotit.note': "Tells your IB you’ve seen this. It doesn’t place, copy or close any trade.",
+  'tk.gotit.error': "Couldn’t save that. Try again.",
   'tk.receipt.recipients': "recipients",
   'tk.receipt.gotIt': "got it",
   'tk.receipt.private': "Counts only. Members don’t see each other’s activity.",
