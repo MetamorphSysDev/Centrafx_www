@@ -15,6 +15,12 @@ import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { ROUTES } from '@/app/constants/app-constants';
 import { formatRelativeTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { initialsFrom, personLabel } from '@/utils/helpers/actorName';
+
+function isStaffRole(role) {
+  const value = String(role || '').toLowerCase();
+  return value === 'admin' || value === 'staff';
+}
 
 function SupportTicketPage({ staffMode = false }) {
   const { uuid } = useParams();
@@ -55,8 +61,8 @@ function SupportTicketPage({ staffMode = false }) {
     }
   };
 
-  const setStatus = async (status) => {
-    const result = await dispatch(patchSupportTicketStatus({ ticketUuid: uuid, status }));
+  const setStatus = async (nextStatus) => {
+    const result = await dispatch(patchSupportTicketStatus({ ticketUuid: uuid, status: nextStatus }));
     if (patchSupportTicketStatus.fulfilled.match(result)) {
       dispatch(triggerSuccessNotification('support.resolved'));
       dispatch(fetchSupportTicket(uuid));
@@ -66,16 +72,21 @@ function SupportTicketPage({ staffMode = false }) {
   };
 
   const status = String(activeTicket?.status || '').toLowerCase();
+  const priority = String(activeTicket?.priority || '').toLowerCase();
+  const ticketId = String(activeTicket?.uuid || uuid || '').slice(0, 8);
+  const actorName = personLabel(actor?.first_name, actor?.last_name, actor?.display_username || '');
 
   return (
-    <div className="page page--support">
+    <div className="page page--support page--support-thread">
       <div className="page-head">
         <div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate(backTo)}>
+          <button type="button" className="btn btn-ghost btn-sm support-thread__back" onClick={() => navigate(backTo)}>
             ← {resolveCopy('common.back')}
           </button>
-          <h1 className="display display--page">{resolveCopy('support.threadTitle')}</h1>
-          <p>{activeTicket?.subject || resolveCopy('support.untitled')}</p>
+          <p className="support-thread__eyebrow">{resolveCopy('support.threadTitle')}</p>
+          <h1 className="display display--page">
+            {activeTicket?.subject || resolveCopy('support.untitled')}
+          </h1>
         </div>
         {isStaff ? (
           <div className="directory-actions-inline">
@@ -101,34 +112,68 @@ function SupportTicketPage({ staffMode = false }) {
       {ticketLoading && !activeTicket ? <p className="muted">{resolveCopy('common.loading')}</p> : null}
 
       <section className="plane support-thread" aria-label={resolveCopy('support.threadTitle')}>
-        <div className="support-thread__meta tiny">
+        <div className="support-thread__meta">
           <span className="badge badge--warn">{activeTicket?.status || '—'}</span>
-          {' · '}
-          {formatRelativeTime(activeTicket?.updated_at || activeTicket?.updatedAt)}
+          {priority ? <span className="badge badge--info">{priority}</span> : null}
+          <span className="support-thread__meta-sep" aria-hidden="true">·</span>
+          <span className="support-thread__meta-muted">
+            {resolveCopy('support.updatedAgo', { time: formatRelativeTime(activeTicket?.updated_at) })}
+          </span>
+          {ticketId ? <span className="support-thread__meta-id">#{ticketId}</span> : null}
         </div>
 
         <ul className="support-thread__list">
           {(messages || []).length ? (
-            messages.map((msg) => {
-              const mine = String(msg.sender_user_uuid) === String(actor?.uuid);
-              const name = [msg.sender_first_name, msg.sender_last_name].filter(Boolean).join(' ')
-                || (mine ? resolveCopy('common.you') : resolveCopy('support.bubbleLabel'));
-              return (
-                <li
-                  key={msg.uuid || msg.id}
-                  className={`support-thread__msg${mine ? ' is-me' : ''}${msg.is_internal ? ' is-internal' : ''}`}
-                >
-                  <div className="support-thread__msg-head">
-                    <strong>{name}</strong>
-                    {msg.is_internal ? <span className="badge badge--info">{resolveCopy('support.internalNote')}</span> : null}
-                    <span className="tiny">{formatRelativeTime(msg.created_at || msg.createdAt)}</span>
-                  </div>
-                  <p>{msg.body}</p>
-                </li>
-              );
-            })
+            <>
+              <li className="support-thread__day" aria-hidden="true">
+                <span>{resolveCopy('support.today')}</span>
+              </li>
+              {messages.map((msg) => {
+                const mine = String(msg.sender_user_uuid) === String(actor?.uuid);
+                const staffSender = isStaffRole(msg.sender_role);
+                const senderName = personLabel(msg.sender_first_name, msg.sender_last_name);
+                const label = mine
+                  ? resolveCopy('common.you')
+                  : staffSender
+                    ? resolveCopy('support.deskName')
+                    : senderName || resolveCopy('support.bubbleLabel');
+                const markSource = mine
+                  ? senderName || actorName
+                  : staffSender
+                    ? senderName || resolveCopy('support.deskName')
+                    : senderName || label;
+
+                return (
+                  <li
+                    key={msg.uuid}
+                    className={[
+                      'support-thread__msg',
+                      mine ? 'is-me' : '',
+                      !mine && staffSender ? 'is-staff' : '',
+                      msg.is_internal ? 'is-internal' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  >
+                    <div className="support-thread__avatar" aria-hidden="true">
+                      {initialsFrom(markSource)}
+                    </div>
+                    <div className="support-thread__body">
+                      <div className="support-thread__msg-head">
+                        <strong>{label}</strong>
+                        {msg.is_internal ? (
+                          <span className="support-thread__chip">{resolveCopy('support.internalNote')}</span>
+                        ) : null}
+                        <time>{formatRelativeTime(msg.created_at)}</time>
+                      </div>
+                      <div className="support-thread__bubble">{msg.body}</div>
+                    </div>
+                  </li>
+                );
+              })}
+            </>
           ) : (
-            <li className="muted">{resolveCopy('support.emptyThread')}</li>
+            <li className="support-thread__empty muted">{resolveCopy('support.emptyThread')}</li>
           )}
         </ul>
 
@@ -150,14 +195,17 @@ function SupportTicketPage({ staffMode = false }) {
             placeholder={resolveCopy('support.replyPlaceholder')}
             aria-label={resolveCopy('support.reply')}
           />
-          <Button type="submit" variant="primary" loading={sending} disabled={!body.trim()}>
-            {resolveCopy('support.reply')}
-          </Button>
+          <div className="support-thread__composer-bar">
+            <span className="support-thread__hint">{resolveCopy('support.replyHint')}</span>
+            <Button type="submit" variant="primary" loading={sending} disabled={!body.trim()}>
+              {resolveCopy('support.reply')}
+            </Button>
+          </div>
         </form>
       </section>
 
       {!isStaff ? (
-        <p className="tiny">
+        <p className="support-thread__foot-link">
           <Link to={ROUTES.SUPPORT}>{resolveCopy('support.yourTickets')}</Link>
         </p>
       ) : null}
