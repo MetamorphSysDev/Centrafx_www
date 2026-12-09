@@ -10,16 +10,25 @@ import { resolveCopy } from '@/utils/helpers/copy';
 import SelectField from '@/components/forms/SelectField';
 import TextInput from '@/components/forms/TextInput';
 import { fetchMe } from '@/store/features/auth/authSlice';
+import { parseApiData } from '@/utils/helpers/api';
+import {
+  fetchVapidPublicKey,
+  getExistingSubscription,
+  getNotificationPermission,
+  resolvePushStatusKey,
+  subscribeToPush,
+  unsubscribeFromPush,
+} from '@/utils/pwa/webPush';
 
 const ALERTS_KEY = 'centrafx.alertPrefs';
 
-function readAlertPrefs() {
+function readLegacyAlertPrefs() {
   try {
     const raw = localStorage.getItem(ALERTS_KEY);
-    if (!raw) return { emailAlerts: true, pushAlerts: false };
-    return { emailAlerts: true, pushAlerts: false, ...JSON.parse(raw) };
+    if (!raw) return null;
+    return JSON.parse(raw);
   } catch {
-    return { emailAlerts: true, pushAlerts: false };
+    return null;
   }
 }
 
@@ -28,30 +37,52 @@ function SettingsPage() {
   const { actor, actorType, accessToken } = useAuth();
   const { theme, setTheme } = useTheme();
   const isIb = actorType === 'ib';
+  const isClient = actorType === 'client';
   const [profile, setProfile] = useState({
     first_name: actor?.first_name || '',
     last_name: actor?.last_name || '',
     phone: actor?.phone || '',
     nickname: '',
+    display_username: '',
   });
   const [initial, setInitial] = useState(null);
   const [appearance, setAppearance] = useState(theme);
-  const [emailAlerts, setEmailAlerts] = useState(true);
+  const [inAppAlerts, setInAppAlerts] = useState(true);
+  const [emailAlerts, setEmailAlerts] = useState(false);
   const [pushAlerts, setPushAlerts] = useState(false);
+  const [pushStatusKey, setPushStatusKey] = useState('settings.pushStatus.prefOff');
   const [saving, setSaving] = useState(false);
   const [nicknameTouched, setNicknameTouched] = useState(false);
 
-  useEffect(() => {
-    const prefs = readAlertPrefs();
-    setEmailAlerts(Boolean(prefs.emailAlerts));
-    setPushAlerts(Boolean(prefs.pushAlerts));
-  }, []);
+  const refreshPushStatus = async (api, prefPush) => {
+    let vapidKey = '';
+    let subscription = null;
+    try {
+      vapidKey = await fetchVapidPublicKey(api);
+    } catch {
+      vapidKey = '';
+    }
+    try {
+      subscription = await getExistingSubscription();
+    } catch {
+      subscription = null;
+    }
+    setPushStatusKey(
+      resolvePushStatusKey({
+        permission: getNotificationPermission(),
+        vapidKey,
+        prefPush,
+        subscription,
+      })
+    );
+  };
 
-  // Load the saved profile (IB nickname lives on the IB profile, not the user row).
   useEffect(() => {
-    if (!accessToken) return;
+    if (!accessToken) return undefined;
     let alive = true;
-    cfxApi(accessToken)
+    const api = cfxApi(accessToken);
+
+    api
       .get(API_ROUTES.PROFILE)
       .then((response) => {
         if (!alive) return;
@@ -61,11 +92,37 @@ function SettingsPage() {
           last_name: data.user?.last_name || '',
           phone: data.user?.phone || '',
           nickname: data.profile?.nickname || '',
+          display_username: data.user?.display_username || '',
         };
         setProfile(next);
         setInitial(next);
       })
       .catch(() => {});
+
+    api
+      .get(API_ROUTES.NOTIFICATION_PREFERENCES)
+      .then(async (response) => {
+        if (!alive) return;
+        const data = parseApiData(response) || {};
+        const prefs = data.preferences || data;
+        const legacy = readLegacyAlertPrefs();
+        const push = typeof prefs.push === 'boolean' ? prefs.push : Boolean(legacy?.pushAlerts);
+        const email = typeof prefs.email === 'boolean' ? prefs.email : Boolean(legacy?.emailAlerts);
+        const inApp = typeof prefs.inApp === 'boolean' ? prefs.inApp : true;
+        setPushAlerts(push);
+        setEmailAlerts(email);
+        setInAppAlerts(inApp);
+        await refreshPushStatus(api, push);
+        localStorage.removeItem(ALERTS_KEY);
+      })
+      .catch(async () => {
+        if (!alive) return;
+        const legacy = readLegacyAlertPrefs() || { emailAlerts: false, pushAlerts: false };
+        setEmailAlerts(Boolean(legacy.emailAlerts));
+        setPushAlerts(Boolean(legacy.pushAlerts));
+        await refreshPushStatus(api, Boolean(legacy.pushAlerts));
+      });
+
     return () => {
       alive = false;
     };
@@ -85,7 +142,30 @@ function SettingsPage() {
     setSaving(true);
     try {
       setTheme(appearance);
-      localStorage.setItem(ALERTS_KEY, JSON.stringify({ emailAlerts, pushAlerts }));
+      const api = cfxApi(accessToken);
+
+      if (accessToken) {
+        await api.put(API_ROUTES.NOTIFICATION_PREFERENCES, {
+          preferences: {
+            inApp: inAppAlerts,
+            push: pushAlerts,
+            email: emailAlerts,
+          },
+        });
+
+        if (pushAlerts) {
+          try {
+            await subscribeToPush(api);
+          } catch (err) {
+            if (err?.code !== 'permission_denied' && err?.code !== 'vapid_not_configured') {
+              throw err;
+            }
+          }
+        } else {
+          await unsubscribeFromPush(api).catch(() => {});
+        }
+        await refreshPushStatus(api, pushAlerts);
+      }
 
       const changed = !initial || Object.keys(profile).some((key) => profile[key] !== initial[key]);
       if (accessToken && changed) {
@@ -94,8 +174,9 @@ function SettingsPage() {
           last_name: profile.last_name.trim(),
           phone: profile.phone.trim(),
           ...(isIb ? { nickname: profile.nickname.trim() } : {}),
+          ...(isClient ? { display_username: profile.display_username.trim() } : {}),
         };
-        await cfxApi(accessToken).patch(API_ROUTES.PROFILE, body);
+        await api.patch(API_ROUTES.PROFILE, body);
         setInitial(profile);
         dispatch(fetchMe());
       }
@@ -133,6 +214,17 @@ function SettingsPage() {
               helpText="auth.nicknameHelp" maxLength={60} required
               error={nicknameTouched && nicknameMissing ? 'auth.nicknameRequired' : undefined} />
           ) : null}
+          {isClient ? (
+            <TextInput
+              label="settings.displayName"
+              name="display_username"
+              value={profile.display_username}
+              onChange={set('display_username')}
+              helpText="settings.displayNameHelp"
+              placeholder="settings.displayNamePlaceholder"
+              maxLength={60}
+            />
+          ) : null}
           <TextInput label="clients.create.phone" name="phone" value={profile.phone}
             onChange={set('phone')} autoComplete="tel" maxLength={40} />
           <TextInput label="settings.email" name="email" value={actor?.email || ''} disabled
@@ -152,6 +244,19 @@ function SettingsPage() {
 
         <section className="plane settings-grid__section" aria-labelledby="settings-alerts-title">
           <h2 id="settings-alerts-title" className="section-head__title">{resolveCopy('settings.alerts')}</h2>
+          <button
+            type="button"
+            className={`desk-toggle${inAppAlerts ? ' is-on' : ''}`}
+            onClick={() => setInAppAlerts((v) => !v)}
+            aria-pressed={inAppAlerts}
+          >
+            <div>
+              <strong>{resolveCopy('settings.inAppAlerts')}</strong>
+              <div className="tiny">{resolveCopy('settings.inAppAlertsHelp')}</div>
+            </div>
+            <i aria-hidden="true" />
+          </button>
+
           <button
             type="button"
             className={`desk-toggle${emailAlerts ? ' is-on' : ''}`}
@@ -177,6 +282,9 @@ function SettingsPage() {
             </div>
             <i aria-hidden="true" />
           </button>
+          <p className="tiny settings-push-status" role="status">
+            {resolveCopy(pushStatusKey)}
+          </p>
         </section>
 
         <div className="settings-grid__actions">

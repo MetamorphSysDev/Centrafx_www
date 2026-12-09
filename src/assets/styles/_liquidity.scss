@@ -1726,10 +1726,113 @@ h4 {
     gap: var(--space-1);
     padding: var(--space-3) 0;
     border-bottom: 1px solid var(--cfx-border-soft);
+    color: inherit;
+    text-decoration: none;
 
     &:last-child {
       border-bottom: 0;
     }
+
+    &:hover strong {
+      text-decoration: underline;
+    }
+  }
+
+  &__unread-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-start: var(--space-2);
+    border-radius: 50%;
+    background: var(--cfx-info);
+    vertical-align: middle;
+  }
+}
+
+.support-thread {
+  display: grid;
+  gap: var(--space-4);
+
+  &__list {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__msg {
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--cfx-bg-soft);
+
+    &.is-me {
+      background: color-mix(in srgb, var(--cfx-accent) 12%, var(--cfx-bg-soft));
+    }
+
+    &.is-internal {
+      border: 1px dashed var(--cfx-border);
+    }
+
+    p {
+      margin: var(--space-2) 0 0;
+      white-space: pre-wrap;
+    }
+  }
+
+  &__msg-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  &__composer {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  &__internal {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-size: 0.875rem;
+  }
+}
+
+.support-bubble {
+  position: fixed;
+  inset-inline-end: var(--space-5);
+  inset-block-end: calc(var(--space-5) + 3.5rem);
+  z-index: 40;
+
+  &__trigger {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.65rem 1rem;
+    border-radius: 999px;
+    background: var(--cfx-accent);
+    color: var(--cfx-on-accent, #fff);
+    text-decoration: none;
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--cfx-accent) 35%, transparent);
+  }
+
+  &__badge {
+    position: absolute;
+    top: -0.35rem;
+    inset-inline-end: -0.2rem;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--cfx-danger, #c0392b);
+    color: #fff;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    text-align: center;
   }
 }
 

@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import clsx from 'clsx';
 import Alert from '@/components/common/Alert';
@@ -6,11 +7,21 @@ import EmptyState from '@/components/common/EmptyState';
 import NavIcon from '@/components/icons/NavIcon';
 import {
   fetchSystemNotifications,
+  markAllNotificationsRead,
   markNotificationRead,
   clearSystemNotificationsError,
 } from '@/store/features/systemNotifications/systemNotificationsSlice';
 import { formatBeirutDay, formatBeirutTime, isSameBeirutDay } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { ROUTES } from '@/app/constants/app-constants';
+import {
+  fetchVapidPublicKey,
+  getExistingSubscription,
+  getNotificationPermission,
+  resolvePushStatusKey,
+} from '@/utils/pwa/webPush';
+import { cfxApi } from '@/utils/api/clients';
+import { useAuth } from '@/hooks/useAuth';
 
 /** Tone from kind + wording: hits read as buy-green, stops as sell-red, events as warn. Shape (icon) always differs too. */
 function toneFor(row) {
@@ -51,7 +62,10 @@ function NotificationRow({ row, onOpen }) {
 
 function NotificationsPage() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { accessToken } = useAuth();
   const slice = useSelector((state) => state.systemNotifications);
+  const [pushInactive, setPushInactive] = useState(false);
 
   useEffect(() => {
     dispatch(fetchSystemNotifications({}));
@@ -59,6 +73,37 @@ function NotificationsPage() {
       dispatch(clearSystemNotificationsError());
     };
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!accessToken) return undefined;
+    let alive = true;
+    const api = cfxApi(accessToken);
+    (async () => {
+      let vapidKey = '';
+      let subscription = null;
+      try {
+        vapidKey = await fetchVapidPublicKey(api);
+      } catch {
+        vapidKey = '';
+      }
+      try {
+        subscription = await getExistingSubscription();
+      } catch {
+        subscription = null;
+      }
+      if (!alive) return;
+      const status = resolvePushStatusKey({
+        permission: getNotificationPermission(),
+        vapidKey,
+        prefPush: true,
+        subscription,
+      });
+      setPushInactive(status !== 'settings.pushStatus.active');
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [accessToken]);
 
   const items = useMemo(
     () =>
@@ -69,6 +114,7 @@ function NotificationsPage() {
         createdAt: item.createdAt,
         read: Boolean(item.read),
         kind: item.kind || item.type || 'system',
+        url: item.url || null,
       })),
     [slice.items]
   );
@@ -79,12 +125,13 @@ function NotificationsPage() {
 
   const onOpen = (row) => {
     if (!row.read && row.id) dispatch(markNotificationRead(row.id));
+    if (row.url && String(row.url).startsWith('/')) {
+      navigate(row.url);
+    }
   };
 
   const markAll = () => {
-    items.forEach((row) => {
-      if (!row.read) dispatch(markNotificationRead(row.id));
-    });
+    dispatch(markAllNotificationsRead());
   };
 
   return (
@@ -102,6 +149,16 @@ function NotificationsPage() {
           </button>
         ) : null}
       </header>
+
+      {pushInactive ? (
+        <p className="tk-note">
+          <span className="tk-note__icon" aria-hidden="true">i</span>
+          <span>
+            {resolveCopy('notifications.pushBanner')}{' '}
+            <Link to={ROUTES.SETTINGS}>{resolveCopy('notifications.pushBannerCta')}</Link>
+          </span>
+        </p>
+      ) : null}
 
       <p className="tk-note">
         <span className="tk-note__icon" aria-hidden="true">i</span>

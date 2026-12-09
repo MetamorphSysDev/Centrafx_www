@@ -85,9 +85,25 @@ $directory-compact-bp: 920px;
 }
 
 .directory-panel {
-  overflow: hidden;
+  // Keep card radius via background; overflow must stay visible so action
+  // dropdowns can paint below the trigger and above following rows.
+  overflow: visible;
   border-radius: var(--radius-lg);
   background: var(--cfx-bg-card);
+}
+
+.directory-list {
+  overflow: visible;
+}
+
+.directory-row {
+  position: relative;
+  z-index: 0;
+
+  // Open menu row stacks above the rest of the table
+  &:has(.row-actions__menu) {
+    z-index: 6;
+  }
 }
 
 .directory-toolbar {

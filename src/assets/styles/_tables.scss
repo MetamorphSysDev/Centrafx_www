@@ -190,14 +190,16 @@
 
   &__menu {
     position: absolute;
+    // Always dropdown (below the trigger), never dropup
     top: calc(100% + 0.35rem);
+    bottom: auto;
     inset-inline-end: 0;
     min-width: 160px;
     background: var(--cfx-bg-card);
     border: 1px solid var(--cfx-border);
     border-radius: var(--radius-md);
     padding: 0.35rem;
-    z-index: 20;
+    z-index: 50;
     box-shadow: var(--cfx-shadow);
   }
 

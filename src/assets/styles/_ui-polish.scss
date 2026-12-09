@@ -210,7 +210,9 @@
 }
 
 .row-actions__menu {
-  z-index: 40;
+  top: calc(100% + 0.35rem);
+  bottom: auto;
+  z-index: 50;
   padding: 4px;
   border: 1px solid var(--cfx-border);
   border-radius: var(--radius-md);
@@ -311,6 +313,21 @@
   @media (max-width: $bp-drawer) {
     grid-template-columns: 1fr;
   }
+}
+
+.announcements-telegram {
+  margin-bottom: var(--space-4);
+}
+
+.announcements-telegram__row {
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.announcements-telegram__row .form-field {
+  flex: 1 1 16rem;
+  min-width: 0;
 }
 
 // ---------- main: announcements ----------

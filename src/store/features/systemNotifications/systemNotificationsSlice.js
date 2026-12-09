@@ -18,6 +18,7 @@ function mapNotificationRow(row) {
   const metadata = row.metadata || row.payload || {};
   const readAt = row.readAt ?? row.read_at ?? null;
   const read = Boolean(readAt || row.read);
+  const payload = row.payload || metadata || {};
   return {
     ...row,
     id: row.id ?? row.uuid,
@@ -27,6 +28,9 @@ function mapNotificationRow(row) {
     readAt,
     createdAt: row.createdAt ?? row.created_at ?? null,
     read,
+    kind: row.kind || row.type || payload.source || payload.type || 'system',
+    url: payload.url || metadata.url || null,
+    payload,
   };
 }
 
@@ -60,6 +64,35 @@ export const markNotificationRead = createAsyncThunk(
       const api = cfxApi(token);
       await api.patch(`${API_ROUTES.NOTIFICATIONS}${notificationId}/read`);
       return notificationId;
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const fetchUnreadNotificationCount = createAsyncThunk(
+  'systemNotifications/fetchUnreadCount',
+  async (_params, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.get(API_ROUTES.NOTIFICATIONS_UNREAD_COUNT);
+      const data = parseApiData(response) || {};
+      return Number(data.count || 0);
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const markAllNotificationsRead = createAsyncThunk(
+  'systemNotifications/markAllRead',
+  async (_params, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      await api.patch(API_ROUTES.NOTIFICATIONS_READ_ALL);
+      return true;
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -159,10 +192,21 @@ const systemNotificationsSlice = createSlice({
         state.items = state.items.map((item) =>
           item.id === id ? { ...item, read: true, readAt: new Date().toISOString() } : item
         );
-        state.unreadCount = state.items.filter((n) => !n.read).length;
+        state.unreadCount = Math.max(0, state.unreadCount - 1);
       })
       .addCase(markNotificationRead.rejected, (state, action) => {
         state.error = errorMessage(action.payload);
+      })
+      .addCase(fetchUnreadNotificationCount.fulfilled, (state, action) => {
+        state.unreadCount = action.payload;
+      })
+      .addCase(markAllNotificationsRead.fulfilled, (state) => {
+        state.items = state.items.map((item) => ({
+          ...item,
+          read: true,
+          readAt: item.readAt || new Date().toISOString(),
+        }));
+        state.unreadCount = 0;
       })
       .addCase(uploadNotificationImage.pending, (state, action) => {
         state.uploading = true;

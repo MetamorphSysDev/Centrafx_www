@@ -10,14 +10,14 @@ import {
 function senderDisplayName(msg) {
   const sender = msg?.sender;
   if (sender) {
+    if (sender.displayUsername) return sender.displayUsername;
     const fromParts = [sender.firstName, sender.lastName].filter(Boolean).join(' ').trim();
     if (fromParts) return fromParts;
-    if (sender.displayUsername) return sender.displayUsername;
   }
   return (
-    msg?.authorName
+    msg?.display_username
+    || msg?.authorName
     || [msg?.first_name, msg?.last_name].filter(Boolean).join(' ').trim()
-    || msg?.display_username
     || 'Trader'
   );
 }

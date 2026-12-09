@@ -18,7 +18,9 @@ import { resolveCopy } from '@/utils/helpers/copy';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/common/Button';
 import EmptyState from '@/components/common/EmptyState';
-import { CHAT_ACTOR_TYPES } from '@/app/constants/app-constants';
+import { API_ROUTES, CHAT_ACTOR_TYPES } from '@/app/constants/app-constants';
+import { cfxApi } from '@/utils/api/clients';
+import { parseApiData } from '@/utils/helpers/api';
 
 const PAIR_RE = /(\b(?:EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)\b(?:\s[\d.]+)?)/gi;
 const PAIR_TEST = /^(EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)/i;
@@ -145,10 +147,31 @@ function CommunityRoom() {
   const [addSelected, setAddSelected] = useState([]);
   const [addSearch, setAddSearch] = useState('');
   const [addBusy, setAddBusy] = useState(false);
+  const [telegramUrl, setTelegramUrl] = useState('');
 
   useEffect(() => {
     dispatch(fetchCommunity({}));
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!accessToken) return undefined;
+    let alive = true;
+    cfxApi(accessToken)
+      .get(API_ROUTES.SETTINGS_PUBLIC)
+      .then((response) => {
+        if (!alive) return;
+        const data = parseApiData(response);
+        const raw = data?.settings?.['community.telegram_url'];
+        const url = typeof raw === 'string' ? raw.trim() : '';
+        setTelegramUrl(url.startsWith('https://') ? url : '');
+      })
+      .catch(() => {
+        if (alive) setTelegramUrl('');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [accessToken]);
 
   const roomList = useMemo(
     () =>
@@ -376,9 +399,22 @@ function CommunityRoom() {
           <h1 className="display display--page">{resolveCopy('community.title')}</h1>
           <p>{resolveCopy('community.dek')}</p>
         </div>
-        <Button variant="secondary" size="sm" onClick={openGroupModal}>
-          {resolveCopy('community.newGroup')}
-        </Button>
+        <div className="directory-actions-inline">
+          {telegramUrl ? (
+            <a
+              className="btn btn-ghost btn-sm"
+              href={telegramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={resolveCopy('community.telegramAria')}
+            >
+              {resolveCopy('community.telegramCta')}
+            </a>
+          ) : null}
+          <Button variant="secondary" size="sm" onClick={openGroupModal}>
+            {resolveCopy('community.newGroup')}
+          </Button>
+        </div>
       </div>
 
       <div className={`chat${roomList.length <= 1 ? ' chat--single-room' : ''}`}>
@@ -455,7 +491,7 @@ function CommunityRoom() {
                           insertMention(user);
                         }}
                       >
-                        <strong>{user.displayName}</strong>
+                        <strong>{user.displayUsername || user.displayName}</strong>
                         <span className="tiny">{user.role}</span>
                       </button>
                     </li>

@@ -14,7 +14,7 @@ export const fetchSupport = createAsyncThunk(
     try {
       const token = getState().auth.data?.accessToken;
       const api = cfxApi(token);
-      const response = await api.get(API_ROUTES.ADMIN_SUPPORT, { params });
+      const response = await api.get(API_ROUTES.SUPPORT, { params });
       return parsePaginatedResponse(response);
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
@@ -31,12 +31,72 @@ export const createSupportTicket = createAsyncThunk(
     try {
       const token = getState().auth.data?.accessToken;
       const api = cfxApi(token);
-      const response = await api.post(API_ROUTES.ADMIN_SUPPORT, {
+      const response = await api.post(API_ROUTES.SUPPORT, {
         subject: payload.subject,
         message: payload.message,
         priority: payload.priority,
       });
       return parseApiData(response);
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const fetchSupportTicket = createAsyncThunk(
+  'support/fetchTicket',
+  async (ticketUuid, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.get(`${API_ROUTES.SUPPORT}/${encodeURIComponent(ticketUuid)}`);
+      return parseApiData(response);
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const postSupportMessage = createAsyncThunk(
+  'support/postMessage',
+  async ({ ticketUuid, body, isInternal = false }, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.post(`${API_ROUTES.SUPPORT}/${encodeURIComponent(ticketUuid)}/messages`, {
+        body,
+        is_internal: isInternal,
+      });
+      return parseApiData(response);
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const patchSupportTicketStatus = createAsyncThunk(
+  'support/patchStatus',
+  async ({ ticketUuid, status }, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.patch(`${API_ROUTES.SUPPORT}/${encodeURIComponent(ticketUuid)}`, { status });
+      return parseApiData(response);
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const fetchSupportUnreadCount = createAsyncThunk(
+  'support/fetchUnreadCount',
+  async (_params, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.get(API_ROUTES.SUPPORT_UNREAD_COUNT);
+      const data = parseApiData(response) || {};
+      return Number(data.count || 0);
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -51,6 +111,10 @@ const initialState = {
   page: 1,
   pageSize: 15,
   data: null,
+  activeTicket: null,
+  messages: [],
+  ticketLoading: false,
+  unreadCount: 0,
 };
 
 const supportSlice = createSlice({
@@ -59,6 +123,10 @@ const supportSlice = createSlice({
   reducers: {
     clearSupportError(state) {
       state.error = null;
+    },
+    clearActiveTicket(state) {
+      state.activeTicket = null;
+      state.messages = [];
     },
   },
   extraReducers: (builder) => {
@@ -80,9 +148,34 @@ const supportSlice = createSlice({
       })
       .addCase(createSupportTicket.rejected, (state, action) => {
         state.error = errorMessage(action.payload);
+      })
+      .addCase(fetchSupportTicket.pending, (state) => {
+        state.ticketLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchSupportTicket.fulfilled, (state, action) => {
+        state.ticketLoading = false;
+        state.activeTicket = action.payload?.ticket || null;
+        state.messages = action.payload?.messages || [];
+        if (state.activeTicket?.requester_has_unread === false) {
+          state.unreadCount = Math.max(0, state.unreadCount - 1);
+        }
+      })
+      .addCase(fetchSupportTicket.rejected, (state, action) => {
+        state.ticketLoading = false;
+        state.error = errorMessage(action.payload);
+      })
+      .addCase(postSupportMessage.fulfilled, (state, action) => {
+        if (action.payload) state.messages = [...state.messages, action.payload];
+      })
+      .addCase(patchSupportTicketStatus.fulfilled, (state, action) => {
+        if (action.payload) state.activeTicket = action.payload;
+      })
+      .addCase(fetchSupportUnreadCount.fulfilled, (state, action) => {
+        state.unreadCount = action.payload;
       });
   },
 });
 
-export const { clearSupportError } = supportSlice.actions;
+export const { clearSupportError, clearActiveTicket } = supportSlice.actions;
 export default supportSlice.reducer;

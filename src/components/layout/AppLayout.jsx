@@ -8,6 +8,7 @@ import MobileBottomNav from './MobileBottomNav';
 import EventStrip from './EventStrip';
 import StatusBar from './StatusBar';
 import OfflineBanner from './OfflineBanner';
+import SupportBubble from './SupportBubble';
 import PageErrorBoundary from '@/components/common/PageErrorBoundary';
 import Toast from '@/components/common/Toast';
 import { clearNotification } from '@/store/features/notificationsSlice';
@@ -69,6 +70,7 @@ function AppLayout() {
         </main>
         <StatusBar />
         <MobileBottomNav />
+        <SupportBubble />
       </div>
 
       {notification.isVisible ? (

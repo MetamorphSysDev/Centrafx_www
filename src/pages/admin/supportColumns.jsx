@@ -9,8 +9,8 @@ export const SUPPORT_COLUMNS = [
     kind: 'identity',
     getTitle: (row) => row.subject || resolveCopy('common.notAvailable'),
     getSecondary: (row) => {
-      const ticket = String(row.number || row.id || row.uuid || '').slice(0, 8);
-      const from = row.requesterName || row.from || row.requester?.name || row.requesterEmail;
+      const ticket = String(row.uuid || '').slice(0, 8);
+      const from = row.requester_name || null;
       return [ticket ? `#${ticket}` : null, from].filter(Boolean).join(' · ');
     },
   },
@@ -20,12 +20,12 @@ export const SUPPORT_COLUMNS = [
     render: (row) => <StatusBadge status={row.status || 'open'} />,
   },
   {
-    key: 'updatedAt',
+    key: 'updated_at',
     labelKey: 'support.updated',
     mono: true,
     align: 'end',
-    render: (row) => formatRelativeTime(row.updatedAt || row.updated_at || row.createdAt),
+    render: (row) => formatRelativeTime(row.updated_at),
   },
 ];
 
-export const SUPPORT_SEARCH_KEYS = ['subject', 'requesterName', 'requesterEmail', 'status'];
+export const SUPPORT_SEARCH_KEYS = ['subject', 'requester_name', 'requester_email', 'status'];

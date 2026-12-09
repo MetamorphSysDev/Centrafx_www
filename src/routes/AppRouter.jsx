@@ -21,6 +21,7 @@ import GamesPage from '@/pages/games/GamesPage';
 import SettingsPage from '@/pages/settings/SettingsPage';
 import NotificationsPage from '@/pages/notifications/NotificationsPage';
 import SupportPage from '@/pages/support/SupportPage';
+import SupportTicketPage from '@/pages/support/SupportTicketPage';
 
 import IbsPage from '@/pages/admin/IbsPage';
 import ClientsPage from '@/pages/admin/ClientsPage';
@@ -79,6 +80,7 @@ function AppRouter() {
             <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
             <Route path={ROUTES.NOTIFICATIONS} element={<NotificationsPage />} />
             <Route path={ROUTES.SUPPORT} element={<SupportPage />} />
+            <Route path={ROUTES.SUPPORT_TICKET} element={<SupportTicketPage />} />
 
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.USER_CREATE} />}>
               <Route path={ROUTES.ADMIN_USERS_NEW} element={<UserFormPage />} />
@@ -114,6 +116,7 @@ function AppRouter() {
             </Route>
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.SUPPORT_INBOX} />}>
               <Route path={ROUTES.ADMIN_SUPPORT} element={<SupportInboxPage />} />
+              <Route path={ROUTES.ADMIN_SUPPORT_TICKET} element={<SupportTicketPage staffMode />} />
             </Route>
 
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.CLIENT_LIST} />}>

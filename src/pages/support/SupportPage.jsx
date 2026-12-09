@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { createSupportTicket, fetchMySupportTickets } from '@/store/features/support/supportSlice';
 import { triggerSuccessNotification, triggerErrorNotification } from '@/store/features/notificationsSlice';
@@ -6,6 +7,7 @@ import Button from '@/components/common/Button';
 import EmptyState from '@/components/common/EmptyState';
 import { formatRelativeTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { ROUTES } from '@/app/constants/app-constants';
 
 function statusBadge(status) {
   const value = String(status || 'open').toLowerCase();
@@ -95,18 +97,21 @@ function SupportPage() {
               items.map((ticket) => {
                 const badge = statusBadge(ticket.status);
                 const idLabel = ticket.number || ticket.id || ticket.uuid;
+                const href = ROUTES.SUPPORT_TICKET.replace(':uuid', ticket.uuid || ticket.id);
+                const unread = Boolean(ticket.requester_has_unread);
                 return (
-                  <div key={ticket.id || ticket.uuid} className="support-tickets__item">
+                  <Link key={ticket.id || ticket.uuid} to={href} className="support-tickets__item">
                     <strong>
                       {idLabel ? `#${String(idLabel).slice(0, 8)} ` : ''}
                       {ticket.subject || resolveCopy('support.untitled')}
+                      {unread ? <span className="support-tickets__unread-dot" aria-hidden="true" /> : null}
                     </strong>
                     <div className="tiny">
                       <span className={`badge ${badge.className}`}>{badge.label}</span>
                       {' · '}
-                      {formatRelativeTime(ticket.updatedAt || ticket.createdAt)}
+                      {formatRelativeTime(ticket.updatedAt || ticket.updated_at || ticket.createdAt)}
                     </div>
-                  </div>
+                  </Link>
                 );
               })
             ) : (
