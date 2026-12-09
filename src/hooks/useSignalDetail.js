@@ -5,67 +5,99 @@ import { API_ROUTES } from '@/app/constants/app-constants';
 import { parseApiData } from '@/utils/helpers/api';
 
 const REFRESH_MS = 20000;
+const LOAD_ERROR = 'tk.desk.loadError';
+
+function signalKey(signal) {
+  return signal?.uuid || signal?.id || null;
+}
 
 /**
  * Signal record + receipt (counts only) + update timeline for one signal, refreshed while the page is open.
  * acknowledge() records "Got it" — seen-only, it never places, copies or closes a trade.
+ * A response is applied only when it still belongs to the id that started the request.
  */
 export function useSignalDetail(signalId, { refresh = true } = {}) {
   const token = useSelector((state) => state.auth.data?.accessToken);
   const [state, setState] = useState({ signal: null, receipt: null, updates: [], loading: false, error: null });
   const [acking, setAcking] = useState(false);
-  const alive = useRef(true);
-
-  const load = useCallback(async () => {
-    if (!signalId || !token) return;
-    const api = cfxApi(token);
-    try {
-      const [detail, updates] = await Promise.all([
-        api.get(`${API_ROUTES.SIGNALS}/${signalId}`),
-        api.get(`${API_ROUTES.SIGNALS}/${signalId}/updates`),
-      ]);
-      if (!alive.current) return;
-      const signal = parseApiData(detail);
-      setState({
-        signal,
-        receipt: signal?.receipt || null,
-        updates: (parseApiData(updates) || []).slice().reverse(),
-        loading: false,
-        error: null,
-      });
-    } catch (error) {
-      if (alive.current) setState((s) => ({ ...s, loading: false, error }));
-    }
-  }, [signalId, token]);
+  const loadRef = useRef(async () => {});
+  const activeId = useRef(signalId);
 
   useEffect(() => {
-    alive.current = true;
-    setState((s) => ({ ...s, loading: true }));
-    load();
-    if (!refresh) return () => { alive.current = false; };
+    activeId.current = signalId;
+    let seq = 0;
+    let cancelled = false;
+    const requestedId = signalId;
+
+    const run = async () => {
+      const mySeq = ++seq;
+      if (!requestedId || !token) return;
+      try {
+        const api = cfxApi(token);
+        const path = `${API_ROUTES.SIGNALS}/${encodeURIComponent(requestedId)}`;
+        const [detail, updates] = await Promise.all([api.get(path), api.get(`${path}/updates`)]);
+        if (cancelled || mySeq !== seq) return;
+        const signal = parseApiData(detail);
+        setState({
+          signal,
+          receipt: signal?.receipt || null,
+          updates: (parseApiData(updates) || []).slice().reverse(),
+          loading: false,
+          error: null,
+        });
+      } catch {
+        if (cancelled || mySeq !== seq) return;
+        setState((current) => {
+          if (signalKey(current.signal) && String(signalKey(current.signal)) === String(requestedId)) {
+            return { ...current, loading: false, error: LOAD_ERROR };
+          }
+          return { signal: null, receipt: null, updates: [], loading: false, error: LOAD_ERROR };
+        });
+      }
+    };
+
+    loadRef.current = run;
+    setState({ signal: null, receipt: null, updates: [], loading: Boolean(requestedId && token), error: null });
+    run();
+
+    if (!refresh) {
+      return () => {
+        cancelled = true;
+        seq += 1;
+      };
+    }
+
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') load();
+      if (document.visibilityState === 'visible') run();
     }, REFRESH_MS);
     return () => {
-      alive.current = false;
+      cancelled = true;
+      seq += 1;
       clearInterval(timer);
     };
-  }, [load, refresh]);
+  }, [signalId, token, refresh]);
 
   const acknowledge = useCallback(async () => {
     if (!signalId || !token || acking) return false;
+    const requestedId = signalId;
     setAcking(true);
     try {
-      const response = await cfxApi(token).post(`${API_ROUTES.SIGNALS}/${signalId}/acknowledge`);
+      const response = await cfxApi(token).post(
+        `${API_ROUTES.SIGNALS}/${encodeURIComponent(requestedId)}/acknowledge`
+      );
       const receipt = parseApiData(response);
-      if (alive.current && receipt) setState((s) => ({ ...s, receipt }));
+      if (activeId.current !== requestedId || !receipt) return true;
+      setState((current) => {
+        if (String(signalKey(current.signal)) !== String(requestedId)) return current;
+        return { ...current, receipt };
+      });
       return true;
     } catch {
       return false;
     } finally {
-      if (alive.current) setAcking(false);
+      setAcking(false);
     }
   }, [signalId, token, acking]);
 
-  return { ...state, acking, acknowledge, reload: load };
+  return { ...state, acking, acknowledge, reload: () => loadRef.current() };
 }

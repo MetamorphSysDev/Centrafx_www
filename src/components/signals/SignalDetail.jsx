@@ -22,6 +22,11 @@ function SignalDetail({ signalId, canAcknowledge, onBack }) {
     return (
       <section className="tk-panel tk-detail">
         <p className="tk-empty">{resolveCopy(detail.error ? 'tk.desk.loadError' : 'common.loading')}</p>
+        {detail.error ? (
+          <button type="button" className="tk-btn tk-btn--outline tk-btn--sm" onClick={detail.reload}>
+            {resolveCopy('common.tryAgain')}
+          </button>
+        ) : null}
       </section>
     );
   }

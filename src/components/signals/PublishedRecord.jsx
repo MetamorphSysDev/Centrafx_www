@@ -15,6 +15,9 @@ import { resolveCopy } from '@/utils/helpers/copy';
 function useOtherLiveSignals(excludeId) {
   const token = useSelector((state) => state.auth.data?.accessToken);
   const [items, setItems] = useState([]);
+  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     if (!token) return undefined;
     let alive = true;
@@ -23,15 +26,19 @@ function useOtherLiveSignals(excludeId) {
       .then((response) => {
         if (!alive) return;
         const parsed = parsePaginatedResponse(response);
-        const rows = (parsed?.items || parsed?.rows || parsed || []).map(normalizeSignal);
+        const rows = (parsed?.items || []).map(normalizeSignal);
         setItems(rows.filter((s) => s && s.isLive && s.id !== excludeId).slice(0, 4));
+        setError(null);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive) setError('tk.desk.otherError');
+      });
     return () => {
       alive = false;
     };
-  }, [token, excludeId]);
-  return items;
+  }, [token, excludeId, attempt]);
+
+  return { items, error, retry: () => setAttempt((n) => n + 1) };
 }
 
 /** The client's view of a signal, as delivered. Shown to the IB as a preview. */
@@ -63,7 +70,21 @@ function PublishedRecord({ signalId, onNewSignal }) {
   const receipt = detail.receipt;
 
   if (!signal) {
-    return <p className="tk-empty">{resolveCopy(detail.error ? 'tk.desk.loadError' : 'common.loading')}</p>;
+    return (
+      <section className="tk-panel tk-record">
+        <p className="tk-empty">{resolveCopy(detail.error ? 'tk.desk.loadError' : 'common.loading')}</p>
+        {detail.error ? (
+          <div className="tk-form__actions">
+            <button type="button" className="tk-btn tk-btn--outline" onClick={detail.reload}>
+              {resolveCopy('common.tryAgain')}
+            </button>
+            <button type="button" className="tk-btn tk-btn--primary" onClick={onNewSignal}>
+              {resolveCopy('tk.desk.newSignal')}
+            </button>
+          </div>
+        ) : null}
+      </section>
+    );
   }
 
   const waiting = receipt ? Math.max(0, receipt.recipients - receipt.acknowledged) : null;
@@ -142,9 +163,16 @@ function PublishedRecord({ signalId, onNewSignal }) {
 
         <section className="tk-panel">
           <p className="tk-eyebrow">{resolveCopy('tk.desk.otherLive')}</p>
-          {others.length ? (
+          {others.error ? (
+            <div className="tk-form__actions">
+              <p className="tk-alert tk-alert--danger" role="alert">{resolveCopy(others.error)}</p>
+              <button type="button" className="tk-btn tk-btn--outline tk-btn--sm" onClick={others.retry}>
+                {resolveCopy('common.tryAgain')}
+              </button>
+            </div>
+          ) : others.items.length ? (
             <ul className="tk-rows">
-              {others.map((s) => (
+              {others.items.map((s) => (
                 <li key={s.id} className="tk-row">
                   <time dateTime={s.publishedAt}>{isSameBeirutDay(s.publishedAt) ? formatBeirutTime(s.publishedAt) : formatBeirutDay(s.publishedAt)}</time>
                   <span className="tk-row__main">

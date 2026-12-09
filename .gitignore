@@ -1,14 +1,20 @@
 node_modules
 dist
 .env
+.env.*
+!.env.example
 .DS_Store
 *.local
+
+# Local / environment config (secrets) — keep on disk, do not track
+config.json
+config-*.json
+!config.example.json
+!config-*.example.json
 
 # Graphify knowledge graph output
 graphify-out/
 DESIGN.md
-index.html
-README.md
 design/main-concepts/index.html
 design/tikker-concept/gan-harness/BRIEF.md
 design/tikker-concept/gan-harness/eval-rubric.md
@@ -188,14 +194,3 @@ design/tikker-system-concepts/gan-harness/feedback/feedback-A-001.md
 design/tikker-system-concepts/gan-harness/feedback/feedback-A-002.md
 design/tikker-system-concepts/gan-harness/feedback/feedback-B-001.md
 design/tikker-system-concepts/gan-harness/feedback/feedback-B-002.md
-index.html
-index.html
-docs/REQUIREMENTS_GAP.md
-public/manifest.webmanifest
-public/offline.css
-public/offline.html
-public/sw.js
-public/icons/apple-touch-icon.png
-public/icons/icon-192.png
-public/icons/icon-512.png
-public/icons/icon-maskable-512.png

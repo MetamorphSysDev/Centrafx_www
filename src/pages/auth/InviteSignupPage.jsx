@@ -22,7 +22,7 @@ function useInvitationPreview(token) {
     if (!token) return undefined;
     let alive = true;
     cfxApi()
-      .get(API_ROUTES.AUTH_INVITATION_PREVIEW, { params: { token } })
+      .post(API_ROUTES.AUTH_INVITATION_PREVIEW, { token })
       .then((response) => alive && setPreview(parseApiData(response) || { status: 'invalid' }))
       // If the preview can't load, still let them try: the register call validates the token itself.
       .catch(() => alive && setPreview({ status: 'unknown' }));
@@ -63,16 +63,21 @@ function ClosedInvite({ status }) {
 function InviteSignupPage() {
   const params = useParams();
   const [searchParams] = useSearchParams();
-  const token = params.token || searchParams.get('token') || '';
+  const navigate = useNavigate();
+  const pathToken = params.token || '';
+  const queryToken = searchParams.get('token') || '';
+
+  useEffect(() => {
+    if (pathToken || !queryToken) return;
+    navigate(`/invite/${encodeURIComponent(queryToken)}`, { replace: true });
+  }, [pathToken, queryToken, navigate]);
+
+  const token = pathToken;
   const preview = useInvitationPreview(token);
-  const [form, setForm] = useState(() => ({
-    ...INITIAL_FORM,
-    email: (searchParams.get('email') || '').slice(0, 254),
-  }));
+  const [form, setForm] = useState(INITIAL_FORM);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const dispatch = useDispatch();
-  const navigate = useNavigate();
 
   // The invitation's own email wins over the URL parameter; it must match exactly to register.
   useEffect(() => {
@@ -116,6 +121,7 @@ function InviteSignupPage() {
     navigate(ROUTES.LOGIN, { replace: true, state: { notice: 'auth.accountCreated' } });
   };
 
+  const redirecting = !pathToken && Boolean(queryToken);
   const closed = ['expired', 'revoked', 'accepted', 'invalid'].includes(preview.status);
   const title = preview.ib_nickname ? resolveCopy('tk.join.title', { name: preview.ib_nickname }) : null;
 
@@ -127,10 +133,11 @@ function InviteSignupPage() {
       subtitle={preview.ib_nickname ? resolveCopy('tk.join.subtitle') : null}
       aside={<InviteAside preview={preview} />}
     >
-      {preview.status === 'missing' ? <Alert variant="warning">auth.inviteMissingToken</Alert> : null}
-      {closed ? (
+      {redirecting || preview.status === 'loading' ? <p className="tk-empty">{resolveCopy('common.loading')}</p> : null}
+      {!redirecting && preview.status === 'missing' ? <Alert variant="warning">auth.inviteMissingToken</Alert> : null}
+      {!redirecting && closed ? (
         <ClosedInvite status={preview.status} />
-      ) : (
+      ) : !redirecting && preview.status !== 'loading' && preview.status !== 'missing' ? (
         <>
           {error ? <Alert variant="danger">{error}</Alert> : null}
           <form className="auth-form" onSubmit={handleSubmit}>
@@ -187,7 +194,7 @@ function InviteSignupPage() {
             </Button>
           </form>
         </>
-      )}
+      ) : null}
     </AuthCardLayout>
   );
 }

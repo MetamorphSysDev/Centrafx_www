@@ -8,6 +8,7 @@ import {
   MESSAGES
 } from '@/app/constants/app-constants';
 import { permissionsForActorType } from '@/utils/helpers/permissions';
+import { clearAllDeskPublished } from '@/utils/helpers/deskSession';
 import {
   triggerSuccessNotification,
   triggerErrorNotification,
@@ -52,6 +53,7 @@ function saveToStorage(data, rememberMe = null) {
 function clearStorage() {
   localStorage.removeItem(STORAGE_KEY);
   sessionStorage.removeItem(SESSION_KEY);
+  clearAllDeskPublished();
 }
 
 function emptyAuthData() {

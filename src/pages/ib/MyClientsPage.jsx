@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { fetchIbClients } from '@/store/features/clients/clientsSlice';
+import { API_ROUTES } from '@/app/constants/app-constants';
+import { usePagedGet } from '@/hooks/usePagedGet';
 import { useInvitations, invitationStatus } from '@/hooks/useInvitations';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermission } from '@/hooks/usePermission';
@@ -34,24 +34,28 @@ function ClientRow({ row }) {
   );
 }
 
+function PartialNote({ what, loaded, total }) {
+  if (loaded >= total) return null;
+  return (
+    <p className="tk-muted tk-small">
+      {resolveCopy('tk.lists.partial', { what: resolveCopy(what), loaded, total })}
+    </p>
+  );
+}
+
 function MyClientsPage() {
-  const dispatch = useDispatch();
   const { actor } = useAuth();
   const { hasPermission } = usePermission();
   const canRevoke = hasPermission(DATA_PERMISSIONS.INVITATION_REVOKE);
-  const { items, loading, error } = useSelector((state) => state.clients);
+  const clientsState = usePagedGet(API_ROUTES.IB_CLIENTS);
   const invites = useInvitations();
   const [search, setSearch] = useState('');
   const [inviting, setInviting] = useState(() => new URLSearchParams(window.location.search).get('new') === '1');
 
-  useEffect(() => {
-    dispatch(fetchIbClients({ pageSize: 100 }));
-  }, [dispatch]);
-
   const clients = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return (items || []).filter((row) => !q || `${clientName(row)} ${row.email}`.toLowerCase().includes(q));
-  }, [items, search]);
+    return (clientsState.items || []).filter((row) => !q || `${clientName(row)} ${row.email}`.toLowerCase().includes(q));
+  }, [clientsState.items, search]);
   const pending = invites.items.filter((row) => ['pending', 'expired'].includes(invitationStatus(row)));
   const circle = actor?.nickname ? resolveCopy('tk.clients.circleOf', { name: actor.nickname }) : null;
 
@@ -66,7 +70,7 @@ function MyClientsPage() {
         <div>
           <h1 className="tk-greet__title">{resolveCopy('nav.myClients')}</h1>
           <p className="tk-muted">
-            {resolveCopy(pending.length === 1 ? 'tk.clients.summaryOne' : 'tk.clients.summary', { n: (items || []).length, p: pending.length })}
+            {resolveCopy(pending.length === 1 ? 'tk.clients.summaryOne' : 'tk.clients.summary', { n: clientsState.total, p: pending.length })}
           </p>
         </div>
         {!inviting ? (
@@ -90,18 +94,25 @@ function MyClientsPage() {
                 aria-label={resolveCopy('tk.clients.search')}
               />
             </div>
-            {error ? <p className="tk-alert tk-alert--danger" role="alert">{error}</p> : null}
+            {clientsState.error ? <p className="tk-alert tk-alert--danger" role="alert">{resolveCopy(clientsState.error)}</p> : null}
+            {clientsState.truncated ? (
+              <PartialNote what="tk.clients.list" loaded={clientsState.items.length} total={clientsState.total} />
+            ) : null}
             {clients.length ? (
               <ul className="tk-rows">{clients.map((row) => <ClientRow key={row.user_uuid || row.uuid} row={row} />)}</ul>
             ) : (
               <p className="tk-empty">
-                {resolveCopy(loading ? 'common.loading' : search ? 'tk.clients.noMatch' : 'tk.clients.empty')}
+                {resolveCopy(clientsState.loading ? 'common.loading' : search ? 'tk.clients.noMatch' : 'tk.clients.empty')}
               </p>
             )}
           </section>
 
           <section className="tk-panel">
             <p className="tk-eyebrow">{resolveCopy('tk.clients.pending')}</p>
+            {invites.error ? <p className="tk-alert tk-alert--danger" role="alert">{resolveCopy(invites.error)}</p> : null}
+            {invites.truncated ? (
+              <PartialNote what="nav.invitations" loaded={invites.items.length} total={invites.total} />
+            ) : null}
             {invites.loading ? (
               <p className="tk-empty">{resolveCopy('common.loading')}</p>
             ) : (

@@ -21,7 +21,7 @@ function IbInvitationsPage() {
   const { actor } = useAuth();
   const { hasPermission } = usePermission();
   const canRevoke = hasPermission(DATA_PERMISSIONS.INVITATION_REVOKE);
-  const invites = useInvitations({ pageSize: 100 });
+  const invites = useInvitations();
   const [filter, setFilter] = useState('open');
   const [inviting, setInviting] = useState(false);
 
@@ -63,7 +63,16 @@ function IbInvitationsPage() {
               </button>
             ))}
           </div>
-          {invites.error ? <p className="tk-alert tk-alert--danger" role="alert">{invites.error}</p> : null}
+          {invites.error ? <p className="tk-alert tk-alert--danger" role="alert">{resolveCopy(invites.error)}</p> : null}
+          {invites.truncated ? (
+            <p className="tk-muted tk-small">
+              {resolveCopy('tk.lists.partial', {
+                what: resolveCopy('nav.invitations'),
+                loaded: invites.items.length,
+                total: invites.total,
+              })}
+            </p>
+          ) : null}
           {invites.loading ? (
             <p className="tk-empty">{resolveCopy('common.loading')}</p>
           ) : (

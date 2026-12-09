@@ -62,7 +62,7 @@ function InviteClientPanel({ circleName, onCreate, onClose }) {
     const res = await onCreate({ ...form, email: form.email.trim().toLowerCase() });
     setSending(false);
     if (!res.ok) {
-      setServerError(res.error || resolveCopy('tk.invite.err.generic'));
+      setServerError(res.error || 'tk.invite.err.generic');
       return;
     }
     setResult(res.data);
@@ -137,7 +137,7 @@ function InviteClientPanel({ circleName, onCreate, onClose }) {
               <li>{resolveCopy('tk.invite.what3')}</li>
             </ul>
           </div>
-          {serverError ? <p className="tk-alert tk-alert--danger" role="alert">{serverError}</p> : null}
+          {serverError ? <p className="tk-alert tk-alert--danger" role="alert">{resolveCopy(serverError)}</p> : null}
           <div className="tk-form__actions">
             <button type="button" className="tk-btn tk-btn--outline" onClick={() => setStep('details')} disabled={sending}>
               {resolveCopy('tk.invite.edit')}

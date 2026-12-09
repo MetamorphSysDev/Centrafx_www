@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import Button from '@/components/common/Button';
 import PublishedRecord, { ClientPreview } from '@/components/signals/PublishedRecord';
 import { buildSignalWireText } from '@/utils/signals/previewTemplate';
@@ -9,8 +9,8 @@ import { publishSignal } from '@/store/features/signals/signalsSlice';
 import { normalizeSignal } from '@/utils/signals/normalizeSignal';
 import { validateSignalDraft } from '@/utils/signals/validateSignalDraft';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { clearDeskPublished, readDeskPublished, writeDeskPublished } from '@/utils/helpers/deskSession';
 
-const PUBLISHED_KEY = 'tikker.desk.published';
 const EMPTY = { instrument: '', orderType: '', entry: '', stopLoss: '', tp1: '', tp2: '', tp3: '', notes: '' };
 
 
@@ -21,13 +21,18 @@ function serverMessage(payload) {
 
 function SignalsDeskPage() {
   const dispatch = useDispatch();
+  const userId = useSelector((state) => state.auth.data?.actor?.uuid || state.auth.data?.actor?.id || '');
   const [draft, setDraft] = useState(EMPTY);
   const [touched, setTouched] = useState(false);
   const [status, setStatus] = useState({ state: 'idle', message: '' });
   // One id per form submission: a repeated tap or network retry returns the first signal (spec §07).
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   // After publishing, the desk shows the read-only record until the IB starts a new signal.
-  const [publishedId, setPublishedId] = useState(() => sessionStorage.getItem(PUBLISHED_KEY));
+  const [publishedId, setPublishedId] = useState(null);
+
+  useEffect(() => {
+    setPublishedId(readDeskPublished(userId));
+  }, [userId]);
 
   const { errors, payload } = useMemo(() => validateSignalDraft(draft), [draft]);
   const shownErrors = touched ? errors : {};
@@ -68,7 +73,7 @@ function SignalsDeskPage() {
       setStatus({ state: 'done', message: resolveCopy('signalsDesk.published') });
       const id = result.payload?.uuid || result.payload?.id;
       if (id) {
-        sessionStorage.setItem(PUBLISHED_KEY, id);
+        writeDeskPublished(userId, id);
         setPublishedId(id);
       }
     } else {
@@ -77,7 +82,7 @@ function SignalsDeskPage() {
   };
 
   const onNewSignal = () => {
-    sessionStorage.removeItem(PUBLISHED_KEY);
+    clearDeskPublished(userId);
     setPublishedId(null);
     setStatus({ state: 'idle', message: '' });
   };

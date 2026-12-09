@@ -84,7 +84,7 @@ function InvitationList({ items, onResend, onRevoke, canRevoke = true, emptyKey 
                 <CopyField label={resolveCopy('tk.invites.newLink')} value={link.register_url} />
               </div>
             ) : null}
-            {errors[row.uuid] ? <p className="tk-alert tk-alert--danger" role="alert">{errors[row.uuid]}</p> : null}
+            {errors[row.uuid] ? <p className="tk-alert tk-alert--danger" role="alert">{resolveCopy(errors[row.uuid])}</p> : null}
           </li>
         );
       })}

@@ -61,7 +61,7 @@ function ClientsPage() {
         }
       />
       {reassignOpen ? (
-        <ReassignIbModal open onClose={() => setReassignOpen(false)} clients={clients} ibs={ibs} />
+        <ReassignIbModal open onClose={() => setReassignOpen(false)} />
       ) : null}
     </>
   );
