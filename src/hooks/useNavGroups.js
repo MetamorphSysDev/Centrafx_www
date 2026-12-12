@@ -6,6 +6,8 @@ import {
   ACCOUNT_NAV_GROUP,
   PLATFORM_NAV_GROUPS,
   IB_NAV_GROUPS,
+  ADMIN_HOME_ITEM,
+  IB_HOME_ITEM,
 } from '@/app/constants/app-constants';
 
 /**
@@ -13,15 +15,21 @@ import {
  * IBs see platform + IB workspace.
  * Clients see platform + account.
  */
+/** Platform groups with a role home placed first in the opening group. */
+function withHome(item) {
+  const [first, ...rest] = PLATFORM_NAV_GROUPS;
+  return [{ ...first, items: [item, ...first.items] }, ...rest];
+}
+
 export function useNavGroups() {
   const { actorType, isAdmin } = useAuth();
 
   return useMemo(() => {
     let groups;
     if (isAdmin || actorType === 'admin' || actorType === 'staff') {
-      groups = [...PLATFORM_NAV_GROUPS, ...ADMIN_NAV_GROUPS, ACCOUNT_NAV_GROUP];
+      groups = [...withHome(ADMIN_HOME_ITEM), ...ADMIN_NAV_GROUPS, ACCOUNT_NAV_GROUP];
     } else if (actorType === 'ib' || actorType === 'signal_provider') {
-      groups = [...PLATFORM_NAV_GROUPS, ...IB_NAV_GROUPS, ACCOUNT_NAV_GROUP];
+      groups = [...withHome(IB_HOME_ITEM), ...IB_NAV_GROUPS, ACCOUNT_NAV_GROUP];
     } else {
       groups = [...PLATFORM_NAV_GROUPS, ACCOUNT_NAV_GROUP];
     }

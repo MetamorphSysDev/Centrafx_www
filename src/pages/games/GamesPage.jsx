@@ -105,7 +105,7 @@ function Leaderboard({ rows }) {
               <div>
                 <strong>{row.name}</strong>
                 <div className="tiny muted">
-                  {row.wins != null ? resolveCopy('games.wins', { n: row.wins }) : row.subtitle || ''}
+                  {row.wins != null ? resolveCopy('games.wins', { n: Number(row.wins) }) : row.subtitle || ''}
                 </div>
               </div>
               <strong className="mono">{row.score ?? 0}</strong>
@@ -149,6 +149,18 @@ function GamesPage() {
         <CandleRound candle={candle} direction={direction} onPredict={onPredict} />
         <Leaderboard rows={leaderboard} />
       </div>
+
+      <section className="plane games-how" aria-labelledby="games-how-title">
+        <h2 id="games-how-title" className="games-how__title">{resolveCopy('games.how')}</h2>
+        <ol className="games-how__steps">
+          {[1, 2, 3].map((n) => (
+            <li key={n}>
+              <span className="games-how__num" aria-hidden="true">{n}</span>
+              <span>{resolveCopy(`games.how.${n}`)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }

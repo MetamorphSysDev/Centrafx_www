@@ -1,23 +1,15 @@
-import { useNavigate } from 'react-router-dom';
-import ResourceListPage from '@/components/pages/ResourceListPage';
-import { fetchSupport } from '@/store/features/support/supportSlice';
-import { SUPPORT_COLUMNS, SUPPORT_SEARCH_KEYS } from './supportColumns';
+import SupportDesk from '@/components/support/SupportDesk';
 import { ROUTES } from '@/app/constants/app-constants';
 
+/** Staff inbox: every ticket, with "Needs reply" first in line. */
 function SupportInboxPage() {
-  const navigate = useNavigate();
-
   return (
-    <ResourceListPage
+    <SupportDesk
+      staff
+      listPath={ROUTES.ADMIN_SUPPORT}
+      ticketPath={ROUTES.ADMIN_SUPPORT_TICKET}
       titleKey="nav.supportInbox"
-      subtitle="supportInbox.subtitle"
-      sliceKey="support"
-      fetchAction={fetchSupport}
-      columns={SUPPORT_COLUMNS}
-      searchKeys={SUPPORT_SEARCH_KEYS}
-      emptyMessage="supportInbox.empty"
-      hideMark
-      onRowClick={(row) => navigate(ROUTES.ADMIN_SUPPORT_TICKET.replace(':uuid', row.uuid || row.id))}
+      subtitleKey="supportInbox.subtitle"
     />
   );
 }

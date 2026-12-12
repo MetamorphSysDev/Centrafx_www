@@ -199,7 +199,14 @@ function SignalsDeskPage() {
             <p className="tk-empty">{resolveCopy('tk.desk.previewEmpty')}</p>
           )}
           <p className="tk-eyebrow tk-delivery__preview">{resolveCopy('tk.desk.wire')}</p>
-          <p className="tk-wire">{buildSignalWireText(preview)}</p>
+          {preview?.instrument ? (
+            <p className="tk-wire">{buildSignalWireText(preview)}</p>
+          ) : (
+            <p className="tk-wire tk-wire--example">
+              <span className="tk-wire__tag">{resolveCopy('tk.desk.wireExampleTag')}</span>
+              {resolveCopy('tk.desk.wireExample')}
+            </p>
+          )}
           <p className="tk-muted tk-small">{resolveCopy('signalsDesk.previewNote')}</p>
         </aside>
       </div>

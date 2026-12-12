@@ -140,17 +140,23 @@ export const searchNetworkUsers = createAsyncThunk(
 
 export const fetchChatMessages = createAsyncThunk(
   'community/fetchMessages',
-  async ({ roomId }, { getState, rejectWithValue }) => {
+  // `before` is the cursor from the previous page: older messages are prepended, not replaced.
+  async ({ roomId, before = null }, { getState, rejectWithValue }) => {
     try {
       const token = getState().auth.data?.accessToken;
       const currentUserId = getState().auth.data?.actor?.uuid || getState().auth.data?.actor?.id;
       const api = cfxApi(token);
-      const response = await api.get(`${API_ROUTES.CHAT_ROOMS}/${roomId}/messages`);
+      const params = { limit: 50, ...(before || {}) };
+      const response = await api.get(`${API_ROUTES.CHAT_ROOMS}/${roomId}/messages`, { params });
       const data = parseApiData(response);
       const items = Array.isArray(data)
         ? data
         : data?.items || data?.messages || data?.rows || [];
       return {
+        roomId,
+        older: Boolean(before),
+        hasMore: Boolean(data?.hasMore),
+        nextCursor: data?.nextCursor || null,
         items: items
           .map((msg) => mapMessage(msg, currentUserId))
           .filter(Boolean)
@@ -196,6 +202,9 @@ const initialState = {
   page: 1,
   pageSize: 15,
   messages: [],
+  messagesHasMore: false,
+  messagesCursor: null,
+  loadingOlder: false,
   activeRoomId: null,
   streamConnected: false,
   members: [],
@@ -279,8 +288,24 @@ const communitySlice = createSlice({
       .addCase(searchNetworkUsers.fulfilled, (state, action) => {
         state.networkUsers = action.payload;
       })
+      .addCase(fetchChatMessages.pending, (state, action) => {
+        if (action.meta.arg?.before) state.loadingOlder = true;
+      })
+      .addCase(fetchChatMessages.rejected, (state) => {
+        state.loadingOlder = false;
+      })
       .addCase(fetchChatMessages.fulfilled, (state, action) => {
-        state.messages = action.payload.items;
+        const { items, older, hasMore, nextCursor, roomId } = action.payload;
+        if (roomId && state.activeRoomId && roomId !== state.activeRoomId) return;
+        if (older) {
+          const known = new Set(state.messages.map((m) => m.id));
+          state.messages = [...items.filter((m) => !known.has(m.id)), ...state.messages];
+        } else {
+          state.messages = items;
+        }
+        state.messagesHasMore = hasMore;
+        state.messagesCursor = nextCursor;
+        state.loadingOlder = false;
       })
       .addCase(sendChatMessage.fulfilled, (state, action) => {
         if (!action.payload) return;

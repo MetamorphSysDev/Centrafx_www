@@ -3,7 +3,7 @@ import ResourceListPage from '@/components/pages/ResourceListPage';
 import StatusBadge from '@/components/common/StatusBadge';
 import { formatDateTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
-import { ROUTES } from '@/app/constants/app-constants';
+import { ACCOUNT_STATUS, API_ROUTES, ROUTES } from '@/app/constants/app-constants';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { fetchUsers } from '@/store/features/users/usersSlice';
 
@@ -41,20 +41,16 @@ const USER_COLUMNS = [
   },
 ];
 
+// Filters run on the server, so they hold at any size (they used to filter only the loaded page).
 const USER_FILTERS = [
   { id: 'all', labelKey: 'users.filter.all' },
-  { id: 'active', labelKey: 'users.filter.active' },
-  { id: 'pending', labelKey: 'users.filter.pending' },
+  { id: ACCOUNT_STATUS.ACTIVE, labelKey: 'status.active' },
+  { id: ACCOUNT_STATUS.PENDING_VERIFICATION, labelKey: 'status.pending_verification' },
+  { id: ACCOUNT_STATUS.SUSPENDED, labelKey: 'status.suspended' },
 ];
 
-function userKpis(items, total) {
-  const active = items.filter((row) => String(row.status).toLowerCase() === 'active').length;
-  const pending = items.filter((row) => String(row.status).toLowerCase() === 'pending').length;
-  const kpis = [
-    { labelKey: 'users.kpi.total', value: total || items.length },
-    { labelKey: 'users.kpi.active', value: active },
-  ];
-  return pending ? [...kpis, { labelKey: 'users.filter.pending', value: pending }] : kpis;
+function userFilterParams(filter) {
+  return filter === 'all' ? {} : { account_status: filter };
 }
 
 function UsersPage() {
@@ -76,14 +72,10 @@ function UsersPage() {
       createLabelKey="users.create"
       createPermission={DATA_PERMISSIONS.USER_CREATE}
       searchPlaceholder="users.searchPlaceholder"
-      searchKeys={['name', 'email', 'role', 'status']}
       onRowClick={openUser}
-      getKpis={userKpis}
       filters={USER_FILTERS}
-      filterItem={(row, filter) => {
-        if (filter === 'all') return true;
-        return String(row.status || '').toLowerCase() === filter;
-      }}
+      serverFilterParams={userFilterParams}
+      countEndpoint={API_ROUTES.ADMIN_USERS}
     />
   );
 }

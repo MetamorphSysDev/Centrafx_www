@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
+import { useLocale } from '@/i18n/useLocale';
 import Button from '@/components/common/Button';
 import { cfxApi } from '@/utils/api/clients';
 import { API_ROUTES } from '@/app/constants/app-constants';
@@ -47,6 +48,21 @@ function SettingsPage() {
   });
   const [initial, setInitial] = useState(null);
   const [appearance, setAppearance] = useState(theme);
+  const { locale, setLocale } = useLocale();
+  const [resetState, setResetState] = useState('idle');
+
+  const sendResetLink = async () => {
+    if (!actor?.email) return;
+    setResetState('sending');
+    try {
+      await cfxApi(accessToken).post(API_ROUTES.AUTH_FORGOT_PASSWORD, { email: actor.email });
+      setResetState('sent');
+      dispatch(triggerSuccessNotification('settings.passwordSentToast'));
+    } catch {
+      setResetState('idle');
+      dispatch(triggerErrorNotification('common.tryAgain'));
+    }
+  };
   const [inAppAlerts, setInAppAlerts] = useState(true);
   const [emailAlerts, setEmailAlerts] = useState(false);
   const [pushAlerts, setPushAlerts] = useState(false);
@@ -229,17 +245,43 @@ function SettingsPage() {
             onChange={set('phone')} autoComplete="tel" maxLength={40} />
           <TextInput label="settings.email" name="email" value={actor?.email || ''} disabled
             helpText="settings.emailLocked" />
+        </section>
 
-          <SelectField
-            label="settings.appearance"
-            name="appearance"
-            value={appearance}
-            onChange={(e) => setAppearance(e.target.value)}
-            options={[
-              { value: 'dark', labelKey: 'settings.themeDark' },
-              { value: 'light', labelKey: 'settings.themeLight' },
-            ]}
-          />
+        <section className="plane settings-grid__section" aria-labelledby="settings-prefs-title">
+          <h2 id="settings-prefs-title" className="section-head__title">{resolveCopy('settings.preferences')}</h2>
+          <div className="settings-grid__row">
+            <SelectField
+              label="settings.appearance"
+              name="appearance"
+              value={appearance}
+              onChange={(e) => setAppearance(e.target.value)}
+              options={[
+                { value: 'dark', labelKey: 'settings.themeDark' },
+                { value: 'light', labelKey: 'settings.themeLight' },
+              ]}
+            />
+            <SelectField
+              label="settings.language"
+              name="language"
+              value={locale}
+              onChange={(e) => setLocale(e.target.value)}
+              helpText="settings.languageHelp"
+              options={[
+                { value: 'en', labelKey: 'settings.languageEn' },
+                { value: 'ar', labelKey: 'settings.languageAr' },
+              ]}
+            />
+          </div>
+        </section>
+
+        <section className="plane settings-grid__section" aria-labelledby="settings-security-title">
+          <h2 id="settings-security-title" className="section-head__title">{resolveCopy('settings.security')}</h2>
+          <p className="tiny">{resolveCopy('settings.passwordHelp', { email: actor?.email || '' })}</p>
+          <div>
+            <Button type="button" variant="secondary" size="sm" loading={resetState === 'sending'} disabled={!actor?.email || resetState === 'sent'} onClick={sendResetLink}>
+              {resolveCopy(resetState === 'sent' ? 'settings.passwordSent' : 'settings.passwordSend')}
+            </Button>
+          </div>
         </section>
 
         <section className="plane settings-grid__section" aria-labelledby="settings-alerts-title">
@@ -283,7 +325,13 @@ function SettingsPage() {
             <i aria-hidden="true" />
           </button>
           <p className="tiny settings-push-status" role="status">
-            {resolveCopy(pushStatusKey)}
+            {resolveCopy(
+              !pushAlerts
+                ? 'settings.pushStatus.prefOff'
+                : pushStatusKey === 'settings.pushStatus.prefOff'
+                  ? 'settings.pushStatus.needSubscribe'
+                  : pushStatusKey
+            )}
           </p>
         </section>
 

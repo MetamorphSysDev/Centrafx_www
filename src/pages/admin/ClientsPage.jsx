@@ -177,6 +177,11 @@ function ClientsPage() {
         actions={actions}
         filters={STATUS_FILTERS}
         serverFilterParams={serverFilterParams}
+        countEndpoint={API_ROUTES.ADMIN_CLIENTS}
+        countParams={{
+          ...(ibFilter === 'none' ? { unassigned: 'true' } : ibFilter ? { ib_user_uuid: ibFilter } : {}),
+          ...(brokerFilter ? { broker_uuid: brokerFilter } : {}),
+        }}
         emptyMessage="clients.empty"
         onRowClick={(row) => setProfileFor(row)}
         secondaryAction={

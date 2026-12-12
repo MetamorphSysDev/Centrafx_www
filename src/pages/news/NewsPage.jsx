@@ -8,6 +8,8 @@ import { NEWS_INSTRUMENT_FILTERS, NEWS_SECTION_TABS } from '@/app/constants/app-
 import { normalizeNewsList } from '@/utils/news/normalizeNews';
 import { formatBeirutDateTime, formatRelativeTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { summaryWithoutTitle } from '@/utils/helpers/format';
+import SkeletonList from '@/components/common/SkeletonList';
 
 function Dateline({ item }) {
   return (
@@ -40,7 +42,9 @@ function Story({ item, lead = false }) {
           <strong>{resolveCopy('news.correction')}</strong> {item.correction}
         </p>
       ) : null}
-      {item.summary ? <p className="story__summary">{item.summary}</p> : null}
+      {summaryWithoutTitle(item.title, item.summary) ? (
+        <p className="story__summary">{summaryWithoutTitle(item.title, item.summary)}</p>
+      ) : null}
       <SourceLink url={item.url} />
     </article>
   );
@@ -107,7 +111,7 @@ function NewsPage() {
           ) : null}
         </div>
       ) : loading ? (
-        <p className="empty-line muted">{resolveCopy('common.loading')}</p>
+        <SkeletonList rows={4} />
       ) : (
         <div className="plane">
           <EmptyState title="news.empty" description="news.emptyBody" />

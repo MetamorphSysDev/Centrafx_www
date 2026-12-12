@@ -18,10 +18,11 @@ import { INVITATION_COLUMNS } from './invitationColumns';
 
 const STATUS_FILTERS = [
   { id: 'all', labelKey: 'clients.filter.all' },
-  { id: 'pending', labelKey: 'status.pending' },
+  // "pending" and "expired" are split in the browser by expiry date, so the server has no exact count
+  { id: 'pending', labelKey: 'status.pending', noCount: true },
   { id: 'accepted', labelKey: 'status.accepted' },
   { id: 'revoked', labelKey: 'status.revoked' },
-  { id: 'expired', labelKey: 'status.expired' },
+  { id: 'expired', labelKey: 'status.expired', noCount: true },
 ];
 
 const ROLE_OPTIONS = ['client', 'ib', 'staff', 'signal_provider', 'admin'].map((role) => ({
@@ -95,6 +96,8 @@ function InvitationsPage() {
         actions={actions}
         filters={STATUS_FILTERS}
         serverFilterParams={serverFilterParams}
+        countEndpoint={API_ROUTES.ADMIN_INVITATIONS}
+        countParams={role ? { invite_role: role } : {}}
         filterItem={(row, filter) => {
           if (filter === 'pending') return isOpen(row);
           if (filter === 'expired') return row.status === 'pending' && !isOpen(row);
