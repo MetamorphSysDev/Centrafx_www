@@ -454,7 +454,11 @@ export const QUEST_MISSIONS = Object.freeze([
 export function readQuest() {
   try {
     const raw = JSON.parse(localStorage.getItem(QUEST_KEY) || 'null');
-    if (raw && Array.isArray(raw.done)) return raw;
+    if (raw && Array.isArray(raw.done)) {
+      const known = new Set(QUEST_MISSIONS.map((m) => m.id));
+      const done = raw.done.filter((id) => known.has(id));
+      return { done, badges: Array.isArray(raw.badges) ? raw.badges.filter((id) => known.has(id)) : [...done] };
+    }
   } catch {
     /* fall through */
   }

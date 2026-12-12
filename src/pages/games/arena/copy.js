@@ -219,6 +219,7 @@ const EN = {
   'arena.limit.body': 'You have used today’s {n} attempts at {game}.',
   'arena.limit.reset': 'New attempts in {h}h {m}m.',
   'arena.limit.done': 'That was today’s last attempt.',
+  'arena.limit.used': 'You’ve used today’s {total} tries.',
   'arena.limit.left': '{n} of {total} tries left today',
   'arena.preview': 'Preview mode. Only clients earn points, use daily attempts and appear in the ranking.',
   'banner.eyebrow': 'Trading Arena',
@@ -285,6 +286,13 @@ const EN = {
   'chip.missions': '{done} of 5 missions',
   'chip.boss': 'Ends with the Final Boss',
   'hub.previewCta': 'Preview the games',
+  'banner.monthly.done': 'You’ve played all of today’s rounds. New rounds {reset}.',
+  'banner.monthly.ctaWeekly': 'Enter Friday Close',
+  'game.meta.weeklyIn': 'Entered · edit until Friday 23:00',
+  'chip.bossLeft': 'Boss: {n} of {total} tries left',
+  'arena.resetIn': 'in {h}h {m}m',
+  'hub.outCta': 'Back tomorrow',
+  'arena.leaderboard.emptyBodyIb': 'Clients compete on one global ranking, shown by username. It goes live with the server engine.',
 };
 
 const AR = {
@@ -504,6 +512,7 @@ const AR = {
   'arena.limit.body': 'استُخدمت محاولات اليوم ({n}) في {game}.',
   'arena.limit.reset': 'محاولات جديدة بعد {h} س {m} د.',
   'arena.limit.done': 'كانت هذه آخر محاولة لليوم.',
+  'arena.limit.used': 'استخدمت محاولات اليوم الـ{total}.',
   'arena.limit.left': 'تبقّى {n} من {total} محاولات اليوم',
   'arena.preview': 'وضع المعاينة. العملاء فقط يكسبون النقاط ولهم محاولات يومية ويظهرون في الترتيب.',
   'banner.eyebrow': 'ساحة التداول',
@@ -570,6 +579,13 @@ const AR = {
   'chip.missions': '{done} من 5 مهمات',
   'chip.boss': 'تنتهي بالزعيم الأخير',
   'hub.previewCta': 'معاينة الألعاب',
+  'banner.monthly.done': 'لعبت كل جولات اليوم. جولات جديدة {reset}.',
+  'banner.monthly.ctaWeekly': 'شارك في إغلاق الجمعة',
+  'game.meta.weeklyIn': 'تمت المشاركة · التعديل حتى الجمعة 23:00',
+  'chip.bossLeft': 'الزعيم: تبقّى {n} من {total}',
+  'arena.resetIn': 'بعد {h} س {m} د',
+  'hub.outCta': 'عُد غدًا',
+  'arena.leaderboard.emptyBodyIb': 'يتنافس العملاء في ترتيب عالمي واحد يظهر باسم المستخدم. يبدأ العمل مع محرّك الخادم.',
 };
 
 const TABLES = { en: EN, ar: AR };
