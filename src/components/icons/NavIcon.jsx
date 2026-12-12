@@ -82,6 +82,28 @@ const ICONS = {
       <path d="M3 10h18M7 14h4" />
     </>
   ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
+    </>
+  ),
+  candles: (
+    <>
+      <path d="M7 4v3M7 15v5M17 3v4M17 14v4" />
+      <rect x="4.5" y="7" width="5" height="8" rx="1" />
+      <rect x="14.5" y="7" width="5" height="7" rx="1" />
+    </>
+  ),
+  desk: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="9" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="5" rx="1.5" />
+      <rect x="13.5" y="11.5" width="7" height="9" rx="1.5" />
+      <rect x="3.5" y="15.5" width="7" height="5" rx="1.5" />
+    </>
+  ),
+  arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
 };
 
 // Aliases used across nav / account menus

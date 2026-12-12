@@ -4,8 +4,9 @@ import { getLocale, subscribeLocale } from '@/i18n/locale';
 const LocaleContext = createContext(getLocale());
 
 /**
- * Re-renders the tree when the language changes without remounting (preserves drafts/modals).
- * resolveCopy() still reads the module locale; this context forces React to refresh labels.
+ * Remounts the app tree when the language changes. resolveCopy() reads the module locale, and most
+ * components (header, sidebar, route pages) never re-render on a context change alone, so a plain
+ * re-render left the chrome in the old language. Redux state lives outside the tree and survives.
  */
 function LocaleRoot({ children }) {
   const [locale, setLocaleState] = useState(getLocale);
@@ -13,7 +14,7 @@ function LocaleRoot({ children }) {
   const value = useMemo(() => locale, [locale]);
   return (
     <LocaleContext.Provider value={value}>
-      <div className="locale-root" lang={locale} data-locale={locale}>
+      <div key={locale} className="locale-root" lang={locale} data-locale={locale}>
         {children}
       </div>
     </LocaleContext.Provider>

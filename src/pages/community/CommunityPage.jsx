@@ -13,14 +13,20 @@ import {
 } from '@/store/features/community/communitySlice';
 import { useAuth } from '@/hooks/useAuth';
 import { useChatStream } from '@/hooks/useChatStream';
-import { formatRelativeTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/common/Button';
+import PageHeader from '@/components/common/PageHeader';
 import EmptyState from '@/components/common/EmptyState';
+import ChatStream from '@/components/chat/ChatStream';
+import MemberPanel from '@/components/chat/MemberPanel';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { API_ROUTES, CHAT_ACTOR_TYPES } from '@/app/constants/app-constants';
 import { cfxApi } from '@/utils/api/clients';
 import { parseApiData } from '@/utils/helpers/api';
+import { ArenaChatCard, ArenaChatStrip } from '@/pages/games/arena/ArenaBanner';
+import { isArenaRoom } from '@/pages/games/arena/banner';
+import { t } from '@/pages/games/arena/copy';
 
 const PAIR_RE = /(\b(?:EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)\b(?:\s[\d.]+)?)/gi;
 const PAIR_TEST = /^(EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)/i;
@@ -118,7 +124,7 @@ function UserPickerList({
 
 function CommunityRoom() {
   const dispatch = useDispatch();
-  const { accessToken, actor } = useAuth();
+  const { accessToken, actor, actorType } = useAuth();
   const currentUserId = actor?.uuid || actor?.id;
   const {
     items: rooms,
@@ -127,8 +133,16 @@ function CommunityRoom() {
     streamConnected,
     loading,
     members,
+    membersLoading,
     networkUsers,
+    messagesHasMore,
+    messagesCursor,
+    loadingOlder,
   } = useSelector((state) => state.community);
+  // the member list sits beside the conversation on wide screens and opens as a panel elsewhere
+  const wide = useMediaQuery('(min-width: 1280px)');
+  const [membersOpen, setMembersOpen] = useState(false);
+  const showMembers = wide ? !membersOpen : membersOpen; // on wide screens the toggle hides it
 
   const [draft, setDraft] = useState('');
   const [pendingMentions, setPendingMentions] = useState([]);
@@ -192,6 +206,7 @@ function CommunityRoom() {
 
   const roomId = activeRoomId || roomList[0]?.id;
   const activeRoom = roomList.find((room) => room.id === roomId) || roomList[0];
+  const arenaRoom = isArenaRoom(activeRoom);
 
   useEffect(() => {
     if (roomList.length && !activeRoomId) {
@@ -238,7 +253,8 @@ function CommunityRoom() {
     () =>
       (messages || []).map((msg) => ({
         id: msg.id,
-        authorName: msg.me ? 'You' : msg.authorName || 'Trader',
+        authorName: msg.authorName || resolveCopy('chat.trader'),
+        senderId: msg.senderUserId || msg.authorId,
         roleTag: msg.sender?.role || msg.author?.roleTag || msg.roleTag,
         body: msg.body,
         createdAt: msg.createdAt,
@@ -391,13 +407,17 @@ function CommunityRoom() {
   };
 
   const memberIds = (members || []).map((m) => m.id || m.userUuid);
+  const roleLabel = (role) => (KNOWN_ROLES.has(role) ? resolveCopy(`users.role.${role}`) : role);
+  const loadOlder = useCallback(() => {
+    if (roomId && messagesCursor) dispatch(fetchChatMessages({ roomId, before: messagesCursor }));
+  }, [dispatch, roomId, messagesCursor]);
 
   return (
     <div className="page page--community">
       <div className="page-head">
         <div>
           <h1 className="display display--page">{resolveCopy('community.title')}</h1>
-          <p>{resolveCopy('community.dek')}</p>
+          <p>{resolveCopy(actorType === 'ib' ? 'community.dekIb' : 'community.dek')}</p>
         </div>
         <div className="directory-actions-inline">
           {telegramUrl ? (
@@ -417,7 +437,7 @@ function CommunityRoom() {
         </div>
       </div>
 
-      <div className={`chat${roomList.length <= 1 ? ' chat--single-room' : ''}`}>
+      <div className={`chat${roomList.length <= 1 ? ' chat--single-room' : ''}${showMembers && roomId ? ' chat--with-members' : ''}`}>
         <div className="rooms" aria-label={resolveCopy('community.rooms')}>
           {roomList.length ? (
             roomList.map((room) => (
@@ -441,42 +461,60 @@ function CommunityRoom() {
         <div className="chat-main">
           <div className="chat-head">
             <div>
-              <strong>{activeRoom?.name || 'Chat'}</strong>
+              <strong dir="auto">{activeRoom?.name || 'Chat'}</strong>
               <span className={`chat-head__status${streamConnected ? ' chat-head__status--live' : ''}`}>
                 <span className="chat-head__dot" aria-hidden="true" />
                 {resolveCopy(streamConnected ? 'community.live' : 'community.reconnecting')}
-                {activeRoom?.memberCount != null ? ` · ${memberCountLabel(activeRoom.memberCount)}` : ''}
               </span>
             </div>
             {roomId ? (
-              <Button variant="ghost" size="sm" onClick={openAddModal}>
-                {resolveCopy('community.addPeople')}
-              </Button>
+              <div className="chat-head__actions">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setMembersOpen((v) => !v)}
+                  aria-pressed={showMembers}
+                >
+                  {resolveCopy('chat.membersCount', { n: activeRoom?.memberCount ?? (members || []).length })}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={openAddModal}>
+                  {resolveCopy('community.addPeople')}
+                </Button>
+              </div>
             ) : null}
           </div>
+          {arenaRoom ? <ArenaChatStrip /> : null}
 
-          <div className={`msgs${stream.length ? '' : ' msgs--empty'}`}>
-            {stream.length ? (
-              stream.map((msg) => (
-                <div key={msg.id} className={`msg${msg.me ? ' msg--me' : ''}`}>
-                  <div className="who">
-                    {msg.authorName}
-                    {msg.roleTag ? <span className="role-tag">{KNOWN_ROLES.has(msg.roleTag) ? resolveCopy(`users.role.${msg.roleTag}`) : msg.roleTag}</span> : null}
-                  </div>
+          {stream.length ? (
+            <ChatStream
+              roomId={roomId}
+              messages={stream}
+              hasMore={messagesHasMore}
+              loadingOlder={loadingOlder}
+              onLoadOlder={loadOlder}
+              roleLabel={roleLabel}
+              renderBody={(msg) => msg.metadata?.arenaCard ? (
+                <ArenaChatCard card={msg.metadata.arenaCard} />
+              ) : (
+                <>
                   {msg.buyIdea ? <span className="badge badge--buy">{resolveCopy('community.buyIdea')}</span> : null}{' '}
-                  <span className="msg__body" dir="auto">{renderMessageBody(msg.body, msg.metadata?.mentions, currentUserId)}</span>
-                  <div className="when">{formatRelativeTime(msg.createdAt)}</div>
-                </div>
-              ))
-            ) : (
-              loading ? (
+                  {renderMessageBody(msg.body, msg.metadata?.mentions, currentUserId)}
+                </>
+              )}
+            />
+          ) : (
+            <div className="msgs msgs--empty">
+              {loading ? (
                 <p className="muted">{resolveCopy('common.loading')}</p>
               ) : (
                 <EmptyState compact title="community.emptyTitle" description="community.emptyBody" />
-              )
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
+          {arenaRoom ? (
+            <p className="chat-readonly">{t('banner.room.readonly')}</p>
+          ) : (
           <form className="composer" onSubmit={onSend}>
             <div className="composer__input-wrap">
               {mentionOpen && mentionCandidates.length ? (
@@ -513,7 +551,17 @@ function CommunityRoom() {
               {resolveCopy('community.send')}
             </Button>
           </form>
+          )}
         </div>
+        {showMembers && roomId ? (
+          <MemberPanel
+            members={members}
+            loading={membersLoading}
+            roleLabel={roleLabel}
+            currentUserId={currentUserId}
+            onClose={() => setMembersOpen(!wide)}
+          />
+        ) : null}
       </div>
 
       <Modal
@@ -611,6 +659,7 @@ function CommunityPage() {
   if (!CHAT_ACTOR_TYPES.includes(actorType)) {
     return (
       <div className="page">
+        <PageHeader title="community.title" />
         <EmptyState title="community.unavailableTitle" description="community.unavailableBody" />
       </div>
     );

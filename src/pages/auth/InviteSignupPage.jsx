@@ -144,7 +144,14 @@ function InviteSignupPage() {
       aside={<InviteAside preview={preview} />}
     >
       {redirecting || preview.status === 'loading' ? <p className="tk-empty">{resolveCopy('common.loading')}</p> : null}
-      {!redirecting && preview.status === 'missing' ? <Alert variant="warning">auth.inviteMissingToken</Alert> : null}
+      {!redirecting && preview.status === 'missing' ? (
+        <>
+          <Alert variant="warning">auth.inviteMissingToken</Alert>
+          <Link to={ROUTES.LOGIN} className="auth-form__link auth-form__link--back">
+            {resolveCopy('auth.backToSignIn')}
+          </Link>
+        </>
+      ) : null}
       {!redirecting && closed ? (
         <ClosedInvite status={preview.status} />
       ) : !redirecting && preview.status !== 'loading' && preview.status !== 'missing' ? (

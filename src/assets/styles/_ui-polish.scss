@@ -316,7 +316,8 @@
 }
 
 .announcements-telegram {
-  margin-bottom: var(--space-4);
+  // Sits under the announcements list: a page setting, not the page's subject.
+  margin-top: var(--space-5);
 }
 
 .announcements-telegram__row {
@@ -328,6 +329,19 @@
 .announcements-telegram__row .form-field {
   flex: 1 1 16rem;
   min-width: 0;
+  margin: 0;
+}
+
+// The section title labels the field, so input and Save share one baseline and one height.
+.announcements-telegram__row {
+  align-items: stretch;
+  margin-top: var(--space-3);
+
+  > .btn {
+    align-self: stretch;
+    min-height: 0;
+    height: auto;
+  }
 }
 
 // ---------- main: announcements ----------

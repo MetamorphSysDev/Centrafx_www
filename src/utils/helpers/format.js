@@ -18,3 +18,20 @@ export function greetingTimeOfDay(date = new Date()) {
   if (hour < 17) return 'afternoon';
   return 'evening';
 }
+
+/**
+ * A summary without the headline repeated at its start. Feeds often send "Title. Title continued…";
+ * returns null when nothing is left beyond the headline.
+ */
+export function summaryWithoutTitle(title, summary) {
+  const text = String(summary || '').trim();
+  const head = String(title || '').trim();
+  if (!text) return null;
+  if (!head) return text;
+  if (text === head) return null;
+  if (text.toLowerCase().startsWith(head.toLowerCase())) {
+    const rest = text.slice(head.length).replace(/^[\s.,:;—–-]+/, '').trim();
+    return rest || null;
+  }
+  return text;
+}

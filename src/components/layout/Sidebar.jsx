@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useVisibleNavGroups } from '@/hooks/useNavGroups';
@@ -7,30 +7,47 @@ import BrandMark from '@/components/brand/BrandMark';
 import { findActiveNavItem } from '@/utils/nav/findActiveNavItem';
 import { resolveCopy } from '@/utils/helpers/copy';
 
-/** Dock labels for nav items whose full label does not fit the 88px rail. */
-const SHORT_LABELS = {
-  'nav.calendar': 'nav.short.calendar',
-  'nav.announcements': 'nav.short.announcements',
-  'nav.systemNotifications': 'nav.short.systemNotifications',
-  'nav.subscriptions': 'nav.short.subscriptions',
-  'nav.supportInbox': 'nav.short.supportInbox',
-  'nav.invitations': 'nav.short.invitations',
-  'nav.myClients': 'nav.short.myClients',
-  'nav.signalsDesk': 'nav.short.signalsDesk',
-  'nav.ibChat': 'nav.short.ibCommunity',
-  'nav.ibSupport': 'nav.short.ibSupport',
-};
-
 function Sidebar({ isOpen, onClose, expanded, onToggleExpanded }) {
   const groups = useVisibleNavGroups();
   const { pathname } = useLocation();
   const activePath = findActiveNavItem(groups, pathname)?.path ?? null;
   const navRef = useRef(null);
   const isDock = !expanded && !isOpen;
+  const [tip, setTip] = useState(null);
+
+  // Collapsed rail: show the item's name beside it on hover or keyboard focus.
+  const showTip = useCallback(
+    (event) => {
+      if (!isDock) return;
+      const el = event.currentTarget;
+      const label = el.getAttribute('data-tip');
+      if (!label) return;
+      const rect = el.getBoundingClientRect();
+      setTip({ label, top: rect.top + rect.height / 2 });
+    },
+    [isDock]
+  );
+  const hideTip = useCallback(() => setTip(null), []);
+
+  useEffect(() => {
+    if (!isDock) setTip(null);
+  }, [isDock]);
 
   useEffect(() => {
     navRef.current?.querySelector('.sidebar__link--active')?.scrollIntoView({ block: 'nearest' });
   }, [activePath]);
+
+  // "[" collapses or expands the sidebar, unless you are typing.
+  useEffect(() => {
+    const onKey = (event) => {
+      const tag = event.target?.tagName;
+      if (event.key !== '[' || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return;
+      onToggleExpanded?.();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onToggleExpanded]);
 
   return (
     <>
@@ -55,17 +72,7 @@ function Sidebar({ isOpen, onClose, expanded, onToggleExpanded }) {
             >
               <span aria-hidden="true">×</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              className="sidebar__collapse"
-              onClick={onToggleExpanded}
-              aria-label={resolveCopy(expanded ? 'common.collapseMenu' : 'common.expandMenu')}
-              title={resolveCopy(expanded ? 'common.collapseMenu' : 'common.expandMenu')}
-            >
-              <span className="tk-arrow" aria-hidden="true">{expanded ? '‹' : '›'}</span>
-            </button>
-          )}
+          ) : null}
         </div>
 
         <nav className="sidebar__nav" ref={navRef} aria-label={resolveCopy('common.mainNavigation')}>
@@ -76,24 +83,57 @@ function Sidebar({ isOpen, onClose, expanded, onToggleExpanded }) {
               activePath={activePath}
               isDock={isDock}
               onNavigate={onClose}
+              tipHandlers={{ onMouseEnter: showTip, onFocus: showTip, onMouseLeave: hideTip, onBlur: hideTip }}
             />
           ))}
         </nav>
+
+        {!isOpen ? (
+          <div className="sidebar__foot">
+            <button
+              type="button"
+              className="sidebar__toggle"
+              onClick={onToggleExpanded}
+              aria-expanded={expanded}
+              aria-keyshortcuts="["
+              data-tip={isDock ? resolveCopy('common.expandMenu') : undefined}
+              onMouseEnter={showTip}
+              onFocus={showTip}
+              onMouseLeave={hideTip}
+              onBlur={hideTip}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true" className="sidebar__toggle-icon">
+                <rect x="2.5" y="3.5" width="15" height="13" rx="3" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M7.5 3.5v13" stroke="currentColor" strokeWidth="1.5" />
+                <path d={expanded ? 'm13 8-2 2 2 2' : 'm11 8 2 2-2 2'} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className="sidebar__link-label">
+                {resolveCopy(expanded ? 'common.collapseMenu' : 'common.expandMenu')}
+              </span>
+              <kbd className="sidebar__kbd" aria-hidden="true">[</kbd>
+            </button>
+          </div>
+        ) : null}
       </aside>
+      {tip ? (
+        <div className="sidebar-tip" style={{ top: tip.top }} aria-hidden="true">
+          {tip.label}
+        </div>
+      ) : null}
     </>
   );
 }
 
-function SidebarNavGroup({ group, activePath, isDock, onNavigate }) {
+function SidebarNavGroup({ group, activePath, isDock, onNavigate, tipHandlers }) {
   return (
     <div className="sidebar__group">
-      <p className="sidebar__group-title">{resolveCopy(group.titleKey)}</p>
+      <p className="sidebar__group-title">
+        <span>{resolveCopy(group.titleKey)}</span>
+      </p>
       <ul className="sidebar__list">
         {group.items.map((item) => {
           const isActive = item.path === activePath;
           const label = resolveCopy(item.labelKey);
-          const shortKey = SHORT_LABELS[item.labelKey];
-          const visibleLabel = isDock && shortKey ? resolveCopy(shortKey) : label;
           return (
             <li key={`${item.path}-${item.labelKey}`}>
               <NavLink
@@ -101,12 +141,15 @@ function SidebarNavGroup({ group, activePath, isDock, onNavigate }) {
                 end={item.end}
                 className={clsx('sidebar__link', isActive && 'sidebar__link--active')}
                 aria-current={isActive ? 'page' : undefined}
-                aria-label={visibleLabel !== label ? label : undefined}
-                title={isDock ? label : undefined}
-                onClick={onNavigate}
+                data-tip={isDock ? label : undefined}
+                {...tipHandlers}
+                onClick={(event) => {
+                  tipHandlers?.onMouseLeave?.();
+                  onNavigate?.(event);
+                }}
               >
                 <NavIcon name={item.icon} />
-                <span className="sidebar__link-label">{visibleLabel}</span>
+                <span className="sidebar__link-label">{label}</span>
               </NavLink>
             </li>
           );

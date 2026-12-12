@@ -41,9 +41,12 @@ export const ROUTES = {
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password/:token',
   MAIN: '/main',
+  ADMIN_HOME: '/admin/home',
+  IB_HOME: '/ib/home',
   NEWS: '/news',
   CALENDAR: '/calendar',
   ANALYSIS: '/analysis',
+  MARKETS: '/markets',
   SIGNALS: '/signals',
   COMMUNITY: '/community',
   GAMES: '/games',
@@ -72,6 +75,7 @@ export const ROUTES = {
   IB_SIGNALS_DESK: '/ib/signals-desk',
   IB_COMMUNITY: '/ib/community',
   IB_SUPPORT: '/ib/support',
+  IB_SUPPORT_TICKET: '/ib/support/:uuid',
   FORBIDDEN: '/403',
   NOT_FOUND: '/404',
 };
@@ -88,6 +92,7 @@ export const API_ROUTES = {
   AUTH_VERIFY_EMAIL: '/auth/verify-email',
   HEALTH: '/health',
   MAIN_DASHBOARD: '/main',
+  MARKET_QUOTES: '/market/quotes',
   NEWS: '/news',
   NEWS_BREAKING: '/news',
   CALENDAR: '/calendar/events',
@@ -248,35 +253,21 @@ export const CHAT_ACTOR_TYPES = ['ib', 'client'];
 
 export const PLATFORM_NAV_GROUPS = [
   {
-    titleKey: 'nav.group.overview',
+    titleKey: 'nav.group.desk',
     items: [
       { path: ROUTES.MAIN, labelKey: 'nav.main', icon: 'home', end: true },
+      { path: ROUTES.SIGNALS, labelKey: 'nav.signals', icon: 'signal' },
+      { path: ROUTES.COMMUNITY, labelKey: 'nav.chat', icon: 'chat', actorTypes: CHAT_ACTOR_TYPES },
+      { path: ROUTES.GAMES, labelKey: 'nav.games', icon: 'game' },
     ],
   },
   {
     titleKey: 'nav.group.markets',
     items: [
+      { path: ROUTES.MARKETS, labelKey: 'nav.markets', icon: 'candles' },
+      { path: ROUTES.ANALYSIS, labelKey: 'nav.analysis', icon: 'chart' },
       { path: ROUTES.NEWS, labelKey: 'nav.news', icon: 'news' },
       { path: ROUTES.CALENDAR, labelKey: 'nav.calendar', icon: 'calendar' },
-      { path: ROUTES.ANALYSIS, labelKey: 'nav.analysis', icon: 'chart' },
-    ],
-  },
-  {
-    titleKey: 'nav.group.trading',
-    items: [
-      { path: ROUTES.SIGNALS, labelKey: 'nav.signals', icon: 'signal' },
-    ],
-  },
-  {
-    titleKey: 'nav.group.community',
-    items: [
-      { path: ROUTES.COMMUNITY, labelKey: 'nav.chat', icon: 'chat', actorTypes: CHAT_ACTOR_TYPES },
-    ],
-  },
-  {
-    titleKey: 'nav.group.games',
-    items: [
-      { path: ROUTES.GAMES, labelKey: 'nav.games', icon: 'game' },
     ],
   },
 ];
@@ -290,16 +281,13 @@ export const ACCOUNT_NAV_GROUP = {
 /** @deprecated Prefer PLATFORM_NAV_GROUPS + ACCOUNT_NAV_GROUP */
 export const CLIENT_NAV_GROUPS = [...PLATFORM_NAV_GROUPS, ACCOUNT_NAV_GROUP];
 
+/** The role home leads the first sidebar group for the people who run the desk. */
+export const ADMIN_HOME_ITEM = { path: ROUTES.ADMIN_HOME, labelKey: 'nav.operations', icon: 'desk' };
+export const IB_HOME_ITEM = { path: ROUTES.IB_HOME, labelKey: 'nav.myDesk', icon: 'desk' };
+
 export const ADMIN_NAV_GROUPS = [
   {
-    titleKey: 'nav.group.access',
-    items: [
-      { path: ROUTES.ADMIN_USERS, labelKey: 'nav.users', icon: 'users', permission: DATA_PERMISSIONS.USER_LIST },
-      { path: ROUTES.ADMIN_ROLES, labelKey: 'nav.roles', icon: 'role', permission: DATA_PERMISSIONS.ROLE_LIST },
-    ],
-  },
-  {
-    titleKey: 'nav.group.crm',
+    titleKey: 'nav.group.people',
     items: [
       { path: ROUTES.ADMIN_IBS, labelKey: 'nav.ibs', icon: 'broker', permission: DATA_PERMISSIONS.IB_LIST },
       {
@@ -309,6 +297,13 @@ export const ADMIN_NAV_GROUPS = [
         anyPermissions: [DATA_PERMISSIONS.CLIENT_LIST, DATA_PERMISSIONS.CLIENT_REASSIGN_IB],
       },
       { path: ROUTES.ADMIN_INVITATIONS, labelKey: 'nav.invitations', icon: 'mail', permission: DATA_PERMISSIONS.INVITATION_LIST },
+      { path: ROUTES.ADMIN_USERS, labelKey: 'nav.users', icon: 'users', permission: DATA_PERMISSIONS.USER_LIST },
+      { path: ROUTES.ADMIN_ROLES, labelKey: 'nav.roles', icon: 'role', permission: DATA_PERMISSIONS.ROLE_LIST },
+    ],
+  },
+  {
+    titleKey: 'nav.group.publishing',
+    items: [
       {
         path: ROUTES.ADMIN_ANNOUNCEMENTS,
         labelKey: 'nav.announcements',
@@ -321,8 +316,13 @@ export const ADMIN_NAV_GROUPS = [
         icon: 'bell',
         permission: DATA_PERMISSIONS.NOTIFICATION_CREATE,
       },
-      { path: ROUTES.ADMIN_SUBSCRIPTIONS, labelKey: 'nav.subscriptions', icon: 'card', permission: DATA_PERMISSIONS.SUBSCRIPTION_LIST },
+    ],
+  },
+  {
+    titleKey: 'nav.group.operations',
+    items: [
       { path: ROUTES.ADMIN_SUPPORT, labelKey: 'nav.supportInbox', icon: 'support', permission: DATA_PERMISSIONS.SUPPORT_INBOX },
+      { path: ROUTES.ADMIN_SUBSCRIPTIONS, labelKey: 'nav.subscriptions', icon: 'card', permission: DATA_PERMISSIONS.SUBSCRIPTION_LIST },
     ],
   },
 ];
@@ -331,11 +331,11 @@ export const IB_NAV_GROUPS = [
   {
     titleKey: 'nav.group.ib',
     items: [
-      { path: ROUTES.IB_MY_CLIENTS, labelKey: 'nav.myClients', icon: 'client' },
-      { path: ROUTES.IB_BROKERS, labelKey: 'nav.brokers', icon: 'broker' },
-      { path: ROUTES.IB_INVITATIONS, labelKey: 'nav.invitations', icon: 'mail' },
-      { path: ROUTES.IB_ANNOUNCEMENTS, labelKey: 'nav.announcements', icon: 'megaphone' },
       { path: ROUTES.IB_SIGNALS_DESK, labelKey: 'nav.signalsDesk', icon: 'signal' },
+      { path: ROUTES.IB_MY_CLIENTS, labelKey: 'nav.myClients', icon: 'client' },
+      { path: ROUTES.IB_INVITATIONS, labelKey: 'nav.invitations', icon: 'mail' },
+      { path: ROUTES.IB_BROKERS, labelKey: 'nav.brokers', icon: 'broker' },
+      { path: ROUTES.IB_ANNOUNCEMENTS, labelKey: 'nav.announcements', icon: 'megaphone' },
       { path: ROUTES.IB_COMMUNITY, labelKey: 'nav.ibChat', icon: 'chat' },
       { path: ROUTES.IB_SUPPORT, labelKey: 'nav.ibSupport', icon: 'support' },
     ],
