@@ -1,167 +1,312 @@
-import { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { fetchGames, submitCandlePrediction } from '@/store/features/games/gamesSlice';
-import EmptyState from '@/components/common/EmptyState';
-import { resolveCopy } from '@/utils/helpers/copy';
+import { useLocale } from '@/i18n/useLocale';
+import { useAuth } from '@/hooks/useAuth';
+import { actorFullName } from '@/utils/helpers/actorName';
+import { intlLocale } from '@/i18n/locale';
+import { t } from './arena/copy';
+import {
+  attemptsLeft,
+  DAILY_LIMITS,
+  DIFFICULTIES,
+  DIFFICULTY_IDS,
+  GAME_IDS,
+  nextFridayCutoff,
+  QUEST_MISSIONS,
+  readLedger,
+  readQuest,
+  ROUNDS_PER_SESSION,
+} from './arena/engine';
+import { ICONS } from './arena/icons';
+import { ArenaContext, OutOfAttempts, pointsLabel, setSoundEnabled, soundEnabled } from './arena/shared';
+import ArenaAdmin from './arena/ArenaAdmin';
+import { GameCards, MonthStats, TodayPanel } from './arena/Hub';
+import ChartSniper from './arena/ChartSniper';
+import CandlePrediction from './arena/CandlePrediction';
+import MarketTrap from './arena/MarketTrap';
+import WeeklyChallenge, { beirutTime } from './arena/WeeklyChallenge';
+import TradingQuest from './arena/TradingQuest';
 
-const DIRECTIONS = ['above', 'below'];
+const DIFF_KEY = 'tikker.arena.difficulty';
 
-function Scoreline({ stats }) {
-  if (!stats) return null;
-  const cells = [
-    { key: 'streak', value: stats.streak ?? 0, up: Number(stats.streak) > 0 },
-    { key: 'rank', value: stats.rank != null ? `#${stats.rank}` : resolveCopy('games.notRanked') },
-    { key: 'score', value: stats.score ?? 0 },
-  ];
+function readDifficulty() {
+  try {
+    const v = localStorage.getItem(DIFF_KEY);
+    return DIFFICULTY_IDS.includes(v) ? v : 'easy';
+  } catch {
+    return 'easy';
+  }
+}
+
+function fmtPoints(n) {
+  return `${n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 1 })}`;
+}
+
+function DifficultyPicker({ value, onChange }) {
+  const d = DIFFICULTIES[value];
   return (
-    <dl className="scoreline">
-      {cells.map((cell) => (
-        <div key={cell.key} className="scoreline__cell">
-          <dt>{resolveCopy(`games.${cell.key}`)}</dt>
-          <dd className={clsx(cell.up && 'up')}>{cell.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="arena-diff">
+      <div className="arena-seg" role="radiogroup" aria-label={t('arena.difficulty')}>
+        {DIFFICULTY_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={value === id}
+            className={clsx('arena-seg__btn', value === id && 'is-on')}
+            onClick={() => onChange(id)}
+          >
+            {t(`arena.difficulty.${id}`)}
+          </button>
+        ))}
+      </div>
+      <span className="arena-diff__hint">
+        {t('arena.difficulty.hint', { win: `+${d.win}`, loss: `−${Math.abs(d.loss)}` })}
+      </span>
+    </div>
   );
 }
 
-function CandleRound({ candle, direction, onPredict }) {
-  const title = candle?.timeframe
-    ? resolveCopy('games.next', { timeframe: candle.timeframe })
-    : resolveCopy('games.candleTitle');
-
+function SoundToggle() {
+  const [on, setOn] = useState(soundEnabled);
   return (
-    <section className="plane games-board__column games-round">
-      <header className="column-head">
-        <h2>{candle?.pair ? `${candle.pair} · ${title}` : title}</h2>
-        {candle?.closesIn ? (
-          <span className="mono">{resolveCopy('games.closesIn', { time: candle.closesIn })}</span>
-        ) : null}
-      </header>
-
-      {candle ? (
-        <>
-          <div className="predict-row">
-            {DIRECTIONS.map((next) => (
-              <button
-                key={next}
-                type="button"
-                className={clsx('predict', `predict--${next === 'above' ? 'up' : 'down'}`, direction === next && 'is-active')}
-                aria-pressed={direction === next}
-                onClick={() => onPredict(next)}
-              >
-                <span aria-hidden="true">{next === 'above' ? '▲' : '▼'}</span>
-                {resolveCopy(`games.direction.${next}`)}
-              </button>
-            ))}
-          </div>
-
-          {candle.crowd ? (
-            <div className="crowd">
-              <span className="kicker">{resolveCopy('games.crowd')}</span>
-              <progress
-                className="crowd__bar"
-                max={100}
-                value={candle.crowd.above ?? 50}
-                aria-label={resolveCopy('games.crowdShare', {
-                  n: candle.crowd.above ?? 0,
-                  direction: resolveCopy('games.direction.above'),
-                })}
-              />
-              <div className="crowd__meta">
-                {DIRECTIONS.map((side) => (
-                  <span key={side} className={side === 'above' ? 'up' : 'down'}>
-                    {resolveCopy('games.crowdShare', {
-                      n: candle.crowd[side] ?? 0,
-                      direction: resolveCopy(`games.direction.${side}`),
-                    })}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </>
-      ) : (
-        <EmptyState compact title="games.noRound" description="games.noRoundBody" />
-      )}
-    </section>
+    <button
+      type="button"
+      className="arena-icon-btn"
+      aria-pressed={on}
+      aria-label={t('arena.sound')}
+      title={t(on ? 'arena.sound.on' : 'arena.sound.off')}
+      onClick={() => {
+        setSoundEnabled(!on);
+        setOn(!on);
+      }}
+    >
+      {on ? ICONS.sound : ICONS.mute}
+    </button>
   );
 }
 
-function Leaderboard({ rows }) {
+function gameMeta(quest, ranked) {
+  const metaFor = (id) => {
+    if (ranked && DAILY_LIMITS[id]) return t('game.meta.left', { n: attemptsLeft(id), total: DAILY_LIMITS[id] });
+    if (id === 'weekly') return t('game.meta.weekly', { when: beirutTime(nextFridayCutoff()) });
+    if (id === 'quest') return t('game.meta.quest', { done: quest.done.length });
+    return t('game.meta.rounds');
+  };
+  const ctaFor = (id) => {
+    if (id === 'weekly') return t('arena.enter');
+    if (id === 'quest' && quest.done.length > 0 && quest.done.length < QUEST_MISSIONS.length) return t('arena.resume');
+    return t('arena.play');
+  };
+  return { metaFor, ctaFor };
+}
+
+function PointsTable() {
   return (
-    <section className="plane games-board__column">
-      <header className="column-head">
-        <h2>{resolveCopy('games.leaderboard')}</h2>
-        <span className="mono">{resolveCopy('games.today')}</span>
-      </header>
+    <details className="plane arena-side-panel arena-points">
+      <summary className="arena-points__summary">
+        <h2 className="arena-section-title">{t('hub.howPoints')}</h2>
+        <span className="arena-points__chev" aria-hidden="true">{ICONS.chevron}</span>
+      </summary>
+      <table className="arena-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('arena.difficulty')}</th>
+            <th scope="col">{t('arena.rules.win')}</th>
+            <th scope="col">{t('arena.rules.loss')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {DIFFICULTY_IDS.map((id) => (
+            <tr key={id}>
+              <th scope="row">{t(`arena.difficulty.${id}`)}</th>
+              <td className="is-up">
+                <bdi>+{DIFFICULTIES[id].win}</bdi>
+              </td>
+              <td className="is-down">
+                <bdi>−{Math.abs(DIFFICULTIES[id].loss)}</bdi>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="arena-note">{t('arena.rules.note')}</p>
+    </details>
+  );
+}
+
+function Results({ ledger }) {
+  const fmt = new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Beirut' });
+  const rows = ledger.history.slice(0, 6);
+  return (
+    <section className="plane arena-side-panel" aria-labelledby="arena-results-title">
+      <h2 id="arena-results-title" className="arena-section-title">{t('arena.results')}</h2>
       {rows.length ? (
-        <ol className="lb">
-          {rows.map((row, index) => (
-            <li key={row.id || index} className={clsx('lb__row', row.you && 'is-you')}>
-              <span className="lb__rank">{index + 1}</span>
-              <span className="lb__avatar">{row.initials || String(row.name || '?').slice(0, 2)}</span>
-              <div>
-                <strong>{row.name}</strong>
-                <div className="tiny muted">
-                  {row.wins != null ? resolveCopy('games.wins', { n: Number(row.wins) }) : row.subtitle || ''}
-                </div>
-              </div>
-              <strong className="mono">{row.score ?? 0}</strong>
+        <ol className="arena-results">
+          {rows.map((row) => (
+            <li key={row.scenarioId} className="arena-results__row">
+              <span className={clsx('arena-pip', `arena-pip--${row.outcome === 'win' ? 'win' : row.outcome === 'draw' ? 'draw' : 'loss'}`)} aria-hidden="true" />
+              <span className="arena-results__copy">
+                <strong>{t(`game.${row.game}`)}</strong>
+                <span>
+                  {t(`arena.difficulty.${row.difficulty}`)} · {fmt.format(row.at)}
+                </span>
+              </span>
+              <strong className={clsx('arena-results__pts', row.points > 0 ? 'is-up' : row.points < 0 ? 'is-down' : undefined)}>
+                {pointsLabel(row.points)}
+              </strong>
             </li>
           ))}
         </ol>
       ) : (
-        <EmptyState compact title="games.noScores" description="games.noScoresBody" />
+        <div className="arena-empty">
+          <strong>{t('arena.results.empty')}</strong>
+          <p>{t('arena.results.emptyBody')}</p>
+          <Link className="arena-btn arena-btn--secondary" to="?game=candle">
+            {t('game.candle')}
+          </Link>
+        </div>
       )}
     </section>
   );
 }
 
-function GamesPage() {
-  const dispatch = useDispatch();
-  const games = useSelector((state) => state.games);
-  const [direction, setDirection] = useState(null);
+function Leaderboard({ ledger, username }) {
+  return (
+    <section className="plane arena-side-panel" aria-labelledby="arena-lb-title">
+      <h2 id="arena-lb-title" className="arena-section-title">{t('arena.leaderboard')}</h2>
+      <div className="arena-empty">
+        <strong>{t('arena.leaderboard.empty')}</strong>
+        <p>{t('arena.leaderboard.emptyBody')}</p>
+      </div>
+      <div className="arena-lb-you">
+        <span className="arena-lb-you__rank" aria-hidden="true">—</span>
+        <strong className="arena-lb-you__name">
+          <bdi>{username || t('arena.you')}</bdi>
+          {username ? <span className="arena-lb-you__tag">{t('arena.you')}</span> : null}
+        </strong>
+        <strong className="arena-lb-you__pts">
+          <bdi>{fmtPoints(ledger.balance)}</bdi>
+        </strong>
+      </div>
+    </section>
+  );
+}
 
-  const leaderboard = games.leaderboard || games.data?.leaderboard || [];
-  const stats = games.stats || games.data?.stats || null;
-  const candle = games.candle || games.data?.candle || null;
+/** Leaderboard name: the username a client set in Settings, else "First L.". */
+function usernameOf(actor) {
+  const handle = String(actor?.display_username || actor?.displayUsername || '').trim();
+  if (handle) return handle;
+  const [first, last] = actorFullName(actor).split(/\s+/);
+  return first ? `${first}${last ? ` ${last[0]}.` : ''}` : '';
+}
+
+/** Trading Games Arena: hub (?game absent) or one game (?game=sniper|candle|trap|weekly|quest). */
+function GamesPage() {
+  useLocale();
+  const { actor, actorType, isAdmin } = useAuth();
+  const ranked = actorType === 'client';
+  const showAdmin = Boolean(isAdmin || actorType === 'admin' || actorType === 'staff');
+  const username = usernameOf(actor);
+  const [params, setParams] = useSearchParams();
+  const game = GAME_IDS.includes(params.get('game')) ? params.get('game') : null;
+  const [difficulty, setDifficulty] = useState(readDifficulty);
+  const [ledger, setLedger] = useState(readLedger);
+  const [quest, setQuest] = useState(readQuest);
 
   useEffect(() => {
-    dispatch(fetchGames({}));
-  }, [dispatch]);
+    try {
+      localStorage.setItem(DIFF_KEY, difficulty);
+    } catch {
+      /* storage unavailable */
+    }
+  }, [difficulty]);
 
-  const onPredict = (next) => {
-    setDirection(next);
-    dispatch(submitCandlePrediction({ timeframe: candle?.timeframe || '5m', direction: next }));
-  };
+  useEffect(() => {
+    if (!game) {
+      setLedger(readLedger());
+      setQuest(readQuest());
+    }
+    window.scrollTo({ top: 0 });
+  }, [game]);
+
+  const exit = () => setParams({});
+  const arenaValue = useMemo(() => ({ ranked }), [ranked]);
+  const usesDifficulty = game && game !== 'weekly';
+
+  const screen = useMemo(() => {
+    const props = { difficulty, rounds: ROUNDS_PER_SESSION, onExit: exit };
+    if (ranked && DAILY_LIMITS[game] != null && attemptsLeft(game) === 0) return <OutOfAttempts game={game} onExit={exit} />;
+    switch (game) {
+      case 'sniper':
+        return <ChartSniper key={`sniper-${difficulty}`} {...props} />;
+      case 'candle':
+        return <CandlePrediction key={`candle-${difficulty}`} {...props} />;
+      case 'trap':
+        return <MarketTrap key={`trap-${difficulty}`} {...props} />;
+      case 'weekly':
+        return <WeeklyChallenge />;
+      case 'quest':
+        return <TradingQuest key={`quest-${difficulty}`} difficulty={difficulty} />;
+      default:
+        return null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game, difficulty, ranked]);
 
   return (
-    <div className="page page--games">
-      <header className="page-masthead">
-        <h1 className="display display--page">{resolveCopy('games.title')}</h1>
-        <p className="page-masthead__dek">{resolveCopy('games.dek')}</p>
-        <Scoreline stats={stats} />
+    <ArenaContext.Provider value={arenaValue}>
+    <div className={clsx('page page--arena arena', game && `arena--${game}`)}>
+      <header className="arena-top">
+        {game ? (
+          <Link
+            to="?"
+            className="arena-back"
+            onClick={(event) => {
+              event.preventDefault();
+              exit();
+            }}
+          >
+            <span className="arena-back__icon" aria-hidden="true">{ICONS.back}</span>
+            {t('arena.back')}
+          </Link>
+        ) : (
+          <div className="arena-top__copy">
+            <h1 className="arena-title">{t('arena.title')}</h1>
+            <p className="arena-dek">{t('arena.dek')}</p>
+          </div>
+        )}
+        <div className="arena-top__actions">
+          {!game || usesDifficulty ? <DifficultyPicker value={difficulty} onChange={setDifficulty} /> : null}
+          <SoundToggle />
+        </div>
       </header>
 
-      <div className="games-board">
-        <CandleRound candle={candle} direction={direction} onPredict={onPredict} />
-        <Leaderboard rows={leaderboard} />
-      </div>
+      {ranked ? null : <p className="arena-preview" role="note">{t('arena.preview')}</p>}
 
-      <section className="plane games-how" aria-labelledby="games-how-title">
-        <h2 id="games-how-title" className="games-how__title">{resolveCopy('games.how')}</h2>
-        <ol className="games-how__steps">
-          {[1, 2, 3].map((n) => (
-            <li key={n}>
-              <span className="games-how__num" aria-hidden="true">{n}</span>
-              <span>{resolveCopy(`games.how.${n}`)}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {game ? (
+        screen
+      ) : (
+        <>
+          <div className="arena-hero">
+            <TodayPanel ranked={ranked} />
+            <MonthStats ledger={ledger} ranked={ranked} />
+          </div>
+          <div className="arena-hub">
+            <GameCards quest={quest} ranked={ranked} difficulty={difficulty} {...gameMeta(quest, ranked)} />
+            <div className="arena-hub__side">
+              <Leaderboard ledger={ledger} username={ranked ? username : ''} />
+              {ledger.history.length ? <Results ledger={ledger} /> : null}
+              <PointsTable />
+            </div>
+          </div>
+          {showAdmin ? <ArenaAdmin /> : null}
+          <p className="arena-practice">{t('arena.practice')}</p>
+        </>
+      )}
     </div>
+    </ArenaContext.Provider>
   );
 }
 

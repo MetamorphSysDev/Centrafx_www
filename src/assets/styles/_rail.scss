@@ -1,0 +1,292 @@
+// tikker.trade · sidebar rail (loads last).
+// One element, two widths. Icons never move: they sit in the same 44px column in both states,
+// so collapsing is a clean slide of the edge, not a reflow. Labels and group titles fade.
+// Collapsed, every item shows its name in a tooltip on hover or keyboard focus.
+@use 'variables' as *;
+
+$rail: 72px;
+$wide: 248px;
+$icon-col: 44px;
+$pad: 14px; // (72 - 44) / 2
+
+@media (min-width: #{$bp-drawer + 1px}) {
+  .app-layout .sidebar {
+    width: $rail;
+    overflow: visible;
+    transition: width 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    &.sidebar--expanded { width: $wide; }
+
+    // ----- brand -----
+    .sidebar__brand {
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 56px;
+      padding: 0 $pad;
+      overflow: hidden;
+    }
+
+    .sidebar__masthead { min-width: $icon-col; }
+
+    // ----- nav -----
+    .sidebar__nav {
+      padding: 8px $pad 16px;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .sidebar__group + .sidebar__group {
+      margin-top: 6px;
+      padding-top: 0;
+      background: none;
+    }
+
+    // Group titles keep their height in both states, so items don't jump; collapsed, the title
+    // becomes a short hairline centred on the icon column.
+    .sidebar__group-title {
+      position: relative;
+      width: auto;
+      height: 22px;
+      margin: 0;
+      padding: 0 12px;
+      clip: auto;
+      overflow: hidden;
+      color: var(--cfx-text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 22px;
+      text-transform: uppercase;
+      white-space: nowrap;
+
+      span { transition: opacity 160ms ease; }
+
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        inset-inline-start: 12px;
+        width: 20px;
+        height: 1px;
+        background: var(--cfx-border);
+        opacity: 0;
+        transition: opacity 160ms ease;
+      }
+    }
+
+    // ----- links -----
+    .sidebar__link {
+      position: relative;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      min-height: 36px;
+      padding: 0 12px; // icon (20px) centred in the 44px column
+      border-radius: 10px;
+      color: var(--tk-text-2);
+      font-size: 13.5px;
+      line-height: 1.2;
+      text-align: start;
+      white-space: nowrap;
+
+      svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+
+      &:hover {
+        background: var(--tk-surface-2);
+        color: var(--cfx-text);
+      }
+    }
+
+    .sidebar__link-label {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      opacity: 1;
+      transition: opacity 180ms ease 60ms;
+      -webkit-line-clamp: unset;
+    }
+
+    .sidebar__link--active {
+      background: linear-gradient(90deg, rgb(140 107 255 / 24%), rgb(140 107 255 / 6%));
+      color: var(--cfx-text);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgb(140 107 255 / 28%);
+
+      svg { color: var(--cfx-primary-text); filter: drop-shadow(0 0 6px rgb(140 107 255 / 70%)); }
+
+      &::before {
+        inset-inline-start: -$pad;
+        inset-block: 10px;
+      }
+    }
+
+    // ----- footer toggle -----
+    .sidebar__foot {
+      padding: 8px $pad 14px;
+      border-top: 1px solid var(--au-glass-line, var(--cfx-border-soft));
+    }
+
+    .sidebar__toggle {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--cfx-text-muted);
+      font: inherit;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor: pointer;
+
+      &:hover {
+        background: var(--tk-surface-2);
+        color: var(--cfx-text);
+      }
+    }
+
+    .sidebar__toggle-icon {
+      width: 20px;
+      height: 20px;
+      flex: none;
+    }
+
+    .sidebar__kbd {
+      margin-inline-start: auto;
+      padding: 0 5px;
+      border: 1px solid var(--cfx-border);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      transition: opacity 160ms ease;
+    }
+
+    // ----- collapsed state -----
+    &:not(.sidebar--expanded) {
+      .sidebar__group-title span,
+      .sidebar__link-label,
+      .sidebar__kbd {
+        opacity: 0;
+        transition-delay: 0s;
+      }
+
+      .sidebar__group-title::after { opacity: 1; }
+
+      .sidebar__link,
+      .sidebar__toggle {
+        width: $icon-col;
+        min-height: 40px;
+      }
+
+    }
+  }
+
+  .app-layout .main-content {
+    margin-inline-start: $rail;
+    transition: margin-inline-start 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .app-layout--expanded .main-content { margin-inline-start: $wide; }
+
+  .app-layout .app-header {
+    transition: inset-inline-start 260ms cubic-bezier(0.2, 0.8, 0.2, 1), padding 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  // collapsed rail tooltip: one fixed element, placed by Sidebar.jsx so the nav can still scroll
+  .sidebar-tip {
+    position: fixed;
+    inset-inline-start: calc(#{$rail} + 8px);
+    z-index: 60;
+    padding: 6px 10px;
+    border: 1px solid var(--au-glass-line, var(--cfx-border));
+    border-radius: 8px;
+    background: var(--cfx-bg-card);
+    box-shadow: var(--cfx-shadow-pop);
+    color: var(--cfx-text);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    transform: translateY(-50%);
+    pointer-events: none;
+    animation: rail-tip 140ms ease both;
+  }
+
+  @keyframes rail-tip {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}
+
+@media (max-width: $bp-drawer) {
+  .sidebar-tip { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-layout .sidebar,
+  .app-layout .main-content,
+  .app-layout .sidebar .sidebar__link-label {
+    transition: none;
+  }
+}
+
+// One height for the top bar, the brand corner and where the sidebar starts, so their edges line up.
+:root { --app-bar-h: 52px; }
+
+// ── fixed brand corner (desktop): the logo and name stay put whatever the menu does.
+// The sidebar starts under it; when the rail is collapsed the header leaves room for it.
+.app-brand { display: none; }
+
+@media (min-width: #{$bp-drawer + 1px}) {
+  .app-brand {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    width: $wide;
+    height: calc(var(--app-bar-h) + var(--safe-top));
+    padding-top: var(--safe-top);
+    padding-inline-start: 26px; // glyph centred on the rail's icon column
+    color: var(--cfx-text);
+    text-decoration: none;
+    background: color-mix(in oklab, var(--cfx-bg) 70%, transparent);
+    border-block-end: 1px solid var(--au-glass-line, var(--cfx-border));
+    border-inline-end: 1px solid var(--au-glass-line, var(--cfx-border));
+    backdrop-filter: blur(16px) saturate(140%);
+
+    &:focus-visible { outline: 2px solid var(--tk-focus, var(--cfx-primary)); outline-offset: -4px; }
+
+    .brand-glyph { filter: drop-shadow(0 0 10px rgb(140 107 255 / 55%)); }
+  }
+
+  // collapsed: the corner is wider than the rail, so it reads as the start of the top bar
+  .app-layout:not(.app-layout--expanded) .app-brand { border-inline-end-color: transparent; }
+
+  .app-layout .sidebar {
+    inset-block-start: calc(var(--app-bar-h) + var(--safe-top));
+    padding-top: 0;
+
+    .sidebar__brand { display: none; }
+  }
+
+  .app-layout .app-header { height: calc(var(--app-bar-h) + var(--safe-top)); }
+  // the brand corner's edge already divides; a second rule beside it read as a gap
+  .app-layout .app-header__sep { display: none; }
+
+  .app-layout:not(.app-layout--expanded) .app-header {
+    padding-inline-start: calc(#{$wide - $rail} + var(--space-5));
+  }
+}

@@ -15,6 +15,7 @@ import Modal from '@/components/common/Modal';
 import Button from '@/components/common/Button';
 import LevelLadder from '@/components/signals/LevelLadder';
 import TodayTimeline from '@/components/today/TodayTimeline';
+import { ArenaHomeCard } from '@/pages/games/arena/ArenaBanner';
 import SidePill from '@/components/signals/SidePill';
 import { GotIt, Receipt } from '@/components/signals/SignalAck';
 import { lastTakeProfitIndex, normalizeSignal } from '@/utils/signals/normalizeSignal';
@@ -417,6 +418,7 @@ function MainPage() {
           </div>
         </div>
         <aside className="tk-home__side">
+          {actorType === 'client' || actorType === 'ib' ? <ArenaHomeCard audience={actorType === 'client' ? 'client' : 'ib'} /> : null}
           <div className="tk-panel">
             <Ahead event={nextEvent} loading={loading} />
           </div>

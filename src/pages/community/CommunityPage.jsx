@@ -24,6 +24,9 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { API_ROUTES, CHAT_ACTOR_TYPES } from '@/app/constants/app-constants';
 import { cfxApi } from '@/utils/api/clients';
 import { parseApiData } from '@/utils/helpers/api';
+import { ArenaChatCard, ArenaChatStrip } from '@/pages/games/arena/ArenaBanner';
+import { isArenaRoom } from '@/pages/games/arena/banner';
+import { t } from '@/pages/games/arena/copy';
 
 const PAIR_RE = /(\b(?:EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)\b(?:\s[\d.]+)?)/gi;
 const PAIR_TEST = /^(EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)/i;
@@ -203,6 +206,7 @@ function CommunityRoom() {
 
   const roomId = activeRoomId || roomList[0]?.id;
   const activeRoom = roomList.find((room) => room.id === roomId) || roomList[0];
+  const arenaRoom = isArenaRoom(activeRoom);
 
   useEffect(() => {
     if (roomList.length && !activeRoomId) {
@@ -479,6 +483,7 @@ function CommunityRoom() {
               </div>
             ) : null}
           </div>
+          {arenaRoom ? <ArenaChatStrip /> : null}
 
           {stream.length ? (
             <ChatStream
@@ -488,7 +493,9 @@ function CommunityRoom() {
               loadingOlder={loadingOlder}
               onLoadOlder={loadOlder}
               roleLabel={roleLabel}
-              renderBody={(msg) => (
+              renderBody={(msg) => msg.metadata?.arenaCard ? (
+                <ArenaChatCard card={msg.metadata.arenaCard} />
+              ) : (
                 <>
                   {msg.buyIdea ? <span className="badge badge--buy">{resolveCopy('community.buyIdea')}</span> : null}{' '}
                   {renderMessageBody(msg.body, msg.metadata?.mentions, currentUserId)}
@@ -505,6 +512,9 @@ function CommunityRoom() {
             </div>
           )}
 
+          {arenaRoom ? (
+            <p className="chat-readonly">{t('banner.room.readonly')}</p>
+          ) : (
           <form className="composer" onSubmit={onSend}>
             <div className="composer__input-wrap">
               {mentionOpen && mentionCandidates.length ? (
@@ -541,6 +551,7 @@ function CommunityRoom() {
               {resolveCopy('community.send')}
             </Button>
           </form>
+          )}
         </div>
         {showMembers && roomId ? (
           <MemberPanel
