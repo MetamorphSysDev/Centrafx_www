@@ -1,0 +1,225 @@
+// Live prices: header ticker, phone strip, and the quote block on market pages.
+@use 'variables' as *;
+
+// ── header placement: the ticker takes the flexible middle of the bar
+@media (min-width: #{$bp-drawer + 1px}) {
+  .app-layout .app-header {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .app-header__lead { grid-column: 1; max-width: 220px; }
+  .app-header__ticker { grid-column: 2; min-width: 0; }
+  .app-header__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+@media (max-width: $bp-drawer) {
+  .app-header__ticker { display: none; }
+}
+
+.ticker-strip { display: none; }
+
+@media (max-width: $bp-drawer) {
+  .ticker-strip {
+    display: block;
+    position: sticky;
+    top: calc(52px + var(--safe-top));
+    z-index: 29;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--au-glass-line, var(--cfx-border));
+    background: color-mix(in oklab, var(--cfx-bg) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+}
+
+// ── the ticker
+.ticker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ticker__badge {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px dashed color-mix(in srgb, var(--cfx-primary) 55%, transparent);
+  border-radius: 999px;
+  color: var(--cfx-primary-text, var(--cfx-primary));
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.ticker__live {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--cfx-success);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--cfx-success) 50%, transparent);
+  animation: ticker-live 2s ease-out infinite;
+}
+
+.ticker__viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  // soft fade at both ends instead of a hard cut
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
+.ticker__track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 40s linear infinite;
+
+  [dir='rtl'] & { animation-name: ticker-scroll-rtl; }
+
+  .ticker:hover &,
+  .ticker:focus-within & { animation-play-state: paused; }
+}
+
+.ticker__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border-inline-end: 1px solid var(--au-glass-line, var(--cfx-border));
+  border-radius: 8px;
+  color: var(--cfx-text);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 13px;
+
+  &:hover { background: color-mix(in srgb, var(--cfx-primary) 8%, transparent); }
+  &:focus-visible { outline: 2px solid var(--tk-focus, var(--cfx-primary)); outline-offset: -2px; }
+}
+
+.ticker__name { font-weight: 600; }
+
+.ticker__price {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  border-radius: 4px;
+  padding-inline: 2px;
+}
+
+.ticker__change {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ticker__spark { flex: none; }
+
+.ticker__item--up .ticker__change,
+.ticker__item--up .ticker__spark { color: var(--cfx-success); }
+.ticker__item--down .ticker__change,
+.ticker__item--down .ticker__spark { color: var(--cfx-danger); }
+.ticker__item--flat .ticker__change,
+.ticker__item--flat .ticker__spark { color: var(--cfx-text-muted); }
+
+// a price that just moved flashes once in its direction
+.tick-up { animation: tick-up 900ms ease-out; }
+.tick-down { animation: tick-down 900ms ease-out; }
+
+@keyframes tick-up { from { background: color-mix(in srgb, var(--cfx-success) 28%, transparent); } }
+@keyframes tick-down { from { background: color-mix(in srgb, var(--cfx-danger) 28%, transparent); } }
+@keyframes ticker-scroll { to { transform: translateX(-50%); } }
+@keyframes ticker-scroll-rtl { to { transform: translateX(50%); } }
+@keyframes ticker-live { 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+
+.ticker--strip .ticker__item { padding-block: 2px; font-size: 12px; }
+.ticker--strip .ticker__spark { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker__track { animation: none; }
+  .ticker__viewport { overflow-x: auto; mask-image: none; scrollbar-width: none; }
+  .tick-up, .tick-down, .ticker__live { animation: none; }
+}
+
+// ── market page quote
+.market-quote {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 18px;
+  padding: 16px 20px;
+  border: 1px solid var(--au-glass-line, var(--cfx-border));
+  border-radius: 16px;
+  background: var(--au-glass, var(--tk-surface-1));
+  backdrop-filter: blur(12px);
+}
+
+.market-quote__main { display: flex; flex-direction: column; gap: 2px; }
+
+.market-quote__price {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  border-radius: 6px;
+}
+
+.market-quote__change {
+  display: inline-flex;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-quote--up .market-quote__change, .market-quote--up .market-quote__spark { color: var(--cfx-success); }
+.market-quote--down .market-quote__change, .market-quote--down .market-quote__spark { color: var(--cfx-danger); }
+.market-quote--flat .market-quote__change, .market-quote--flat .market-quote__spark { color: var(--cfx-text-muted); }
+
+.market-quote__facts {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: end;
+  gap: 4px 24px;
+  margin: 0;
+
+  div { display: flex; flex-direction: column; gap: 2px; }
+  dt { font-size: 11px; font-weight: 600; color: var(--cfx-text-muted); text-transform: uppercase; letter-spacing: .06em; }
+  [dir='rtl'] & dt { letter-spacing: 0; }
+  dd { margin: 0; font-family: var(--font-mono, ui-monospace, monospace); font-size: 14px; font-variant-numeric: tabular-nums; }
+}
+
+.market-quote__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--cfx-text-muted);
+}
+
+@media (max-width: 960px) {
+  .market-quote { grid-template-columns: auto 1fr; }
+  .market-quote__facts { grid-column: 1 / -1; justify-content: start; }
+}
+
+@media (max-width: 720px) {
+  .market-quote__spark { display: none; }
+  .market-quote { grid-template-columns: 1fr; }
+  .market-quote__facts { grid-template-columns: repeat(2, auto); }
+}
+
+// on narrower desktops the prices matter more than the clock (the time spine on Main keeps Beirut time)
+@media (min-width: #{$bp-drawer + 1px}) and (max-width: 1180px) {
+  .app-header__clock { display: none; }
+  .app-header__lead { max-width: 160px; }
+}
+
+// Session rail: the "now" dot sits 8px above the track, and the scroller clipped its top half
+// and the glow. Room above and beside the track keeps the whole dot and its glow visible.
+.session-rail__scroll {
+  padding-block-start: 12px;
+  padding-inline: 8px;
+  margin-inline: -8px;
+}

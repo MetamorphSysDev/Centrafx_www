@@ -12,16 +12,17 @@ import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from '@/pages/auth/ResetPasswordPage';
 
 import MainPage from '@/pages/main/MainPage';
+import RoleHomePage from '@/pages/home/RoleHomePage';
 import NewsPage from '@/pages/news/NewsPage';
 import CalendarPage from '@/pages/calendar/CalendarPage';
 import AnalysisPage from '@/pages/analysis/AnalysisPage';
+import MarketPage from '@/pages/markets/MarketPage';
 import SignalsPage from '@/pages/signals/SignalsPage';
 import CommunityPage from '@/pages/community/CommunityPage';
 import GamesPage from '@/pages/games/GamesPage';
 import SettingsPage from '@/pages/settings/SettingsPage';
 import NotificationsPage from '@/pages/notifications/NotificationsPage';
 import SupportPage from '@/pages/support/SupportPage';
-import SupportTicketPage from '@/pages/support/SupportTicketPage';
 
 import IbsPage from '@/pages/admin/IbsPage';
 import ClientsPage from '@/pages/admin/ClientsPage';
@@ -71,16 +72,19 @@ function AppRouter() {
           <Route element={<AppLayout />}>
             <Route path={ROUTES.HOME} element={<HomeRedirect />} />
             <Route path={ROUTES.MAIN} element={<MainPage />} />
+            <Route path={ROUTES.ADMIN_HOME} element={<RoleHomePage />} />
+            <Route path={ROUTES.IB_HOME} element={<RoleHomePage />} />
             <Route path={ROUTES.NEWS} element={<NewsPage />} />
             <Route path={ROUTES.CALENDAR} element={<CalendarPage />} />
             <Route path={ROUTES.ANALYSIS} element={<AnalysisPage />} />
+            <Route path={`${ROUTES.MARKETS}/:code?`} element={<MarketPage />} />
             <Route path={ROUTES.SIGNALS} element={<SignalsPage />} />
             <Route path={ROUTES.COMMUNITY} element={<CommunityPage />} />
             <Route path={ROUTES.GAMES} element={<GamesPage />} />
             <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
             <Route path={ROUTES.NOTIFICATIONS} element={<NotificationsPage />} />
-            <Route path={ROUTES.SUPPORT} element={<SupportPage />} />
-            <Route path={ROUTES.SUPPORT_TICKET} element={<SupportTicketPage />} />
+            {/* One route with an optional ticket, so opening a ticket keeps the list mounted. */}
+            <Route path={`${ROUTES.SUPPORT}/:uuid?`} element={<SupportPage />} />
 
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.USER_CREATE} />}>
               <Route path={ROUTES.ADMIN_USERS_NEW} element={<UserFormPage />} />
@@ -115,8 +119,7 @@ function AppRouter() {
               <Route path={ROUTES.ADMIN_SUBSCRIPTIONS} element={<SubscriptionsPage />} />
             </Route>
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.SUPPORT_INBOX} />}>
-              <Route path={ROUTES.ADMIN_SUPPORT} element={<SupportInboxPage />} />
-              <Route path={ROUTES.ADMIN_SUPPORT_TICKET} element={<SupportTicketPage staffMode />} />
+              <Route path={`${ROUTES.ADMIN_SUPPORT}/:uuid?`} element={<SupportInboxPage />} />
             </Route>
 
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.CLIENT_LIST} />}>
@@ -133,7 +136,7 @@ function AppRouter() {
             </Route>
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.DASHBOARD_MAIN} />}>
               <Route path={ROUTES.IB_COMMUNITY} element={<IbCommunityPage />} />
-              <Route path={ROUTES.IB_SUPPORT} element={<IbSupportPage />} />
+              <Route path={`${ROUTES.IB_SUPPORT}/:uuid?`} element={<IbSupportPage />} />
             </Route>
 
             <Route element={<RequirePermission permission={DATA_PERMISSIONS.SIGNAL_CREATE} />}>

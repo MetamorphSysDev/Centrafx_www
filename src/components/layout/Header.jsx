@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import NotificationBell from '@/components/layout/NotificationBell';
+import SupportBubble from '@/components/layout/SupportBubble';
 import BrandMark from '@/components/brand/BrandMark';
 import AccountMenu from '@/components/layout/AccountMenu';
 import LanguageToggle from '@/components/common/LanguageToggle';
-import { useTheme } from '@/hooks/useTheme';
 import { useVisibleNavGroups } from '@/hooks/useNavGroups';
 import { ROUTES } from '@/app/constants/app-constants';
 import { findActiveNavItem } from '@/utils/nav/findActiveNavItem';
 import { formatBeirutTime } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { OPEN_COMMAND_EVENT } from '@/components/command/CommandBar';
+import QuoteTicker from '@/components/market/QuoteTicker';
 
 /** Titles for routes reachable outside the sidebar (account menu, More sheet, role-hidden items). */
 const ROUTE_TITLES = {
@@ -28,13 +30,13 @@ function useBeirutClock() {
   return formatBeirutTime(now);
 }
 
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
 function Header({ onToggleSidebar }) {
   const { pathname } = useLocation();
   const groups = useVisibleNavGroups();
-  const { theme, toggleTheme } = useTheme();
   const active = findActiveNavItem(groups, pathname);
   const titleKey = active?.labelKey ?? ROUTE_TITLES[pathname] ?? null;
-  const isLight = theme === 'light';
   const beirutTime = useBeirutClock();
 
   return (
@@ -57,10 +59,9 @@ function Header({ onToggleSidebar }) {
         ) : null}
       </div>
 
-      <p className="app-header__live" title={resolveCopy('tk.live.hint')}>
-        <span className="app-header__live-glyph" aria-hidden="true" />
-        {resolveCopy('tk.live.chip')}
-      </p>
+      <div className="app-header__ticker">
+        <QuoteTicker />
+      </div>
 
       <p className="app-header__clock">
         <span className="app-header__clock-time">{beirutTime}</span>
@@ -68,16 +69,22 @@ function Header({ onToggleSidebar }) {
       </p>
 
       <div className="app-header__actions header-actions-cluster">
-        <LanguageToggle />
         <button
           type="button"
-          className="theme-toggle"
-          onClick={toggleTheme}
-          aria-label={resolveCopy(isLight ? 'theme.toDark' : 'theme.toLight')}
-          title={resolveCopy(isLight ? 'theme.dark' : 'theme.light')}
+          className="app-header__search"
+          onClick={() => window.dispatchEvent(new Event(OPEN_COMMAND_EVENT))}
+          aria-label={resolveCopy('command.trigger')}
+          aria-keyshortcuts="Control+K Meta+K"
         >
-          <span aria-hidden="true">{isLight ? '☾' : '☀'}</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.7" />
+            <path d="m14 14 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
+          <span className="app-header__search-label">{resolveCopy('command.trigger')}</span>
+          <kbd className="app-header__search-kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
+        <LanguageToggle />
+        <SupportBubble />
         <NotificationBell />
         <AccountMenu />
       </div>

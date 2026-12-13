@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import clsx from 'clsx';
 import { useSignalDetail } from '@/hooks/useSignalDetail';
-import LevelGrid from '@/components/signals/LevelGrid';
+import LevelLadder from '@/components/signals/LevelLadder';
 import SidePill from '@/components/signals/SidePill';
 import { GotIt, Receipt } from '@/components/signals/SignalAck';
 import { lastTakeProfitIndex, normalizeSignal } from '@/utils/signals/normalizeSignal';
@@ -68,7 +68,7 @@ function SignalDetail({ signalId, canAcknowledge, onBack }) {
           {partial ? ` · ${resolveCopy('signals.remaining', { n: signal.remainingPortion })}` : ''}
         </span>
       </div>
-      <LevelGrid signal={signal} notes={notes} />
+      <LevelLadder signal={signal} notes={notes} />
       {detail.signal?.notes ? <p className="tk-record__notes">{detail.signal.notes}</p> : null}
       <p className="tk-note">
         <span className="tk-note__icon" aria-hidden="true">i</span>

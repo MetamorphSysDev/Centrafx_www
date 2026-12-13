@@ -7,7 +7,7 @@ import SessionRail from '@/components/session/SessionRail';
 import SectionTabs from '@/components/common/SectionTabs';
 import EmptyState from '@/components/common/EmptyState';
 import { API_ROUTES, NEWS_SECTION_TABS } from '@/app/constants/app-constants';
-import { beirutDayKey, beirutMinutesOfDay, formatBeirutDay, formatBeirutTime } from '@/utils/helpers/date';
+import { beirutDayKey, formatBeirutDay, formatBeirutTime, startOfBeirutDayIso } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 import { cfxApi } from '@/utils/api/clients';
 import { parsePaginatedResponse } from '@/utils/helpers/api';
@@ -16,13 +16,6 @@ import { fetchAllPages } from '@/utils/helpers/pages';
 const REGIONS = ['all', 'US', 'EU'];
 const IMPACT_FILTERS = ['all', 'high'];
 const VISIBLE_IMPACTS = new Set(['medium', 'high']);
-
-/** Midnight in Beirut today. Beirut's offset is whole hours, so seconds and milliseconds match UTC. */
-function startOfBeirutTodayIso() {
-  const now = new Date();
-  const elapsedMs = (beirutMinutesOfDay(now) * 60 + now.getUTCSeconds()) * 1000 + now.getUTCMilliseconds();
-  return new Date(now.getTime() - elapsedMs).toISOString();
-}
 
 function normalizeEvent(row) {
   return {
@@ -50,18 +43,21 @@ function Figure({ labelKey, value }) {
 
 function FilterGroup({ labelKey, options, value, onChange, copyPrefix }) {
   return (
-    <div className="segmented" role="group" aria-label={resolveCopy(labelKey)}>
-      {options.map((id) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={value === id}
-          className={clsx('segmented__item', value === id && 'segmented__item--active')}
-          onClick={() => onChange(id)}
-        >
-          {resolveCopy(`${copyPrefix}.${id}`)}
-        </button>
-      ))}
+    <div className="cal-filter">
+      <span className="cal-filter__label" aria-hidden="true">{resolveCopy(labelKey)}</span>
+      <div className="segmented" role="group" aria-label={resolveCopy(labelKey)}>
+        {options.map((id) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={value === id}
+            className={clsx('segmented__item', value === id && 'segmented__item--active')}
+            onClick={() => onChange(id)}
+          >
+            {resolveCopy(`${copyPrefix}.${id}`)}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -87,7 +83,7 @@ function CalendarPage() {
       return undefined;
     }
     let cancelled = false;
-    const from = startOfBeirutTodayIso();
+    const from = startOfBeirutDayIso();
     setLoading(true);
     dispatch(fetchCalendar({ from, pageSize: 100, page: 1 }));
     fetchAllPages(({ page, pageSize }) =>
@@ -208,7 +204,26 @@ function CalendarPage() {
         <p className="muted empty-line">{resolveCopy('common.loading')}</p>
       ) : (
         <div className="plane">
-          <EmptyState title="calendar.empty" />
+          {region !== 'all' || impact !== 'all' ? (
+            <EmptyState
+              title="calendar.emptyFiltered"
+              description="calendar.emptyFilteredBody"
+              action={
+                <button
+                  type="button"
+                  className="tk-btn tk-btn--outline tk-btn--sm"
+                  onClick={() => {
+                    setRegion('all');
+                    setImpact('all');
+                  }}
+                >
+                  {resolveCopy('calendar.clearFilters')}
+                </button>
+              }
+            />
+          ) : (
+            <EmptyState title="calendar.empty" description="calendar.emptyBody" />
+          )}
         </div>
       )}
     </div>

@@ -1,10 +1,11 @@
 import clsx from 'clsx';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import Can from '@/components/guards/Can';
 import EmptyState from '@/components/common/EmptyState';
-import Loader from '@/components/common/Loader';
 import { Link } from 'react-router-dom';
 import { resolveCopy } from '@/utils/helpers/copy';
+import SkeletonList from '@/components/common/SkeletonList';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 // Grid templates for each column count are generated in _directory-list.scss.
 const MAX_DATA_COLUMNS = 8;
@@ -106,6 +107,8 @@ function ActionButton({ action, row }) {
 /** Up to two actions sit inline; more fold into a "More" menu so rows stay one line. */
 function RowActions({ actions, row }) {
   const [open, setOpen] = useState(false);
+  // On phone every action folds into the menu, so the name and status get the row's width.
+  const phone = useMediaQuery('(max-width: 720px)');
   const ref = useRef(null);
   const menuId = useId();
 
@@ -128,13 +131,15 @@ function RowActions({ actions, row }) {
     };
   }, [open]);
 
-  if (actions.length <= INLINE_ACTIONS) {
+  if (!actions.length) return null;
+  if (!phone && actions.length <= INLINE_ACTIONS) {
     return actions.map((action) => <ActionButton key={action.label || action.labelKey} action={action} row={row} />);
   }
-  const [first, ...rest] = actions;
+  const inline = phone ? [] : actions.slice(0, 1);
+  const rest = phone ? actions : actions.slice(1);
   return (
     <>
-      <ActionButton action={first} row={row} />
+      {inline.map((action) => <ActionButton key={action.label || action.labelKey} action={action} row={row} />)}
       <div className="row-actions" ref={ref}>
         <button
           type="button"
@@ -222,6 +227,10 @@ function DirectoryRow({ row, identityColumn, dataColumns, actions, hasActions, h
               'is-wide': col.wide,
             })}
           >
+            {col.mono ? (
+              // shown only when the row folds and the column heads are hidden: dates and numbers need a name
+              <span className="directory-row__label">{`${resolveCopy(col.labelKey || col.label)} `}</span>
+            ) : null}
             {col.pill ? <span className="directory-pill">{cellContent(col, row)}</span> : cellContent(col, row)}
           </div>
         ))}
@@ -235,7 +244,7 @@ function DirectoryRow({ row, identityColumn, dataColumns, actions, hasActions, h
   );
 }
 
-function DirectoryToolbar({ searchPlaceholder, searchValue, onSearchChange, showSearch, filters, filterValue, onFilterChange }) {
+function DirectoryToolbar({ searchPlaceholder, searchValue, onSearchChange, showSearch, filters, filterValue, onFilterChange, filterCounts, searchRef }) {
   if (!showSearch && !filters.length) return null;
   const placeholder = resolveCopy(searchPlaceholder);
   return (
@@ -244,12 +253,15 @@ function DirectoryToolbar({ searchPlaceholder, searchValue, onSearchChange, show
         <label className="directory-search">
           <SearchIcon />
           <input
+            ref={searchRef}
             type="search"
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={placeholder}
             aria-label={placeholder}
+            aria-keyshortcuts="/"
           />
+          {!searchValue ? <kbd className="directory-search__kbd" aria-hidden="true">/</kbd> : null}
         </label>
       ) : (
         <span />
@@ -265,6 +277,9 @@ function DirectoryToolbar({ searchPlaceholder, searchValue, onSearchChange, show
               onClick={() => onFilterChange?.(item.id)}
             >
               {resolveCopy(item.labelKey || item.label)}
+              {typeof filterCounts?.[item.id] === 'number' ? (
+                <span className="directory-chip__count">{filterCounts[item.id].toLocaleString()}</span>
+              ) : null}
             </button>
           ))}
         </div>
@@ -300,9 +315,68 @@ function DirectoryList({
   footer = null,
   ariaLabel,
   hideMark = false,
+  filterCounts = null,
 }) {
+  const searchRef = useRef(null);
+
+  // "/" jumps to search from anywhere on the page, unless the person is already typing
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const el = event.target;
+      if (el?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      if (!searchRef.current) return;
+      event.preventDefault();
+      searchRef.current.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
+  // ↑ ↓ (or j k) walk the rows once one has focus; Enter opens it
+  const onTableKeyDown = (event) => {
+    const row = event.target;
+    if (!row?.classList?.contains('directory-row')) return;
+    const keys = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 };
+    const step = keys[event.key];
+    if (!step) return;
+    const rows = [...event.currentTarget.querySelectorAll('.directory-row[tabindex="0"]')];
+    const next = rows[rows.indexOf(row) + step];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+    }
+  };
+
   const identityColumn = columns.find((col) => col.kind === 'identity') || columns[0];
   const dataColumns = columns.filter((col) => col !== identityColumn).slice(0, MAX_DATA_COLUMNS);
+
+  // The table folds its rows into two lines when its columns no longer fit the panel, so the
+  // last columns and row actions are never cut off (e.g. a laptop window with the sidebar open).
+  const panelRef = useRef(null);
+  const [compact, setCompact] = useState(false);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || typeof ResizeObserver === 'undefined') return undefined;
+    const check = () => {
+      const list = panel.querySelector('.directory-list');
+      if (!list) return;
+      // measure the one-line table, then put the class back before the browser paints
+      const was = panel.classList.contains('is-compact');
+      if (was) panel.classList.remove('is-compact');
+      const overflows = list.scrollWidth > list.clientWidth + 1;
+      if (was) panel.classList.add('is-compact');
+      setCompact(overflows);
+    };
+    const observer = new ResizeObserver(check);
+    observer.observe(panel);
+    window.addEventListener('resize', check);
+    check();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', check);
+    };
+  }, [items.length, dataColumns.length]);
   const hasData = hasAnyItems ?? items.length > 0;
   const showSearch = Boolean(onSearchChange) && (hasData || Boolean(searchValue));
   const isFiltered = Boolean(searchValue) || (filters.length > 0 && filterValue !== filters[0]?.id);
@@ -344,7 +418,7 @@ function DirectoryList({
         </div>
       ) : null}
 
-      <section className="directory-panel">
+      <section ref={panelRef} className={clsx('directory-panel', compact && 'is-compact')}>
         <DirectoryToolbar
           searchPlaceholder={searchPlaceholder}
           searchValue={searchValue}
@@ -353,13 +427,21 @@ function DirectoryList({
           filters={hasData || isFiltered ? filters : []}
           filterValue={filterValue}
           onFilterChange={onFilterChange}
+          filterCounts={filterCounts}
+          searchRef={searchRef}
         />
 
         {loading && !items.length ? (
-          <Loader />
+          <SkeletonList rows={6} />
         ) : items.length ? (
           <>
-            <div className={gridClass} role="table" aria-label={resolveCopy(ariaLabel || titleKey)}>
+            <div
+              className={clsx(gridClass, loading && 'is-refreshing')}
+              role="table"
+              aria-label={resolveCopy(ariaLabel || titleKey)}
+              aria-busy={loading || undefined}
+              onKeyDown={onRowClick ? onTableKeyDown : undefined}
+            >
               <DirectoryHead
                 identityColumn={identityColumn}
                 dataColumns={dataColumns}
@@ -386,7 +468,22 @@ function DirectoryList({
             compact
             title={error ? 'common.error' : isFiltered ? 'directory.noMatches' : emptyMessage}
             description={error || (isFiltered ? null : emptyDescription)}
-            action={error || isFiltered ? null : emptyAction}
+            action={
+              error ? null : isFiltered ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    onSearchChange?.('');
+                    if (filters.length) onFilterChange?.(filters[0].id);
+                  }}
+                >
+                  {resolveCopy('directory.clear')}
+                </button>
+              ) : (
+                emptyAction
+              )
+            }
           />
         )}
       </section>

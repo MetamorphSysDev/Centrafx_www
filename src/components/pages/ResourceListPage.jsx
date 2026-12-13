@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useSearchParams } from 'react-router-dom';
+import { cfxApi } from '@/utils/api/clients';
 import DirectoryList from '@/components/lists/DirectoryList';
 import Pagination from '@/components/common/Pagination';
 import StatusBadge from '@/components/common/StatusBadge';
@@ -59,23 +61,64 @@ function ResourceListPage({
   filterItem,
   serverFilterParams,
   hideMark = false,
+  countEndpoint,
+  countParams,
 }) {
   const dispatch = useDispatch();
   const { hasPermission } = usePermission();
   const slice = useSelector((state) => state[sliceKey]);
   const items = useMemo(() => (slice.items || []).map(toListRow), [slice.items]);
   const total = slice.total || items.length;
-  const page = slice.page || 1;
   const pageSize = slice.pageSize || 15;
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [filter, setFilter] = useState(filters[0]?.id || 'all');
-  const useServerQuery = typeof serverFilterParams === 'function';
+  const token = useSelector((state) => state.auth.data?.accessToken);
 
+  // The list lives in the URL (?q=, ?filter=, ?page=): back and forward work, a filtered view can be
+  // shared, and the command bar can open a list already searched.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = searchParams.get('q') || '';
+  const defaultFilter = filters[0]?.id || 'all';
+  const urlFilter = searchParams.get('filter');
+  const filter = filters.some((f) => f.id === urlFilter) ? urlFilter : defaultFilter;
+  const urlPage = Math.max(1, Number(searchParams.get('page')) || 1);
+  const [query, setQuery] = useState(urlQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(urlQuery.trim());
+  const useServerQuery = typeof serverFilterParams === 'function';
+  // server lists page from the URL; client-filtered lists keep the slice's page
+  const page = useServerQuery ? urlPage : slice.page || 1;
+
+  const updateUrl = (changes) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        Object.entries(changes).forEach(([key, value]) => {
+          if (value == null || value === '' || value === false) next.delete(key);
+          else next.set(key, String(value));
+        });
+        return next;
+      },
+      { replace: true }
+    );
+  };
+
+  // typing settles, then lands in the URL and resets to page 1
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(query.trim()), SEARCH_DEBOUNCE_MS);
+    const timer = setTimeout(() => {
+      const trimmed = query.trim();
+      setDebouncedQuery(trimmed);
+      if (trimmed !== urlQuery.trim()) updateUrl({ q: trimmed, page: null });
+    }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the URL changed from outside (back button, command bar): follow it
+  useEffect(() => {
+    if (urlQuery.trim() !== query.trim()) {
+      setQuery(urlQuery);
+      setDebouncedQuery(urlQuery.trim());
+    }
+  }, [urlQuery]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setFilter = (id) => updateUrl({ filter: id === defaultFilter ? null : id, page: null });
 
   const listParams = useMemo(() => {
     const params = {};
@@ -85,12 +128,48 @@ function ResourceListPage({
   }, [debouncedQuery, filter, serverFilterParams, useServerQuery]);
 
   useEffect(() => {
-    dispatch(fetchAction({ ...listParams, page: 1 }));
-  }, [dispatch, fetchAction, listParams]);
+    dispatch(fetchAction({ ...listParams, page: useServerQuery ? urlPage : 1 }));
+  }, [dispatch, fetchAction, listParams, useServerQuery ? urlPage : 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onPageChange = (nextPage) => {
-    dispatch(fetchAction({ ...listParams, page: nextPage }));
+    if (useServerQuery) updateUrl({ page: nextPage > 1 ? nextPage : null });
+    else dispatch(fetchAction({ ...listParams, page: nextPage }));
+    document.getElementById('main-content')?.scrollTo?.({ top: 0 });
   };
+
+  // How many rows sit behind each filter chip, for the current search. One tiny request per chip.
+  const [filterCounts, setFilterCounts] = useState(null);
+  const countKey = JSON.stringify(countParams || {});
+  useEffect(() => {
+    if (!countEndpoint || !useServerQuery || !filters.length) return undefined;
+    let alive = true;
+    const api = cfxApi(token);
+    Promise.allSettled(
+      filters.map((f) =>
+        api.get(countEndpoint, {
+          params: {
+            ...(countParams || {}),
+            ...(serverFilterParams(f.id) || {}),
+            ...(debouncedQuery ? { search: debouncedQuery } : {}),
+            page: 1,
+            pageSize: 1,
+          },
+        })
+      )
+    ).then((results) => {
+      if (!alive) return;
+      const counts = {};
+      results.forEach((result, i) => {
+        const total = result.status === 'fulfilled' ? result.value?.data?.total : null;
+        // derived client-side filters (e.g. "expired") have no exact server count
+        if (typeof total === 'number' && !filters[i].noCount) counts[filters[i].id] = total;
+      });
+      setFilterCounts(counts);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [countEndpoint, countKey, debouncedQuery, token, slice.total, useServerQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const normalizedColumns = useMemo(() => {
     if (!columns.length) return DEFAULT_COLUMNS;
@@ -174,6 +253,7 @@ function ResourceListPage({
       hasAnyItems={items.length > 0 || total > 0}
       filters={filters}
       filterValue={filter}
+      filterCounts={filterCounts}
       onFilterChange={setFilter}
       columns={normalizedColumns}
       items={visibleItems}

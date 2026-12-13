@@ -1,9 +1,9 @@
 import clsx from 'clsx';
 import { usePermission } from '@/hooks/usePermission';
-import Loader from '@/components/common/Loader';
 import EmptyState from '@/components/common/EmptyState';
 import RowActionsMenu from '@/components/tables/RowActionsMenu';
 import { resolveCopy } from '@/utils/helpers/copy';
+import SkeletonList from '@/components/common/SkeletonList';
 
 function alignClass(prefix, align) {
   if (align === 'end') return `${prefix}--end`;
@@ -52,7 +52,7 @@ function DataTable({
   if (loading && data.length === 0) {
     return (
       <div className={rootClass}>
-        <Loader />
+        <SkeletonList rows={6} />
         {footer ? <div className="data-table__footer">{footer}</div> : null}
       </div>
     );

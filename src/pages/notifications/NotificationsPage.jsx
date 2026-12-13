@@ -13,6 +13,7 @@ import {
 } from '@/store/features/systemNotifications/systemNotificationsSlice';
 import { formatBeirutDay, formatBeirutTime, isSameBeirutDay } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { localizeNotificationTitle } from '@/utils/helpers/notificationCopy';
 import { ROUTES } from '@/app/constants/app-constants';
 import {
   fetchVapidPublicKey,
@@ -22,6 +23,7 @@ import {
 } from '@/utils/pwa/webPush';
 import { cfxApi } from '@/utils/api/clients';
 import { useAuth } from '@/hooks/useAuth';
+import SkeletonList from '@/components/common/SkeletonList';
 
 /** Tone from kind + wording: hits read as buy-green, stops as sell-red, events as warn. Shape (icon) always differs too. */
 function toneFor(row) {
@@ -109,7 +111,7 @@ function NotificationsPage() {
     () =>
       (slice.items || []).map((item) => ({
         id: item.id,
-        title: item.title,
+        title: localizeNotificationTitle(item.title),
         body: item.body,
         createdAt: item.createdAt,
         read: Boolean(item.read),
@@ -187,7 +189,7 @@ function NotificationsPage() {
           ) : null}
         </div>
       ) : slice.loading ? (
-        <p className="tk-empty">{resolveCopy('common.loading')}</p>
+        <SkeletonList rows={5} className="tk-panel" />
       ) : (
         <div className="tk-panel">
           <EmptyState title="notifications.empty" description="notifications.emptyBody" />

@@ -1,3 +1,4 @@
+import { planLabel } from '@/utils/helpers/permissions';
 import ResourceListPage from '@/components/pages/ResourceListPage';
 import StatusBadge from '@/components/common/StatusBadge';
 import { fetchSubscriptions } from '@/store/features/subscriptions/subscriptionsSlice';
@@ -15,7 +16,7 @@ const COLUMNS = [
       return [row.nickname ? person : null, row.email].filter(Boolean).join(' · ');
     },
   },
-  { key: 'plan_code', labelKey: 'subscriptions.col.plan', mono: true, render: (row) => row.plan_code || '—' },
+  { key: 'plan_code', labelKey: 'subscriptions.col.plan', render: (row) => planLabel(row.plan_code) },
   {
     key: 'status',
     labelKey: 'table.status',

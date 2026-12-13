@@ -10,6 +10,7 @@ import EmptyState from '@/components/common/EmptyState';
 import { normalizeSignal } from '@/utils/signals/normalizeSignal';
 import { formatBeirutDay, formatBeirutTime, isSameBeirutDay } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
+import SkeletonList from '@/components/common/SkeletonList';
 
 const FILTERS = ['live', 'closed', 'all'];
 const SELECTED_KEY = 'signal';
@@ -88,7 +89,7 @@ function SignalsPage() {
 
       {!signals.length ? (
         loading ? (
-          <p className="tk-empty">{resolveCopy('common.loading')}</p>
+          <SkeletonList rows={6} className="tk-panel" />
         ) : (
           <div className="tk-panel">
             <EmptyState title="signals.empty" description="signals.emptyBody" />

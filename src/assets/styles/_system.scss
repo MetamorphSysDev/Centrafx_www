@@ -1,0 +1,467 @@
+// tikker.trade · system layer (see DESIGN.md).
+// Loads last. It owns the page frame, the type scale, the single surface level and accent discipline.
+// Page-level rules are scoped to #main-content so they outrank the older per-page layers without !important.
+@use 'variables' as *;
+
+// ---------- tokens ----------
+:root,
+[data-theme='light'] {
+  --tk-session: #a35a00;
+  --tk-session-soft: #fdf0dc;
+}
+
+[data-theme='dark'] {
+  --tk-session: #ffb547;
+  --tk-session-soft: #2e2112;
+}
+
+:root {
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-28: 28px;
+  --fs-36: 36px;
+
+  --panel-radius: 12px;
+  --page-gutter: 32px;
+  --page-max: 1280px;
+}
+
+// ---------- page frame ----------
+#main-content.main-content__inner {
+  width: 100%;
+  max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+  margin-inline: auto;
+  padding: 28px var(--page-gutter) 48px;
+
+  @media (max-width: $bp-drawer) {
+    padding: 16px 16px calc(#{$tabbar-height} + 24px + var(--safe-bottom));
+  }
+}
+
+// ---------- page titles: one size on every page ----------
+#main-content h1 {
+  margin: 0;
+  color: var(--cfx-text);
+  font-family: var(--font-display);
+  font-size: var(--fs-28);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+#main-content h1 + p {
+  max-width: 68ch;
+  margin-top: 6px;
+  color: var(--cfx-text-muted);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+#main-content :is(.page-head, .page-header, .tk-signals__head, .tk-clients__head, .tk-notifs__head, .tk-desk__head) {
+  margin: 0 0 24px;
+  padding: 0;
+  border: 0;
+}
+
+// ---------- one surface level ----------
+// Page wrappers are the canvas, never a card.
+#main-content :is(.tk-signals, .tk-notifs, .tk-clients, .tk-desk) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+// Panels are the single surface.
+#main-content :is(.plane, .tk-panel, .tk-detail) {
+  border: 1px solid var(--cfx-border-soft);
+  border-radius: var(--panel-radius);
+  background: var(--tk-surface-1);
+  box-shadow: none;
+}
+
+// Nothing inside a panel draws a second card.
+#main-content :is(.plane, .tk-panel, .tk-detail) :is(.plane, .tk-panel, .empty-state) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#main-content :is(.plane, .tk-panel) .empty-state {
+  padding: 32px 16px;
+}
+
+// Notifications read better as a full-width list than a narrow card.
+#main-content .tk-notifs__panel {
+  max-width: none;
+  padding: 4px 20px 12px;
+}
+
+// ---------- level grid: inset cells, no outer box ----------
+#main-content .level-grid {
+  gap: 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+
+  .level-grid__cell {
+    border-radius: 8px;
+    background: var(--tk-surface-2);
+    box-shadow: none;
+  }
+}
+
+// ---------- accent discipline ----------
+// Selection is a neutral plane plus a bar at inline-start; purple fills are for the primary action only.
+#main-content .tk-sigrow--selected {
+  border-color: transparent;
+  border-inline-start: 3px solid var(--cfx-primary);
+  background: var(--tk-surface-2);
+}
+
+// ---------- session colour: "now" and the clock ----------
+.session-rail__now {
+  border-inline-start-color: var(--tk-session);
+
+  &::before {
+    background: var(--tk-session);
+    box-shadow: 0 0 0 3px var(--tk-session-soft);
+  }
+}
+
+.app-header__clock-time,
+.session-rail__clock {
+  color: var(--tk-session);
+}
+
+// ---------- loading skeletons ----------
+.tk-skel {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--tk-skel) 0%, var(--tk-skel-hi) 50%, var(--tk-skel) 100%);
+  background-size: 200% 100%;
+  animation: tk-skel 1.4s ease-in-out infinite;
+
+  &--title { width: 55%; height: 20px; }
+  &--line { width: 100%; }
+  &--short { width: 35%; }
+  &--block { height: 72px; border-radius: 8px; }
+}
+
+.tk-skel-list {
+  display: grid;
+  gap: 12px;
+  padding: 8px 0;
+
+  > li {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--cfx-border-soft);
+  }
+}
+
+@keyframes tk-skel {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-skel { animation: none; }
+}
+
+// ---------- Main: session desk ----------
+#main-content .tk-home {
+  display: grid;
+  gap: 16px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+
+  .tk-panel { padding: 20px 24px; }
+
+  @media (max-width: $bp-drawer) {
+    .tk-panel { padding: 16px; }
+  }
+}
+
+.tk-home__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+#main-content .tk-greet {
+  padding: 0;
+  border: 0;
+
+  &__date {
+    margin-bottom: 6px;
+    color: var(--tk-session);
+    font-size: var(--fs-13);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__sub {
+    margin-top: 6px;
+    color: var(--cfx-text-muted);
+    font-size: var(--fs-14);
+  }
+}
+
+#main-content .tk-home__head .tk-pinned--button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  width: auto;
+  max-width: 440px;
+  padding: 10px 14px;
+  border: 1px solid var(--cfx-border-soft);
+  border-inline-start: 3px solid var(--cfx-primary);
+  border-radius: var(--panel-radius);
+  background: var(--tk-surface-1);
+  cursor: pointer;
+
+  &:hover { background: var(--tk-surface-2); }
+
+  .tk-pinned__label {
+    grid-row: span 2;
+    align-self: center;
+    color: var(--cfx-primary-text);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .tk-pinned__title { font-weight: 600; }
+  .tk-pinned__from { color: var(--cfx-text-muted); font-size: var(--fs-12); }
+}
+
+#main-content .tk-home__rail {
+  margin: 0;
+}
+
+#main-content .tk-home__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: $bp-tablet) { grid-template-columns: 1fr; }
+}
+
+#main-content :is(.tk-home__main, .tk-home__side) {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+// Sections inside a panel lose their old dividers: the panel is the group.
+#main-content .tk-home .tk-panel > :is(.tk-focus, .tk-ahead, .tk-side-block, .tk-highlight) {
+  padding: 0;
+  border: 0;
+}
+
+#main-content .tk-home .tk-instrument { font-size: var(--fs-28); }
+
+#main-content .tk-home .tk-changed {
+  margin-bottom: 20px;
+  border: 0;
+  border-inline-start: 3px solid var(--tk-session);
+  border-radius: 8px;
+  background: var(--tk-surface-2);
+  box-shadow: none;
+}
+
+#main-content .tk-countdown {
+  color: var(--cfx-text);
+  font-size: var(--fs-36);
+
+  &--soon { color: var(--tk-session); }
+}
+
+// Slot and event labels sit above the "now" line so it never strikes through their text.
+.session-rail__label {
+  position: relative;
+  z-index: 3;
+  background: var(--tk-surface-1);
+}
+
+// ---------- Analysis: readable tiles, newest edition leads ----------
+#main-content .analysis-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+
+  .analysis-tile-wrap--lead { grid-column: 1 / -1; }
+}
+
+#main-content .analysis-tile {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  min-height: 148px;
+  padding: 18px 20px;
+  color: var(--cfx-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--dur-micro) var(--ease), border-color var(--dur-micro) var(--ease);
+
+  &:hover { border-color: var(--tk-border-strong); background: var(--tk-surface-2); }
+
+  &__eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  &__instrument { color: var(--cfx-text); font-family: inherit; font-size: var(--fs-13); font-weight: 600; letter-spacing: 0; }
+  &__code { color: var(--cfx-text-muted); font-family: $font-code; font-size: var(--fs-12); }
+  &__fresh {
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--tk-session-soft);
+    color: var(--tk-session);
+    font-size: var(--fs-12);
+    font-weight: 600;
+  }
+  &__title { font-size: var(--fs-16); font-weight: 600; line-height: 1.35; }
+  &__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    color: var(--cfx-text-muted);
+    font-size: var(--fs-12);
+    font-variant-numeric: tabular-nums;
+  }
+  &__ago::before { content: '·'; margin-inline-end: 8px; }
+  &__cta { margin-inline-start: auto; color: var(--cfx-primary-text); font-weight: 500; }
+
+  &--lead {
+    min-height: 0;
+    padding: 24px 28px;
+    .analysis-tile__title { font-size: var(--fs-24); letter-spacing: -0.01em; }
+  }
+}
+
+.analysis-reader {
+  display: grid;
+  gap: 14px;
+
+  &__meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: var(--fs-13); }
+  &__instrument { font-weight: 600; }
+  &__para { max-width: 68ch; color: var(--tk-text-2); font-size: var(--fs-16); line-height: 1.65; white-space: pre-line; }
+  &__error { display: grid; gap: 10px; justify-items: start; color: var(--cfx-danger); }
+}
+
+// ---------- filter groups: two groups must read as two controls ----------
+#main-content .cal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+}
+
+#main-content .cal-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  &__label {
+    color: var(--cfx-text-muted);
+    font-size: var(--fs-12);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+#main-content .page--calendar .session-rail { margin: 20px 0 16px; }
+
+// ---------- Games ----------
+#main-content .games-how {
+  margin-top: 16px;
+
+  &__title { font-size: var(--fs-16); font-weight: 600; }
+
+  &__steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li { display: flex; gap: 12px; align-items: flex-start; color: var(--tk-text-2); font-size: var(--fs-14); line-height: 1.5; }
+  }
+
+  &__num {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--tk-surface-2);
+    color: var(--cfx-text);
+    font-size: var(--fs-13);
+    font-weight: 600;
+  }
+}
+
+#main-content .settings-grid__row { align-items: start; }
+
+// Signals desk: before the IB types anything, show what a publication looks like, muted.
+.tk-wire--example {
+  color: var(--cfx-text-muted);
+  border-style: dashed;
+}
+
+.tk-wire__tag {
+  display: inline-block;
+  margin-inline-end: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--tk-surface-2);
+  color: var(--tk-text-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+
+// ---------- sidebar: tighter group headings so admin navigation fits without scrolling ----------
+.sidebar__group + .sidebar__group { margin-top: 4px; }
+
+// ---------- support: compact floating button that stays out of the content's way ----------
+.support-bubble__trigger {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  box-shadow: var(--cfx-shadow-pop);
+}
+
+// ---------- tables: keep a date on one line ----------
+#main-content :is(.directory-row, .data-table) time { white-space: nowrap; }

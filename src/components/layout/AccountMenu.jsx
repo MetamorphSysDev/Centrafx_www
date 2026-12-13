@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import clsx from 'clsx';
 import { useAuth } from '@/hooks/useAuth';
+import { useTheme } from '@/hooks/useTheme';
 import { authLogout } from '@/store/features/auth/authSlice';
 import { ROUTES } from '@/app/constants/app-constants';
 import { resolveCopy } from '@/utils/helpers/copy';
@@ -19,6 +20,8 @@ function roleCaption(role) {
 
 function AccountMenu() {
   const { actor, actorType } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const isLight = theme === 'light';
   const dispatch = useDispatch();
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -72,6 +75,10 @@ function AccountMenu() {
           <NavIcon name="settings" />
           {resolveCopy('nav.settings')}
         </Link>
+        <button type="button" role="menuitem" onClick={toggleTheme}>
+          <span className="nav-icon" aria-hidden="true">{isLight ? '☾' : '☀'}</span>
+          {resolveCopy(isLight ? 'theme.toDark' : 'theme.toLight')}
+        </button>
         <div className="account-menu__sep" />
         <button
           type="button"

@@ -137,25 +137,6 @@ function AnnouncementsManager({ titleKey, subtitle }) {
 
   return (
     <>
-      {canEditSettings ? (
-        <section className="plane settings-grid__section announcements-telegram" aria-labelledby="telegram-url-title">
-          <h2 id="telegram-url-title" className="section-head__title">{resolveCopy('announcements.telegramUrl')}</h2>
-          <p className="tiny">{resolveCopy('announcements.telegramUrlHelp')}</p>
-          <div className="directory-actions-inline announcements-telegram__row">
-            <TextInput
-              label="announcements.telegramUrl"
-              name="telegram_url"
-              value={telegramUrl}
-              onChange={(e) => setTelegramUrl(e.target.value)}
-              placeholder="announcements.telegramUrlPlaceholder"
-              maxLength={2048}
-            />
-            <Button type="button" variant="secondary" size="sm" loading={telegramSaving} onClick={saveTelegramUrl}>
-              {resolveCopy('settings.save')}
-            </Button>
-          </div>
-        </section>
-      ) : null}
       <ResourceListPage
         titleKey={titleKey}
         subtitle={subtitle}
@@ -181,6 +162,26 @@ function AnnouncementsManager({ titleKey, subtitle }) {
           </Can>
         }
       />
+      {canEditSettings ? (
+        <section className="plane settings-grid__section announcements-telegram" aria-labelledby="telegram-url-title">
+          <h2 id="telegram-url-title" className="section-head__title">{resolveCopy('announcements.telegramUrl')}</h2>
+          <p id="telegram-url-help" className="tiny">{resolveCopy('announcements.telegramUrlHelp')}</p>
+          <div className="directory-actions-inline announcements-telegram__row">
+            <TextInput
+              aria-labelledby="telegram-url-title"
+              aria-describedby="telegram-url-help"
+              name="telegram_url"
+              value={telegramUrl}
+              onChange={(e) => setTelegramUrl(e.target.value)}
+              placeholder="announcements.telegramUrlPlaceholder"
+              maxLength={2048}
+            />
+            <Button type="button" variant="secondary" size="sm" loading={telegramSaving} onClick={saveTelegramUrl}>
+              {resolveCopy('settings.save')}
+            </Button>
+          </div>
+        </section>
+      ) : null}
       <AnnouncementComposer
         open={composer.open}
         announcement={composer.announcement}

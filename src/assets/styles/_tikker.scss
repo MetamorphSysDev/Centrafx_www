@@ -324,9 +324,9 @@ h1, h2, h3, h4 {
 
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 1px;
-  background: var(--cfx-border);
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  // Hairlines are drawn by each cell, so a short last row leaves neutral surface, not a filled block.
+  background: var(--tk-surface-1);
   border: 1px solid var(--cfx-border);
   border-radius: 8px;
   overflow: hidden;
@@ -334,6 +334,7 @@ h1, h2, h3, h4 {
   &__cell {
     padding: 12px 14px;
     background: var(--tk-surface-1);
+    box-shadow: 1px 0 0 var(--cfx-border), 0 1px 0 var(--cfx-border);
   }
 
   dt { color: var(--cfx-text-muted); font-size: 11.5px; }
@@ -388,7 +389,7 @@ h1, h2, h3, h4 {
   border-bottom: 1px solid var(--cfx-border);
   font-size: 13px;
 
-  time { flex: none; width: 44px; color: var(--cfx-text-muted); }
+  time { flex: none; min-width: 44px; white-space: nowrap; color: var(--cfx-text-muted); }
   &__main { flex: 1; min-width: 0; color: var(--cfx-text); }
 }
 
@@ -1238,7 +1239,7 @@ input[inputmode='decimal'] {
   letter-spacing: 0;
   cursor: pointer;
   &:hover { background: var(--cfx-surface-2, rgba(255, 255, 255, 0.06)); }
-  &:focus-visible { outline: 2px solid var(--cfx-accent, #b18cff); outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid var(--cfx-primary); outline-offset: 2px; }
 }
 .auth-layout__card { position: relative; }
 .auth-layout__lang { position: absolute; inset-block-start: 16px; inset-inline-end: 16px; }

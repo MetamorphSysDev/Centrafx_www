@@ -133,6 +133,8 @@ function IbsPage() {
         actions={actions}
         filters={ACCOUNT_FILTERS}
         serverFilterParams={serverFilterParams}
+        countEndpoint={API_ROUTES.ADMIN_IBS}
+        countParams={subscription ? { subscription_status: subscription } : {}}
         emptyMessage="ibs.empty"
         onRowClick={(row) => setProfileFor(row)}
         secondaryAction={

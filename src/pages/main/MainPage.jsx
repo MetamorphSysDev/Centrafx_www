@@ -3,6 +3,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { fetchMain } from '@/store/features/main/mainSlice';
+import { fetchCalendar } from '@/store/features/calendar/calendarSlice';
+import SessionRail from '@/components/session/SessionRail';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermission } from '@/hooks/usePermission';
 import { useSignalDetail } from '@/hooks/useSignalDetail';
@@ -11,7 +13,9 @@ import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import ReminderButton from '@/components/calendar/ReminderButton';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/common/Button';
-import LevelGrid from '@/components/signals/LevelGrid';
+import LevelLadder from '@/components/signals/LevelLadder';
+import TodayTimeline from '@/components/today/TodayTimeline';
+import { ArenaHomeCard } from '@/pages/games/arena/ArenaBanner';
 import SidePill from '@/components/signals/SidePill';
 import { GotIt, Receipt } from '@/components/signals/SignalAck';
 import { lastTakeProfitIndex, normalizeSignal } from '@/utils/signals/normalizeSignal';
@@ -24,10 +28,12 @@ import {
   formatCountdown,
   formatRelativeTime,
   isSameBeirutDay,
+  startOfBeirutDayIso,
 } from '@/utils/helpers/date';
 import { resolveCopy } from '@/utils/helpers/copy';
 import { actorFirstName } from '@/utils/helpers/actorName';
 import { safeAssetUrl } from '@/utils/helpers/url';
+import { summaryWithoutTitle } from '@/utils/helpers/format';
 
 const SOON_MS = 15 * 60 * 1000;
 const PUBLISHER_ACTOR_TYPES = ['ib', 'signal_provider'];
@@ -72,7 +78,7 @@ function ChangedCard({ change, signal }) {
   if (!change) return null;
   return (
     <section className="tk-changed" aria-labelledby="tk-changed-title">
-      <Eyebrow index="01" label={resolveCopy('tk.home.changed')}>
+      <Eyebrow label={resolveCopy('tk.home.changed')}>
         <span className="tk-tag">{resolveCopy('tk.home.newest')}</span>
         <time dateTime={change.at}>{formatBeirutTime(change.at)}</time>
         <span className="tk-muted">· {formatRelativeTime(change.at)}</span>
@@ -106,7 +112,7 @@ function InFocus({ signal, updates, receipt, isClient, acking, ackError, onAck, 
     else if (isPublisher) copyKey = 'main.noSignalOwn';
     return (
       <section className="tk-focus">
-        <Eyebrow index="02" label={resolveCopy('tk.home.inFocus')} />
+        <Eyebrow label={resolveCopy('tk.home.inFocus')} />
         {loading ? (
           <div className="tk-skeleton" aria-busy="true" aria-label={resolveCopy('common.loading')}>
             <span className="tk-skel tk-skel--title" />
@@ -138,7 +144,7 @@ function InFocus({ signal, updates, receipt, isClient, acking, ackError, onAck, 
   const partial = signal.remainingPortion !== null && signal.remainingPortion < 100 && signal.isLive;
   return (
     <section className="tk-focus" aria-labelledby="tk-focus-title">
-      <Eyebrow index="02" label={resolveCopy('tk.home.inFocus')}>
+      <Eyebrow label={resolveCopy('tk.home.inFocus')}>
         <span className="tk-muted">
           {resolveCopy('tk.home.latestFrom', { name: signal.publisher || resolveCopy('tk.strip.publisher') })}
           {updates.length ? ` · ${resolveCopy('tk.home.updates', { n: updates.length })}` : ''}
@@ -152,7 +158,7 @@ function InFocus({ signal, updates, receipt, isClient, acking, ackError, onAck, 
           {partial ? ` · ${resolveCopy('signals.remaining', { n: signal.remainingPortion })}` : ''}
         </span>
       </div>
-      <LevelGrid signal={signal} notes={notes} />
+      <LevelLadder signal={signal} notes={notes} />
       <p className="tk-note">
         <span className="tk-note__icon" aria-hidden="true">i</span>
         {resolveCopy('tk.home.publisherLevels')}
@@ -179,7 +185,7 @@ function Ahead({ event, loading }) {
   const soon = remainingMs !== null && remainingMs > 0 && remainingMs < SOON_MS;
   return (
     <section className="tk-ahead" aria-labelledby="tk-ahead-title">
-      <Eyebrow index="03" label={resolveCopy('tk.home.ahead')} />
+      <Eyebrow label={resolveCopy('tk.home.ahead')} />
       {!event ? (
         <Empty loading={loading} emptyKey="tk.home.noEvent" />
       ) : (
@@ -284,7 +290,9 @@ function MarketHighlight({ featured, loading }) {
       {featured ? (
         <>
           <h3 className="tk-highlight__title">{featured.title || featured.headline}</h3>
-          {featured.summary || featured.body ? <p className="tk-muted">{featured.summary || featured.body}</p> : null}
+          {summaryWithoutTitle(featured.title || featured.headline, featured.summary || featured.body) ? (
+            <p className="tk-muted">{summaryWithoutTitle(featured.title || featured.headline, featured.summary || featured.body)}</p>
+          ) : null}
         </>
       ) : (
         <Empty loading={loading} emptyKey="main.noNews" />
@@ -302,9 +310,24 @@ function MainPage() {
   const { hasPermission } = usePermission();
   const { data, loading } = useSelector((state) => state.main);
 
+  const calendarItems = useSelector((state) => state.calendar.items);
+
   useEffect(() => {
     dispatch(fetchMain());
+    dispatch(fetchCalendar({ from: startOfBeirutDayIso(), pageSize: 100, page: 1 }));
   }, [dispatch]);
+
+  // Today's US and EU releases that matter (medium/high), as pins on the session strip.
+  const railEvents = useMemo(
+    () =>
+      (calendarItems || []).filter(
+        (event) =>
+          ['medium', 'high'].includes(event.impact) &&
+          ['US', 'EU'].includes(event.countryCode) &&
+          isSameBeirutDay(event.startsAt)
+      ),
+    [calendarItems]
+  );
 
   const latestId = data?.latestSignal?.id || null;
   const detail = useSignalDetail(latestId);
@@ -330,51 +353,88 @@ function MainPage() {
 
   return (
     <div className="page tk-home">
-      {pinned ? (
-        <button type="button" className={clsx('tk-pinned tk-pinned--button', pinnedBanner && 'tk-pinned--banner')}
-          onClick={() => setOpenNotice(pinned)}>
-          {pinnedBanner ? <img className="tk-pinned__banner" src={pinnedBanner} alt="" loading="lazy" /> : null}
-          <span className="tk-pinned__label">{resolveCopy('tk.home.pinned')}</span>
-          <span className="tk-pinned__title">{pinned.title}</span>
-          <span className="tk-pinned__from">{fromLabel(pinned)}</span>
-        </button>
-      ) : null}
-
-      <header className="tk-greet">
-        <p className="tk-muted tk-small">
-          {formatBeirutDay(new Date())} · {formatBeirutTime(new Date())} {resolveCopy('common.beirut')}
-        </p>
-        <h1 className="tk-greet__title">{resolveCopy(greetingKey(), { name })}</h1>
-        <p className="tk-greet__sub">
-          {resolveCopy('tk.home.brief')}
-          {updatesToday && signal?.publisher
-            ? ` · ${resolveCopy('tk.home.updatesToday', { n: updatesToday, name: signal.publisher })}`
-            : ''}
-          {nextEvent && nextStart ? ` · ${resolveCopy('tk.home.eventIn', { title: nextEvent.title, time: formatBeirutTime(nextStart) })}` : ''}
-        </p>
+      <header className="tk-home__head">
+        <div className="tk-greet">
+          <p className="tk-greet__date">
+            {formatBeirutDay(new Date())} · {formatBeirutTime(new Date())} {resolveCopy('common.beirut')}
+          </p>
+          <h1 className="tk-greet__title">
+            {(() => {
+              const [before, after = ''] = resolveCopy(greetingKey(), { name: '\u0000' }).split('\u0000');
+              return (
+                <>
+                  {before}
+                  <span className="au-accent-word">{name}</span>
+                  {after}
+                </>
+              );
+            })()}
+          </h1>
+          <p className="tk-greet__sub">
+            {resolveCopy('tk.home.brief')}
+            {updatesToday && signal?.publisher
+              ? ` · ${resolveCopy('tk.home.updatesToday', { n: updatesToday, name: signal.publisher })}`
+              : ''}
+            {nextEvent && nextStart ? ` · ${resolveCopy('tk.home.eventIn', { title: nextEvent.title, time: formatBeirutTime(nextStart) })}` : ''}
+          </p>
+        </div>
+        {pinned ? (
+          <button type="button" className={clsx('tk-pinned tk-pinned--button', pinnedBanner && 'tk-pinned--banner')}
+            onClick={() => setOpenNotice(pinned)}>
+            {pinnedBanner ? <img className="tk-pinned__banner" src={pinnedBanner} alt="" loading="lazy" /> : null}
+            <span className="tk-pinned__label">{resolveCopy('tk.home.pinned')}</span>
+            <span className="tk-pinned__title">{pinned.title}</span>
+            <span className="tk-pinned__from">{fromLabel(pinned)}</span>
+          </button>
+        ) : null}
       </header>
+
+      <SessionRail events={railEvents} className="tk-home__rail" />
 
       <div className="tk-home__grid">
         <div className="tk-home__main">
-          <ChangedCard change={change} signal={signal} />
-          <InFocus
-            signal={signal}
-            updates={updates}
-            receipt={detail.receipt}
-            isClient={isClient}
-            acking={detail.acking}
-            ackError={detail.ackError}
-            onAck={detail.acknowledge}
-            loading={loading || detail.loading}
-            actorType={actorType}
-            canPublish={hasPermission(DATA_PERMISSIONS.SIGNAL_CREATE)}
-          />
-          <MarketHighlight featured={data?.featuredNews || null} loading={loading} />
+          <div className="tk-panel tk-home__ticket">
+            <ChangedCard change={change} signal={signal} />
+            <InFocus
+              signal={signal}
+              updates={updates}
+              receipt={detail.receipt}
+              isClient={isClient}
+              acking={detail.acking}
+              ackError={detail.ackError}
+              onAck={detail.acknowledge}
+              loading={loading || detail.loading}
+              actorType={actorType}
+              canPublish={hasPermission(DATA_PERMISSIONS.SIGNAL_CREATE)}
+            />
+          </div>
+          <div className="tk-panel tk-home__today">
+            <TodayTimeline
+              events={calendarItems || []}
+              updates={updates}
+              updatesSignal={signal}
+              announcements={announcements}
+            />
+          </div>
         </div>
         <aside className="tk-home__side">
-          <Ahead event={nextEvent} loading={loading} />
-          {isClient ? <YourIb nickname={data?.ib?.nickname} canChat={CHAT_ACTOR_TYPES.includes(actorType)} /> : null}
-          <Notices items={announcements.filter((item) => item !== pinned)} onOpen={setOpenNotice} />
+          {actorType === 'client' || actorType === 'ib' ? <ArenaHomeCard audience={actorType === 'client' ? 'client' : 'ib'} /> : null}
+          <div className="tk-panel">
+            <Ahead event={nextEvent} loading={loading} />
+          </div>
+          <div className="tk-panel">
+            <MarketHighlight featured={data?.featuredNews || null} loading={loading} />
+          </div>
+          {isClient && data?.ib?.nickname ? (
+            <div className="tk-panel">
+              <YourIb nickname={data?.ib?.nickname} canChat={CHAT_ACTOR_TYPES.includes(actorType)} />
+            </div>
+          ) : null}
+          {announcements.some((item) => item !== pinned) ? (
+            <div className="tk-panel">
+              <Notices items={announcements.filter((item) => item !== pinned)} onOpen={setOpenNotice} />
+            </div>
+          ) : null}
         </aside>
       </div>
       <AnnouncementDetail item={openNotice} onClose={() => setOpenNotice(null)} />

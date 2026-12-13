@@ -130,7 +130,6 @@ function SelectField({
       : '';
   const triggerName = labelText && valueText ? `${labelText}: ${valueText}` : labelText || valueText || undefined;
   const describedBy = [helpText ? `${controlId}-help` : null, error ? `${controlId}-error` : null].filter(Boolean).join(' ') || undefined;
-  const missingRequired = required && (!current || selected?.isPlaceholder);
 
   const control = (
     <div ref={rootRef} className={clsx('cfx-select', `cfx-select--${size}`, open && 'is-open', open && dropUp && 'is-up', disabled && 'is-disabled')}>
@@ -143,7 +142,7 @@ function SelectField({
         aria-expanded={open}
         aria-controls={listId}
         aria-label={triggerName}
-        aria-invalid={error || missingRequired ? true : undefined}
+        aria-invalid={error ? true : undefined}
         aria-required={required || undefined}
         aria-describedby={describedBy}
         aria-activedescendant={open && active >= 0 ? `${controlId}-opt-${active}` : undefined}

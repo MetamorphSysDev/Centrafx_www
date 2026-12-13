@@ -33,7 +33,9 @@ function SessionRail({ events = [], className }) {
     if (!el || didScrollRef.current || el.scrollWidth <= el.clientWidth) return;
     didScrollRef.current = true;
     const focus = Math.max(0, nowMinutes - SCROLL_LOOKBACK);
-    el.scrollLeft = (focus / DAY_MINUTES) * el.scrollWidth - el.clientWidth / 2;
+    const offset = Math.max(0, (focus / DAY_MINUTES) * el.scrollWidth - el.clientWidth / 2);
+    // In right-to-left layouts the rail starts at the right edge and scrollLeft runs negative.
+    el.scrollLeft = getComputedStyle(el).direction === 'rtl' ? -offset : offset;
   }, [nowMinutes]);
 
   return (

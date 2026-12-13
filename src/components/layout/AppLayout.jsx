@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import clsx from 'clsx';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import BrandMark from '@/components/brand/BrandMark';
+import { ROUTES } from '@/app/constants/app-constants';
 import { useDispatch, useSelector } from 'react-redux';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileBottomNav from './MobileBottomNav';
-import EventStrip from './EventStrip';
-import StatusBar from './StatusBar';
 import OfflineBanner from './OfflineBanner';
-import SupportBubble from './SupportBubble';
+import CommandBar from '@/components/command/CommandBar';
+import QuoteTicker from '@/components/market/QuoteTicker';
 import PageErrorBoundary from '@/components/common/PageErrorBoundary';
 import Toast from '@/components/common/Toast';
 import { clearNotification } from '@/store/features/notificationsSlice';
@@ -52,6 +53,10 @@ function AppLayout() {
       <a className="skip-link" href="#main-content">
         {resolveCopy('common.skipToContent')}
       </a>
+      {/* The brand holds the top-left corner on desktop and never moves when the menu opens or collapses. */}
+      <Link to={ROUTES.HOME} className="app-brand" aria-label="tikker.trade">
+        <BrandMark className="app-brand__mark" />
+      </Link>
       <Sidebar
         isOpen={sidebarOpen}
         onClose={closeSidebar}
@@ -59,18 +64,21 @@ function AppLayout() {
         onToggleExpanded={toggleExpanded}
       />
 
+      <div key={pathname} className="route-progress" aria-hidden="true" />
+      <CommandBar onToggleSidebar={toggleExpanded} />
+
       <div className="main-content">
         <Header onToggleSidebar={toggleSidebar} />
-        <EventStrip />
+        <div className="ticker-strip">
+          <QuoteTicker variant="strip" />
+        </div>
         <main id="main-content" tabIndex={-1} className="main-content__inner">
           <OfflineBanner />
           <PageErrorBoundary resetKey={pathname}>
             <Outlet />
           </PageErrorBoundary>
         </main>
-        <StatusBar />
         <MobileBottomNav />
-        <SupportBubble />
       </div>
 
       {notification.isVisible ? (

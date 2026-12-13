@@ -379,17 +379,13 @@ $directory-compact-bp: 920px;
   }
 }
 
-@media (max-width: $directory-compact-bp) {
-  .directory-kpi--2,
-  .directory-kpi--3,
-  .directory-kpi--4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.directory-row__label {
+  display: none;
+}
 
-  .directory-kpi--3 .directory-kpi__card:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-
+// Rows fold into two lines when the table no longer fits: on narrow screens, and wherever
+// DirectoryList measures that the columns overflow their panel (it then sets .is-compact).
+@mixin directory-compact {
   .directory-list {
     display: block;
   }
@@ -442,9 +438,33 @@ $directory-compact-bp: 920px;
     }
   }
 
+  .directory-row__label {
+    display: inline;
+    font-family: var(--font-sans, inherit);
+    color: var(--cfx-text-muted);
+  }
+
   .directory-row__actions {
     grid-area: trailing;
   }
+}
+
+@media (max-width: $directory-compact-bp) {
+  .directory-kpi--2,
+  .directory-kpi--3,
+  .directory-kpi--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .directory-kpi--3 .directory-kpi__card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  @include directory-compact;
+}
+
+.directory-panel.is-compact {
+  @include directory-compact;
 }
 
 @media (max-width: $bp-phone) {

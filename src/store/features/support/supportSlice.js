@@ -15,7 +15,11 @@ export const fetchSupport = createAsyncThunk(
       const token = getState().auth.data?.accessToken;
       const api = cfxApi(token);
       const response = await api.get(API_ROUTES.SUPPORT, { params });
-      return parsePaginatedResponse(response);
+      return {
+        ...parsePaginatedResponse(response),
+        facets: response?.data?.facets || null,
+        status: response?.data?.status || null,
+      };
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -115,6 +119,8 @@ const initialState = {
   messages: [],
   ticketLoading: false,
   unreadCount: 0,
+  facets: null,
+  listStatus: null,
 };
 
 const supportSlice = createSlice({
@@ -141,6 +147,8 @@ const supportSlice = createSlice({
         state.total = action.payload.total;
         state.page = action.payload.page;
         state.pageSize = action.payload.pageSize;
+        state.facets = action.payload.facets;
+        state.listStatus = action.payload.status;
       })
       .addCase(fetchSupport.rejected, (state, action) => {
         state.loading = false;

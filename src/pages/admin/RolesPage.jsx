@@ -4,6 +4,7 @@ import { resolveCopy } from '@/utils/helpers/copy';
 import { ROUTES } from '@/app/constants/app-constants';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { fetchRoles } from '@/store/features/roles/rolesSlice';
+import { roleDescriptionLabel, roleNameLabel } from '@/utils/helpers/permissions';
 
 function countLabel(count, oneKey, manyKey) {
   const value = Number(count) || 0;
@@ -15,12 +16,14 @@ const ROLE_COLUMNS = [
     key: 'name',
     labelKey: 'roles.col.role',
     kind: 'identity',
+    getTitle: (row) => roleNameLabel(row.name),
   },
   {
     key: 'description',
     labelKey: 'roles.col.description',
     muted: true,
     wide: true,
+    render: (row) => roleDescriptionLabel(row.name, row.description),
   },
   {
     key: 'permissionCount',

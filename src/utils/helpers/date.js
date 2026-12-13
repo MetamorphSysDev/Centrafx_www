@@ -70,6 +70,13 @@ export function beirutMinutesOfDay(value = new Date()) {
   return hours * 60 + minutes;
 }
 
+/** Midnight in Beirut on the day of `value`, as an ISO string (Beirut's offset is whole hours). */
+export function startOfBeirutDayIso(value = new Date()) {
+  const d = toValidDate(value) || new Date();
+  const elapsedMs = ((beirutMinutesOfDay(d) ?? 0) * 60 + d.getUTCSeconds()) * 1000 + d.getUTCMilliseconds();
+  return new Date(d.getTime() - elapsedMs).toISOString();
+}
+
 /** True when both instants fall on the same Beirut calendar day. */
 export function isSameBeirutDay(a, b = new Date()) {
   const da = toValidDate(a);
