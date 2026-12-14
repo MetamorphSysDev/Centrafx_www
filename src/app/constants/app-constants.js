@@ -93,6 +93,8 @@ export const API_ROUTES = {
   HEALTH: '/health',
   MAIN_DASHBOARD: '/main',
   MARKET_QUOTES: '/market/quotes',
+  MARKET_QUOTES_STREAM: '/market/quotes/stream',
+  MARKET_QUOTES_STREAM_TICKET: '/market/quotes/stream-ticket',
   NEWS: '/news',
   NEWS_BREAKING: '/news',
   CALENDAR: '/calendar/events',

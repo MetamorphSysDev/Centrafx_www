@@ -38,8 +38,9 @@ function TickerItem({ quote, previous, hidden }) {
 }
 
 /**
- * The live prices strip. Scrolls on its own when it is wider than its space, stops on hover or focus,
- * and stands still for people who prefer reduced motion. Says "Sample data" while the API serves seed prices.
+ * The live prices strip (SSE quotes stream). Scrolls on its own when it is wider than its space,
+ * stops on hover or focus, and stands still for people who prefer reduced motion.
+ * Says "Sample data" while the API serves seed prices.
  */
 function QuoteTicker({ variant = 'header' }) {
   const { quotes, previous, source } = useQuotes();
