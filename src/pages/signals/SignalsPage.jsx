@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import SidePill from '@/components/signals/SidePill';
 import SignalDetail from '@/components/signals/SignalDetail';
+import ProvidersPanel from '@/components/signals/ProvidersPanel';
 import EmptyState from '@/components/common/EmptyState';
 import { normalizeSignal } from '@/utils/signals/normalizeSignal';
 import { formatBeirutDay, formatBeirutTime, isSameBeirutDay } from '@/utils/helpers/date';
@@ -13,6 +14,7 @@ import { resolveCopy } from '@/utils/helpers/copy';
 import SkeletonList from '@/components/common/SkeletonList';
 
 const FILTERS = ['live', 'closed', 'all'];
+const FEEDS = ['all', 'ib', 'following'];
 const SELECTED_KEY = 'signal';
 
 function readSelected() {
@@ -56,12 +58,16 @@ function SignalsPage() {
   const { actorType } = useAuth();
   const { items: rawItems, loading, error } = useSelector((state) => state.signals);
   const [filter, setFilter] = useState('live');
+  const [feed, setFeed] = useState('all');
   const [selectedId, setSelectedId] = useState(readSelected);
+  const [showProviders, setShowProviders] = useState(false);
   const isPhone = useMediaQuery('(max-width: 720px)');
+  const canFollow = actorType === 'client' || actorType === 'ib';
 
   useEffect(() => {
-    dispatch(fetchSignals({}));
-  }, [dispatch]);
+    const params = feed === 'all' ? {} : { feed };
+    dispatch(fetchSignals(params));
+  }, [dispatch, feed]);
 
   const signals = useMemo(() => (rawItems || []).map(normalizeSignal).filter(Boolean), [rawItems]);
   const groups = useMemo(
@@ -81,23 +87,54 @@ function SignalsPage() {
   return (
     <div className="page tk-signals">
       <header className="tk-signals__head">
-        <h1 className="tk-greet__title">{resolveCopy('tk.signals.title')}</h1>
-        <p className="tk-muted">{resolveCopy('tk.signals.subtitle')}</p>
+        <div>
+          <h1 className="tk-greet__title">{resolveCopy('tk.signals.title')}</h1>
+          <p className="tk-muted">{resolveCopy('tk.signals.subtitle')}</p>
+        </div>
+        {canFollow ? (
+          <button
+            type="button"
+            className={clsx('tk-btn tk-btn--outline tk-btn--sm', showProviders && 'tk-btn--active')}
+            aria-pressed={showProviders}
+            onClick={() => setShowProviders((v) => !v)}
+          >
+            {resolveCopy(showProviders ? 'signals.providers.hide' : 'signals.providers.show')}
+          </button>
+        ) : null}
       </header>
 
       {error ? <p className="inline-alert inline-alert--danger">{error}</p> : null}
 
-      {!signals.length ? (
-        loading ? (
-          <SkeletonList rows={6} className="tk-panel" />
-        ) : (
-          <div className="tk-panel">
-            <EmptyState title="signals.empty" description="signals.emptyBody" />
-          </div>
-        )
+      {canFollow && showProviders ? <ProvidersPanel /> : null}
+
+      {!signals.length && !loading ? (
+        <div className="tk-panel">
+          <EmptyState title="signals.empty" description="signals.emptyBody" />
+        </div>
+      ) : !signals.length && loading ? (
+        <SkeletonList rows={6} className="tk-panel" />
       ) : (
         <div className={clsx('tk-signals__grid', isPhone && effectiveId && 'tk-signals__grid--detail')}>
           <section className="tk-panel tk-signals__list" aria-label={resolveCopy('tk.signals.title')}>
+            {canFollow ? (
+              <div className="tk-seg" role="group" aria-label={resolveCopy('signals.feed.label')}>
+                {FEEDS.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={feed === id}
+                    className={clsx('tk-seg__item', feed === id && 'tk-seg__item--active')}
+                    onClick={() => {
+                      setFeed(id);
+                      setSelectedId(null);
+                      writeSelected(null);
+                    }}
+                  >
+                    {resolveCopy(`signals.feed.${id}`)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <div className="tk-seg" role="group" aria-label={resolveCopy('tk.signals.filter')}>
               {FILTERS.map((id) => (
                 <button

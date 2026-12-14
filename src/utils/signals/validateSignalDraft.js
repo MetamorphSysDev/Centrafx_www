@@ -48,6 +48,16 @@ export function validateSignalDraft(draft) {
     }
   });
 
+  let expiryAt = null;
+  if (draft.expiryAt?.trim()) {
+    const expiry = new Date(draft.expiryAt);
+    if (Number.isNaN(expiry.getTime())) {
+      errors.expiryAt = 'signalsDesk.error.expiry';
+    } else {
+      expiryAt = expiry.toISOString();
+    }
+  }
+
   if (Object.keys(errors).length) return { errors, payload: null };
 
   return {
@@ -60,6 +70,7 @@ export function validateSignalDraft(draft) {
       take_profit: prices.tp1,
       ...(prices.tp2 ? { take_profit_2: prices.tp2 } : {}),
       ...(prices.tp3 ? { take_profit_3: prices.tp3 } : {}),
+      ...(expiryAt ? { expiry_at: expiryAt } : {}),
       ...(draft.notes?.trim() ? { notes: draft.notes.trim() } : {}),
     },
   };

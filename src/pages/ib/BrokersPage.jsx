@@ -3,11 +3,14 @@ import { useDispatch } from 'react-redux';
 import clsx from 'clsx';
 import ResourceListPage from '@/components/pages/ResourceListPage';
 import StatusBadge from '@/components/common/StatusBadge';
+import ConfirmDialog from '@/components/common/ConfirmDialog';
 import Can from '@/components/guards/Can';
 import BrokerFormModal from '@/components/admin/BrokerFormModal';
 import BrokerClientGroups from '@/components/admin/BrokerClientGroups';
 import { useAuth } from '@/hooks/useAuth';
+import { useApiAction } from '@/hooks/useApiAction';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
+import { API_ROUTES } from '@/app/constants/app-constants';
 import { fetchBrokers } from '@/store/features/brokers/brokersSlice';
 import {
   triggerErrorNotification,
@@ -31,9 +34,11 @@ function safeHttpsUrl(value) {
 function BrokersPage() {
   const dispatch = useDispatch();
   const { actor } = useAuth();
+  const { run } = useApiAction();
   const isIb = actor?.primary_role === 'ib';
   const [view, setView] = useState('brokers');
   const [form, setForm] = useState(null);
+  const [toggleFor, setToggleFor] = useState(null);
   // Include inactive brokers so they can be switched back on.
   const fetchAll = useCallback((params = {}) => fetchBrokers({ active: 'false', ...params }), []);
 
@@ -48,6 +53,17 @@ function BrokersPage() {
     },
     [dispatch]
   );
+
+  const applyActive = async (broker, isActive) => {
+    try {
+      await run('patch', `${API_ROUTES.IB_BROKERS}/${encodeURIComponent(broker.uuid)}`, { is_active: isActive });
+      dispatch(triggerSuccessNotification(isActive ? 'brokers.reactivated' : 'brokers.deactivated'));
+      setToggleFor(null);
+      dispatch(fetchAll({}));
+    } catch (err) {
+      dispatch(triggerErrorNotification(err?.message || 'common.error'));
+    }
+  };
 
   const columns = useMemo(
     () => [
@@ -100,6 +116,19 @@ function BrokersPage() {
       label: 'common.edit',
       permission: DATA_PERMISSIONS.BROKER_EDIT,
       onClick: (row) => setForm({ broker: row }),
+    },
+    {
+      label: 'brokers.action.deactivate',
+      permission: DATA_PERMISSIONS.BROKER_EDIT,
+      danger: true,
+      show: (row) => row.is_active !== false,
+      onClick: (row) => setToggleFor({ broker: row, next: false }),
+    },
+    {
+      label: 'brokers.action.reactivate',
+      permission: DATA_PERMISSIONS.BROKER_EDIT,
+      show: (row) => row.is_active === false,
+      onClick: (row) => setToggleFor({ broker: row, next: true }),
     },
   ];
 
@@ -158,6 +187,19 @@ function BrokersPage() {
           }}
         />
       ) : null}
+      <ConfirmDialog
+        open={Boolean(toggleFor)}
+        title={toggleFor?.next ? 'brokers.action.reactivate' : 'brokers.action.deactivate'}
+        message={
+          toggleFor?.next
+            ? resolveCopy('brokers.reactivateConfirm', { name: toggleFor?.broker?.name || '' })
+            : resolveCopy('brokers.deactivateConfirm', { name: toggleFor?.broker?.name || '' })
+        }
+        confirmLabel={toggleFor?.next ? 'brokers.action.reactivate' : 'brokers.action.deactivate'}
+        danger={!toggleFor?.next}
+        onCancel={() => setToggleFor(null)}
+        onConfirm={() => toggleFor && applyActive(toggleFor.broker, toggleFor.next)}
+      />
     </>
   );
 }

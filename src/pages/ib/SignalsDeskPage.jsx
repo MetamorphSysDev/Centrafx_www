@@ -11,7 +11,9 @@ import { validateSignalDraft } from '@/utils/signals/validateSignalDraft';
 import { resolveCopy } from '@/utils/helpers/copy';
 import { clearDeskPublished, readDeskPublished, writeDeskPublished } from '@/utils/helpers/deskSession';
 
-const EMPTY = { instrument: '', orderType: '', entry: '', stopLoss: '', tp1: '', tp2: '', tp3: '', notes: '' };
+const EMPTY = {
+  instrument: '', orderType: '', entry: '', stopLoss: '', tp1: '', tp2: '', tp3: '', expiryAt: '', notes: '',
+};
 
 function newRequestId() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -176,6 +178,14 @@ function SignalsDeskPage() {
               error={fieldError('tp3')}
             />
           </div>
+          <TextInput
+            label="signalsDesk.expiry"
+            type="datetime-local"
+            value={draft.expiryAt}
+            onChange={onChange('expiryAt')}
+            error={fieldError('expiryAt')}
+            helpText={resolveCopy('signalsDesk.expiryHelp')}
+          />
           <Textarea label="signalsDesk.notes" value={draft.notes} onChange={onChange('notes')} rows={3} />
 
           <div className="desk-form__actions" aria-live="polite">
@@ -193,13 +203,13 @@ function SignalsDeskPage() {
 
         <aside className="tk-panel tk-compose-preview" aria-label={resolveCopy('signalsDesk.preview')}>
           <p className="tk-eyebrow">{resolveCopy('tk.desk.preview')}</p>
-          {preview?.instrument ? (
+          {preview?.instrument && preview?.entry != null && preview?.stopLoss != null && preview?.takeProfits?.[0] != null ? (
             <ClientPreview signal={preview} />
           ) : (
             <p className="tk-empty">{resolveCopy('tk.desk.previewEmpty')}</p>
           )}
           <p className="tk-eyebrow tk-delivery__preview">{resolveCopy('tk.desk.wire')}</p>
-          {preview?.instrument ? (
+          {preview?.instrument && preview?.orderType ? (
             <p className="tk-wire">{buildSignalWireText(preview)}</p>
           ) : (
             <p className="tk-wire tk-wire--example">

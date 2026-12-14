@@ -100,6 +100,8 @@ export const API_ROUTES = {
   ANALYSIS: '/analyses',
   SIGNALS: '/signals',
   SIGNALS_PUBLISH: '/signals',
+  SIGNAL_PROVIDERS: '/signals/providers',
+  SIGNAL_PROVIDER_FOLLOW: (providerUserUuid) => `/signals/providers/${encodeURIComponent(providerUserUuid)}/follow`,
   CHAT_ROOMS: '/chat/rooms',
   CHAT_ROOMS_ME: '/chat/rooms/me',
   CHAT_NETWORK_USERS: '/chat/network/users',

@@ -24,8 +24,9 @@ $font-mono: $body-font;
 $font-code: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 $font-base: 14px;
 
-$sidebar-width: 88px;
-$sidebar-width-collapsed: 88px;
+/* Collapsed dock matches the icon-only rail (_rail.scss uses 72px). */
+$sidebar-width: 72px;
+$sidebar-width-collapsed: 72px;
 $sidebar-width-expanded: 248px;
 $header-height: 56px;
 $mobile-nav-height: 64px;

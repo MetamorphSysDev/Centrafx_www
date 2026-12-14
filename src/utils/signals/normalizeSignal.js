@@ -84,6 +84,7 @@ export function normalizeSignal(raw) {
     publisher: raw.publisher ?? null,
     publishedAt: raw.publishedAt ?? raw.published_at ?? null,
     updatedAt: raw.updatedAt ?? raw.updated_at ?? null,
+    expiryAt: raw.expiryAt ?? raw.expiry_at ?? null,
     decimals: INSTRUMENT_DECIMALS[instrument] ?? 2,
   };
 }

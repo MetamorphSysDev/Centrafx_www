@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from 'react-redux';
 import Button from '@/components/common/Button';
-import { setEventReminder } from '@/store/features/calendar/calendarSlice';
+import { clearEventReminder, setEventReminder } from '@/store/features/calendar/calendarSlice';
 import { resolveCopy } from '@/utils/helpers/copy';
 
 const REMINDER_COPY = {
@@ -9,7 +9,7 @@ const REMINDER_COPY = {
   error: 'main.reminderFailed',
 };
 
-/** Sets a reminder 30 minutes before a calendar event; hidden once the event has started. */
+/** Toggle a reminder 30 minutes before a calendar event; hidden once the event has started. */
 function ReminderButton({ event, size = 'sm' }) {
   const dispatch = useDispatch();
   const state = useSelector((root) => root.calendar.reminders?.[event?.id]);
@@ -21,7 +21,11 @@ function ReminderButton({ event, size = 'sm' }) {
   const showShort = !state;
 
   const onClick = () => {
-    if (isSet || state === 'saving') return;
+    if (state === 'saving') return;
+    if (isSet) {
+      dispatch(clearEventReminder({ eventId: event.id }));
+      return;
+    }
     dispatch(setEventReminder({ eventId: event.id, startsAt: event.startsAt }));
   };
 
@@ -32,7 +36,8 @@ function ReminderButton({ event, size = 'sm' }) {
         size={size}
         className={isSet ? 'reminder__btn reminder__btn--on' : 'reminder__btn'}
         aria-pressed={isSet}
-        aria-label={showShort ? longLabel : undefined}
+        aria-label={isSet ? resolveCopy('main.reminderClear') : showShort ? longLabel : undefined}
+        title={isSet ? resolveCopy('main.reminderClear') : undefined}
         loading={state === 'saving'}
         onClick={onClick}
       >

@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { fetchMain } from '@/store/features/main/mainSlice';
-import { fetchCalendar } from '@/store/features/calendar/calendarSlice';
+import { fetchCalendar, fetchReminders } from '@/store/features/calendar/calendarSlice';
 import SessionRail from '@/components/session/SessionRail';
 import { useAuth } from '@/hooks/useAuth';
 import { usePermission } from '@/hooks/usePermission';
@@ -315,6 +315,7 @@ function MainPage() {
   useEffect(() => {
     dispatch(fetchMain());
     dispatch(fetchCalendar({ from: startOfBeirutDayIso(), pageSize: 100, page: 1 }));
+    dispatch(fetchReminders());
   }, [dispatch]);
 
   // Today's US and EU releases that matter (medium/high), as pins on the session strip.
@@ -393,8 +394,12 @@ function MainPage() {
 
       <div className="tk-home__grid">
         <div className="tk-home__main">
-          <div className="tk-panel tk-home__ticket">
-            <ChangedCard change={change} signal={signal} />
+          {change ? (
+            <div className="tk-panel tk-panel--compact tk-home__changed">
+              <ChangedCard change={change} signal={signal} />
+            </div>
+          ) : null}
+          <div className="tk-panel tk-panel--hero tk-home__focus">
             <InFocus
               signal={signal}
               updates={updates}
@@ -418,20 +423,20 @@ function MainPage() {
           </div>
         </div>
         <aside className="tk-home__side">
-          {actorType === 'client' || actorType === 'ib' ? <ArenaHomeCard audience={actorType === 'client' ? 'client' : 'ib'} /> : null}
-          <div className="tk-panel">
+          <div className="tk-panel tk-panel--compact tk-home__ahead">
             <Ahead event={nextEvent} loading={loading} />
           </div>
-          <div className="tk-panel">
+          {actorType === 'client' || actorType === 'ib' ? <ArenaHomeCard audience={actorType === 'client' ? 'client' : 'ib'} /> : null}
+          <div className="tk-panel tk-panel--compact">
             <MarketHighlight featured={data?.featuredNews || null} loading={loading} />
           </div>
           {isClient && data?.ib?.nickname ? (
-            <div className="tk-panel">
+            <div className="tk-panel tk-panel--compact">
               <YourIb nickname={data?.ib?.nickname} canChat={CHAT_ACTOR_TYPES.includes(actorType)} />
             </div>
           ) : null}
           {announcements.some((item) => item !== pinned) ? (
-            <div className="tk-panel">
+            <div className="tk-panel tk-panel--compact">
               <Notices items={announcements.filter((item) => item !== pinned)} onOpen={setOpenNotice} />
             </div>
           ) : null}

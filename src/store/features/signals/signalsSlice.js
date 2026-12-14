@@ -36,6 +36,66 @@ export const publishSignal = createAsyncThunk(
   }
 );
 
+/** Publisher lifecycle action (move SL/TP, activate, close, cancel, TP/SL reached). */
+export const signalAction = createAsyncThunk(
+  'signals/signalAction',
+  async ({ uuid, action, ...body }, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.post(
+        `${API_ROUTES.SIGNALS}/${encodeURIComponent(uuid)}/actions`,
+        { action, ...body }
+      );
+      return parseApiData(response);
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const fetchProviders = createAsyncThunk(
+  'signals/fetchProviders',
+  async (params = {}, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.get(API_ROUTES.SIGNAL_PROVIDERS, { params });
+      return parseApiData(response) || [];
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const followProvider = createAsyncThunk(
+  'signals/followProvider',
+  async (providerUserUuid, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      await api.post(API_ROUTES.SIGNAL_PROVIDER_FOLLOW(providerUserUuid));
+      return { providerUserUuid, following: true };
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
+export const unfollowProvider = createAsyncThunk(
+  'signals/unfollowProvider',
+  async (providerUserUuid, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      await api.delete(API_ROUTES.SIGNAL_PROVIDER_FOLLOW(providerUserUuid));
+      return { providerUserUuid, following: false };
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
 const initialState = {
   loading: false,
   error: null,
@@ -44,6 +104,9 @@ const initialState = {
   page: 1,
   pageSize: 15,
   data: null,
+  providers: [],
+  providersLoading: false,
+  providersError: null,
 };
 
 const signalsSlice = createSlice({
@@ -70,6 +133,34 @@ const signalsSlice = createSlice({
       .addCase(fetchSignals.rejected, (state, action) => {
         state.loading = false;
         state.error = errorMessage(action.payload);
+      })
+      .addCase(fetchProviders.pending, (state) => {
+        state.providersLoading = true;
+        state.providersError = null;
+      })
+      .addCase(fetchProviders.fulfilled, (state, action) => {
+        state.providersLoading = false;
+        state.providers = Array.isArray(action.payload) ? action.payload : [];
+      })
+      .addCase(fetchProviders.rejected, (state, action) => {
+        state.providersLoading = false;
+        state.providersError = errorMessage(action.payload);
+      })
+      .addCase(followProvider.fulfilled, (state, action) => {
+        const { providerUserUuid, following } = action.payload;
+        state.providers = state.providers.map((p) =>
+          (p.user_uuid || p.userUuid) === providerUserUuid
+            ? { ...p, following, followers: Number(p.followers || 0) + 1 }
+            : p
+        );
+      })
+      .addCase(unfollowProvider.fulfilled, (state, action) => {
+        const { providerUserUuid, following } = action.payload;
+        state.providers = state.providers.map((p) =>
+          (p.user_uuid || p.userUuid) === providerUserUuid
+            ? { ...p, following, followers: Math.max(0, Number(p.followers || 0) - 1) }
+            : p
+        );
       });
   },
 });
