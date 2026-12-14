@@ -148,19 +148,29 @@ const signalsSlice = createSlice({
       })
       .addCase(followProvider.fulfilled, (state, action) => {
         const { providerUserUuid, following } = action.payload;
-        state.providers = state.providers.map((p) =>
-          (p.user_uuid || p.userUuid) === providerUserUuid
-            ? { ...p, following, followers: Number(p.followers || 0) + 1 }
-            : p
-        );
+        state.providers = state.providers.map((p) => {
+          if ((p.user_uuid || p.userUuid) !== providerUserUuid) return p;
+          const wasFollowing = Boolean(p.following);
+          const followers = Number(p.followers || 0);
+          return {
+            ...p,
+            following,
+            followers: !wasFollowing && following ? followers + 1 : followers,
+          };
+        });
       })
       .addCase(unfollowProvider.fulfilled, (state, action) => {
         const { providerUserUuid, following } = action.payload;
-        state.providers = state.providers.map((p) =>
-          (p.user_uuid || p.userUuid) === providerUserUuid
-            ? { ...p, following, followers: Math.max(0, Number(p.followers || 0) - 1) }
-            : p
-        );
+        state.providers = state.providers.map((p) => {
+          if ((p.user_uuid || p.userUuid) !== providerUserUuid) return p;
+          const wasFollowing = Boolean(p.following);
+          const followers = Number(p.followers || 0);
+          return {
+            ...p,
+            following,
+            followers: wasFollowing && !following ? Math.max(0, followers - 1) : followers,
+          };
+        });
       });
   },
 });

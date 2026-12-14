@@ -128,6 +128,8 @@ function PublishedRecord({ signalId, onNewSignal }) {
         <SignalActionsPanel
           signalId={signal.id}
           status={signal.status}
+          orderType={signal.orderType}
+          entry={signal.entry}
           stopLoss={signal.stopLoss}
           takeProfits={signal.takeProfits}
           onDone={detail.reload}

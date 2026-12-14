@@ -107,6 +107,23 @@ export const fetchSupportUnreadCount = createAsyncThunk(
   }
 );
 
+/** Header badge only — updates facets without replacing the inbox list. */
+export const fetchSupportFacets = createAsyncThunk(
+  'support/fetchFacets',
+  async (_params, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      const response = await api.get(API_ROUTES.SUPPORT, { params: { page: 1, pageSize: 1 } });
+      return {
+        facets: response?.data?.facets || null,
+      };
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
 const initialState = {
   loading: false,
   error: null,
@@ -181,6 +198,9 @@ const supportSlice = createSlice({
       })
       .addCase(fetchSupportUnreadCount.fulfilled, (state, action) => {
         state.unreadCount = action.payload;
+      })
+      .addCase(fetchSupportFacets.fulfilled, (state, action) => {
+        state.facets = action.payload.facets;
       });
   },
 });

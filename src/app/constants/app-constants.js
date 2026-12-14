@@ -383,6 +383,51 @@ export const SIGNAL_DIRECTIONS = {
   SELL: 'sell',
 };
 
+export const SIGNAL_STATUS = {
+  PENDING: 'pending',
+  ACTIVE: 'active',
+  PARTIALLY_CLOSED: 'partially_closed',
+  FULLY_CLOSED: 'fully_closed',
+  CLOSED: 'closed',
+  CANCELLED: 'cancelled',
+  EXPIRED: 'expired',
+  TP_REACHED: 'tp_reached',
+  SL_REACHED: 'sl_reached',
+  DRAFT: 'draft',
+};
+
+export const SIGNAL_STATUS_OPEN = new Set([
+  SIGNAL_STATUS.ACTIVE,
+  SIGNAL_STATUS.PARTIALLY_CLOSED,
+]);
+
+export const SIGNAL_STATUS_PENDING = new Set([SIGNAL_STATUS.PENDING]);
+
+export const SIGNAL_STATUS_TERMINAL = new Set([
+  SIGNAL_STATUS.FULLY_CLOSED,
+  SIGNAL_STATUS.CLOSED,
+  SIGNAL_STATUS.CANCELLED,
+  SIGNAL_STATUS.EXPIRED,
+  SIGNAL_STATUS.TP_REACHED,
+  SIGNAL_STATUS.SL_REACHED,
+  SIGNAL_STATUS.DRAFT,
+]);
+
+/** Publisher lifecycle actions allowed per status (desk §08). */
+export const SIGNAL_ACTIONS_BY_STATUS = {
+  [SIGNAL_STATUS.PENDING]: ['activate', 'cancel', 'move_sl', 'move_tp'],
+  [SIGNAL_STATUS.ACTIVE]: ['move_sl', 'move_tp', 'close_half', 'close_full', 'tp_reached', 'sl_reached'],
+  [SIGNAL_STATUS.PARTIALLY_CLOSED]: ['move_sl', 'move_tp', 'close_half', 'close_full', 'tp_reached', 'sl_reached'],
+};
+
+export const SIGNAL_DESTRUCTIVE_ACTIONS = new Set([
+  'cancel',
+  'close_half',
+  'close_full',
+  'tp_reached',
+  'sl_reached',
+]);
+
 export const CANDLE_TIMEFRAMES = [
   { value: '1m', labelKey: 'games.timeframe.1m' },
   { value: '5m', labelKey: 'games.timeframe.5m' },

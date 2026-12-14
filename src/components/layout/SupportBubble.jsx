@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { ROUTES } from '@/app/constants/app-constants';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { usePermission } from '@/hooks/usePermission';
-import { fetchSupport, fetchSupportUnreadCount } from '@/store/features/support/supportSlice';
+import { fetchSupportFacets, fetchSupportUnreadCount } from '@/store/features/support/supportSlice';
 import NavIcon from '@/components/icons/NavIcon';
 import { resolveCopy } from '@/utils/helpers/copy';
 
@@ -31,7 +31,7 @@ function SupportBubble() {
 
   useEffect(() => {
     if (isStaff && canInbox) {
-      dispatch(fetchSupport({ page: 1, pageSize: 1 }));
+      dispatch(fetchSupportFacets());
       return;
     }
     if (canCreate) dispatch(fetchSupportUnreadCount());

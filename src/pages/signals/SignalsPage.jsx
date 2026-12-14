@@ -107,69 +107,65 @@ function SignalsPage() {
 
       {canFollow && showProviders ? <ProvidersPanel /> : null}
 
-      {!signals.length && !loading ? (
-        <div className="tk-panel">
-          <EmptyState title="signals.empty" description="signals.emptyBody" />
-        </div>
-      ) : !signals.length && loading ? (
-        <SkeletonList rows={6} className="tk-panel" />
-      ) : (
-        <div className={clsx('tk-signals__grid', isPhone && effectiveId && 'tk-signals__grid--detail')}>
-          <section className="tk-panel tk-signals__list" aria-label={resolveCopy('tk.signals.title')}>
-            {canFollow ? (
-              <div className="tk-seg" role="group" aria-label={resolveCopy('signals.feed.label')}>
-                {FEEDS.map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={feed === id}
-                    className={clsx('tk-seg__item', feed === id && 'tk-seg__item--active')}
-                    onClick={() => {
-                      setFeed(id);
-                      setSelectedId(null);
-                      writeSelected(null);
-                    }}
-                  >
-                    {resolveCopy(`signals.feed.${id}`)}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <div className="tk-seg" role="group" aria-label={resolveCopy('tk.signals.filter')}>
-              {FILTERS.map((id) => (
+      <div className={clsx('tk-signals__grid', isPhone && effectiveId && 'tk-signals__grid--detail')}>
+        <section className="tk-panel tk-signals__list" aria-label={resolveCopy('tk.signals.title')}>
+          {canFollow ? (
+            <div className="tk-seg" role="group" aria-label={resolveCopy('signals.feed.label')}>
+              {FEEDS.map((id) => (
                 <button
                   key={id}
                   type="button"
-                  aria-pressed={filter === id}
-                  className={clsx('tk-seg__item', filter === id && 'tk-seg__item--active')}
-                  onClick={() => setFilter(id)}
+                  aria-pressed={feed === id}
+                  className={clsx('tk-seg__item', feed === id && 'tk-seg__item--active')}
+                  onClick={() => {
+                    setFeed(id);
+                    setSelectedId(null);
+                    writeSelected(null);
+                  }}
                 >
-                  {resolveCopy(`signals.filter.${id}`)}
-                  <span className="tk-seg__count tnum">{groups[id].length}</span>
+                  {resolveCopy(`signals.feed.${id}`)}
                 </button>
               ))}
             </div>
-            {shown.length ? (
-              <ul className="tk-siglist">
-                {shown.map((signal) => (
-                  <SignalRow key={signal.id} signal={signal} selected={signal.id === effectiveId} onSelect={select} />
-                ))}
-              </ul>
-            ) : (
-              <p className="tk-empty">{resolveCopy(`tk.signals.none.${filter}`)}</p>
-            )}
-          </section>
-
-          {effectiveId ? (
-            <SignalDetail
-              key={effectiveId}
-              signalId={effectiveId}
-              canAcknowledge={actorType === 'client'}
-              onBack={isPhone ? () => select(null) : undefined}
-            />
           ) : null}
-        </div>
-      )}
+          <div className="tk-seg" role="group" aria-label={resolveCopy('tk.signals.filter')}>
+            {FILTERS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                className={clsx('tk-seg__item', filter === id && 'tk-seg__item--active')}
+                onClick={() => setFilter(id)}
+              >
+                {resolveCopy(`signals.filter.${id}`)}
+                <span className="tk-seg__count tnum">{groups[id].length}</span>
+              </button>
+            ))}
+          </div>
+          {loading && !signals.length ? (
+            <SkeletonList rows={6} />
+          ) : !signals.length ? (
+            <EmptyState title="signals.empty" description="signals.emptyBody" />
+          ) : shown.length ? (
+            <ul className="tk-siglist">
+              {shown.map((signal) => (
+                <SignalRow key={signal.id} signal={signal} selected={signal.id === effectiveId} onSelect={select} />
+              ))}
+            </ul>
+          ) : (
+            <p className="tk-empty">{resolveCopy(`tk.signals.none.${filter}`)}</p>
+          )}
+        </section>
+
+        {effectiveId ? (
+          <SignalDetail
+            key={effectiveId}
+            signalId={effectiveId}
+            canAcknowledge={actorType === 'client'}
+            onBack={isPhone ? () => select(null) : undefined}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }
