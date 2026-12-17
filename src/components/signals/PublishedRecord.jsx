@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { useSignalDetail } from '@/hooks/useSignalDetail';
 import LevelGrid from '@/components/signals/LevelGrid';
 import SidePill from '@/components/signals/SidePill';
+import SignalActionsPanel from '@/components/signals/SignalActionsPanel';
 import { cfxApi } from '@/utils/api/clients';
 import { API_ROUTES } from '@/app/constants/app-constants';
 import { parsePaginatedResponse } from '@/utils/helpers/api';
@@ -108,6 +109,11 @@ function PublishedRecord({ signalId, onNewSignal }) {
             <span className="tk-status">{resolveCopy(`signals.status.${signal.status}`)}</span>
           </div>
           <LevelGrid signal={signal} />
+          {signal.expiryAt ? (
+            <p className="tk-muted tk-small">
+              {resolveCopy('signalsDesk.expiry')}: {formatBeirutDateTime(signal.expiryAt)}
+            </p>
+          ) : null}
           {detail.signal?.notes ? <p className="tk-record__notes">{detail.signal.notes}</p> : null}
           <p className="tk-muted">{resolveCopy('tk.desk.publishedAsShown')}</p>
           <button type="button" className="tk-btn tk-btn--primary tk-btn--block" onClick={onNewSignal}>
@@ -118,6 +124,16 @@ function PublishedRecord({ signalId, onNewSignal }) {
             {resolveCopy('tk.desk.noLivePrices')}
           </p>
         </section>
+
+        <SignalActionsPanel
+          signalId={signal.id}
+          status={signal.status}
+          orderType={signal.orderType}
+          entry={signal.entry}
+          stopLoss={signal.stopLoss}
+          takeProfits={signal.takeProfits}
+          onDone={detail.reload}
+        />
 
         <section className="tk-panel tk-delivery" aria-labelledby="tk-delivery-title">
           <p className="tk-eyebrow" id="tk-delivery-title">{resolveCopy('tk.desk.delivery')}</p>

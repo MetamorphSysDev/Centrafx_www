@@ -263,7 +263,11 @@
   gap: 16px;
   align-items: start;
 
-  @media (max-width: $bp-tablet) { grid-template-columns: 1fr; }
+  @media (max-width: $bp-tablet) {
+    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+  }
 }
 
 #main-content :is(.tk-home__main, .tk-home__side) {
@@ -273,6 +277,25 @@
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+#main-content .tk-home .tk-panel--hero {
+  box-shadow: var(--cfx-shadow);
+  border-color: var(--tk-border-strong);
+}
+
+#main-content .tk-home .tk-panel--compact {
+  padding: 12px 14px;
+}
+
+@media (max-width: $bp-tablet) {
+  #main-content .tk-home__main { order: 1; display: contents; }
+  #main-content .tk-home__side { order: 2; display: contents; }
+  #main-content .tk-home__focus { order: 1; }
+  #main-content .tk-home__ahead { order: 2; }
+  #main-content .tk-home__changed { order: 3; }
+  #main-content .tk-home__today { order: 4; }
+  #main-content .tk-home__side > * { order: 5; }
 }
 
 // Sections inside a panel lose their old dividers: the panel is the group.

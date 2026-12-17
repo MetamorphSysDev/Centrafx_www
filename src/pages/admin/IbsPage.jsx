@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import ResourceListPage, { DEFAULT_COLUMNS } from '@/components/pages/ResourceListPage';
 import StatusBadge from '@/components/common/StatusBadge';
@@ -12,6 +12,7 @@ import Button from '@/components/common/Button';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import Can from '@/components/guards/Can';
 import { useApiAction } from '@/hooks/useApiAction';
+import { usePermission } from '@/hooks/usePermission';
 import { DATA_PERMISSIONS } from '@/app/constants/permission-constants';
 import { ACCOUNT_STATUS, API_ROUTES } from '@/app/constants/app-constants';
 import { fetchAdminIbs } from '@/store/features/adminIbs/adminIbsSlice';
@@ -69,7 +70,10 @@ const SUBSCRIPTION_OPTIONS = ['active', 'expired', 'cancelled', 'none'].map((id)
 
 function IbsPage() {
   const dispatch = useDispatch();
+  const { hasPermission } = usePermission();
   const [subscription, setSubscription] = useState('');
+  const [brokerFilter, setBrokerFilter] = useState('');
+  const [brokers, setBrokers] = useState([]);
   const [suspendFor, setSuspendFor] = useState(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [profileFor, setProfileFor] = useState(null);
@@ -77,12 +81,34 @@ function IbsPage() {
   const [nicknameFor, setNicknameFor] = useState(null);
   const [restoreFor, setRestoreFor] = useState(null);
   const { run } = useApiAction();
+  const canListBrokers = hasPermission(DATA_PERMISSIONS.BROKER_LIST);
+
+  useEffect(() => {
+    if (!canListBrokers) return;
+    run('get', `${API_ROUTES.IB_BROKERS}?active=false&pageSize=100`)
+      .then((data) => setBrokers(Array.isArray(data) ? data : data?.rows || []))
+      .catch(() => setBrokers([]));
+  }, [canListBrokers, run]);
+
+  const listExtras = useMemo(() => {
+    const extra = {};
+    if (subscription) extra.subscription_status = subscription;
+    if (brokerFilter) extra.broker_uuid = brokerFilter;
+    return extra;
+  }, [subscription, brokerFilter]);
 
   const fetchBound = useCallback(
-    (params = {}) => fetchAdminIbs({ ...(subscription ? { subscription_status: subscription } : {}), ...params }),
-    [subscription]
+    (params = {}) => fetchAdminIbs({ ...listExtras, ...params }),
+    [listExtras]
   );
   const reload = () => dispatch(fetchBound({}));
+  const brokerOptions = useMemo(
+    () => brokers.map((b) => ({
+      value: b.uuid,
+      label: b.owner_ib_nickname ? `${b.name} · ${b.owner_ib_nickname}` : b.name,
+    })),
+    [brokers]
+  );
 
   const restore = async (row) => {
     try {
@@ -134,7 +160,7 @@ function IbsPage() {
         filters={ACCOUNT_FILTERS}
         serverFilterParams={serverFilterParams}
         countEndpoint={API_ROUTES.ADMIN_IBS}
-        countParams={subscription ? { subscription_status: subscription } : {}}
+        countParams={listExtras}
         emptyMessage="ibs.empty"
         onRowClick={(row) => setProfileFor(row)}
         secondaryAction={
@@ -147,6 +173,16 @@ function IbsPage() {
               placeholder="ibs.filter.anySubscription"
               options={SUBSCRIPTION_OPTIONS}
             />
+            {canListBrokers ? (
+              <SelectField
+                name="brokerFilter"
+                aria-label={resolveCopy('ibs.filter.broker')}
+                value={brokerFilter}
+                onChange={(e) => setBrokerFilter(e.target.value)}
+                placeholder="ibs.filter.anyBroker"
+                options={brokerOptions}
+              />
+            ) : null}
             <Can permission={DATA_PERMISSIONS.INVITATION_CREATE}>
               <Button variant="primary" onClick={() => setInviteOpen(true)}>ibs.action.invite</Button>
             </Can>

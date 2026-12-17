@@ -73,6 +73,20 @@ export const setEventReminder = createAsyncThunk(
   }
 );
 
+export const clearEventReminder = createAsyncThunk(
+  'calendar/clearReminder',
+  async ({ eventId }, { getState, rejectWithValue }) => {
+    try {
+      const token = getState().auth.data?.accessToken;
+      const api = cfxApi(token);
+      await api.delete(`${API_ROUTES.CALENDAR_REMINDERS}/${encodeURIComponent(eventId)}`);
+      return { eventId };
+    } catch (error) {
+      return rejectWithValue(toRejectedValue(error));
+    }
+  }
+);
+
 const initialState = {
   reminders: {},
   loading: false,
@@ -125,6 +139,15 @@ const calendarSlice = createSlice({
       })
       .addCase(setEventReminder.rejected, (state, action) => {
         state.reminders[action.meta.arg.eventId] = 'error';
+      })
+      .addCase(clearEventReminder.pending, (state, action) => {
+        state.reminders[action.meta.arg.eventId] = 'saving';
+      })
+      .addCase(clearEventReminder.fulfilled, (state, action) => {
+        delete state.reminders[action.payload.eventId];
+      })
+      .addCase(clearEventReminder.rejected, (state, action) => {
+        state.reminders[action.meta.arg.eventId] = 'set';
       });
   },
 });

@@ -1368,13 +1368,21 @@ h4 {
     @media (max-width: $bp-phone) {
       position: sticky;
       z-index: 5;
-      bottom: $tabbar-clearance;
+      /* Sit above the floating tab bar + a small gap so Publish is never obscured. */
+      bottom: calc(#{$tabbar-clearance} + 8px);
       margin-inline: calc(var(--space-5) * -1);
+      margin-bottom: 4px;
       padding: var(--space-3) var(--space-5);
       border-radius: var(--radius-lg);
       background: var(--cfx-bg-card);
       box-shadow: var(--cfx-shadow);
     }
+  }
+}
+
+.page--desk {
+  @media (max-width: $bp-phone) {
+    padding-bottom: calc(#{$tabbar-clearance} + 24px);
   }
 }
 
