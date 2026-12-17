@@ -159,6 +159,21 @@ function ClientsPage() {
       permission: DATA_PERMISSIONS.CLIENT_LIST,
       onClick: (row) => setHistoryFor(row),
     },
+    {
+      label: 'clients.action.delete', danger: true,
+      permission: DATA_PERMISSIONS.USER_DELETE,
+      onClick: (row) =>
+        setConfirm({
+          title: 'clients.action.delete',
+          message: resolveCopy('clients.confirm.delete', { name: row.name || row.email || '' }),
+          danger: true,
+          confirmLabel: 'common.delete',
+          run: async () => {
+            await act('delete', `${API_ROUTES.ADMIN_CLIENTS}/${encodeURIComponent(row.user_uuid)}`, undefined, 'clients.done.deleted');
+            if (profileFor?.user_uuid === row.user_uuid) setProfileFor(null);
+          },
+        }),
+    },
   ];
 
   const ibOptions = [
@@ -243,6 +258,7 @@ function ClientsPage() {
         title={confirm?.title}
         message={confirm?.message}
         danger={confirm?.danger}
+        confirmLabel={confirm?.confirmLabel || 'common.confirm'}
         onCancel={() => setConfirm(null)}
         onConfirm={async () => {
           const pending = confirm;

@@ -80,6 +80,7 @@ function IbsPage() {
   const [extendFor, setExtendFor] = useState(null);
   const [nicknameFor, setNicknameFor] = useState(null);
   const [restoreFor, setRestoreFor] = useState(null);
+  const [deleteFor, setDeleteFor] = useState(null);
   const { run } = useApiAction();
   const canListBrokers = hasPermission(DATA_PERMISSIONS.BROKER_LIST);
 
@@ -109,6 +110,17 @@ function IbsPage() {
     })),
     [brokers]
   );
+
+  const removeIb = async (row) => {
+    try {
+      await run('delete', `${API_ROUTES.ADMIN_IBS}/${encodeURIComponent(row.user_uuid)}`);
+      dispatch(triggerSuccessNotification('ibs.done.deleted'));
+      if (profileFor?.user_uuid === row.user_uuid) setProfileFor(null);
+      reload();
+    } catch (err) {
+      dispatch(triggerErrorNotification(err?.message || 'common.error'));
+    }
+  };
 
   const restore = async (row) => {
     try {
@@ -143,6 +155,11 @@ function IbsPage() {
         label: 'ibs.action.nickname',
         permission: DATA_PERMISSIONS.IB_EDIT,
         onClick: (row) => setNicknameFor(row),
+      },
+      {
+        label: 'ibs.action.delete', danger: true,
+        permission: DATA_PERMISSIONS.USER_DELETE,
+        onClick: (row) => setDeleteFor(row),
       },
     ],
     []
@@ -226,6 +243,25 @@ function IbsPage() {
           const row = restoreFor;
           setRestoreFor(null);
           restore(row);
+        }}
+      />
+      <ConfirmDialog
+        open={Boolean(deleteFor)}
+        title="ibs.action.delete"
+        message={
+          deleteFor
+            ? resolveCopy('ibs.confirm.delete', {
+                name: deleteFor.nickname || [deleteFor.first_name, deleteFor.last_name].filter(Boolean).join(' ') || deleteFor.email || '',
+              })
+            : ''
+        }
+        confirmLabel="common.delete"
+        danger
+        onCancel={() => setDeleteFor(null)}
+        onConfirm={() => {
+          const row = deleteFor;
+          setDeleteFor(null);
+          removeIb(row);
         }}
       />
     </>

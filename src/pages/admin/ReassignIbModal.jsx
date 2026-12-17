@@ -3,16 +3,28 @@ import { useDispatch, useSelector } from 'react-redux';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/common/Button';
 import Alert from '@/components/common/Alert';
-import { SearchInput, SelectField } from '@/components/forms';
+import { SelectField } from '@/components/forms';
 import { cfxApi } from '@/utils/api/clients';
-import { API_ROUTES } from '@/app/constants/app-constants';
+import { API_ROUTES, ACCOUNT_STATUS } from '@/app/constants/app-constants';
 import { triggerSuccessNotification } from '@/store/features/notificationsSlice';
 import { parsePaginatedResponse } from '@/utils/helpers/api';
 import { resolveCopy } from '@/utils/helpers/copy';
 
 const SEARCH_PAGE_SIZE = 20;
 
-function useDirectorySearch(url, token, enabled) {
+function mergeRows(current, batch) {
+  const seen = new Set(current.map((row) => row.user_uuid));
+  const next = [...current];
+  for (const row of batch) {
+    if (!row?.user_uuid || seen.has(row.user_uuid)) continue;
+    seen.add(row.user_uuid);
+    next.push(row);
+  }
+  return next;
+}
+
+function useDirectorySearch(url, token, enabled, extraParams = {}) {
+  const extraKey = JSON.stringify(extraParams);
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(1);
@@ -22,12 +34,25 @@ function useDirectorySearch(url, token, enabled) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (!enabled) return undefined;
+    setQuery('');
+    setDebounced('');
+    setPage(1);
+    setRows([]);
+    setTotal(0);
+    setError(null);
+    return undefined;
+  }, [enabled, extraKey]);
+
+  useEffect(() => {
     const timer = setTimeout(() => setDebounced(query.trim()), 300);
     return () => clearTimeout(timer);
   }, [query]);
 
   useEffect(() => {
     setPage(1);
+    setRows([]);
+    setTotal(0);
   }, [debounced]);
 
   useEffect(() => {
@@ -37,14 +62,15 @@ function useDirectorySearch(url, token, enabled) {
     setError(null);
     cfxApi(token)
       .get(url, {
-        params: { search: debounced, page, pageSize: SEARCH_PAGE_SIZE },
+        params: { search: debounced, page, pageSize: SEARCH_PAGE_SIZE, ...JSON.parse(extraKey) },
         signal: controller.signal,
       })
       .then((response) => {
+        if (controller.signal.aborted) return;
         const parsed = parsePaginatedResponse(response);
         const batch = parsed.items || [];
         setTotal(parsed.total || 0);
-        setRows((current) => (page === 1 ? batch : [...current, ...batch]));
+        setRows((current) => (page === 1 ? batch : mergeRows(current, batch)));
         setLoading(false);
       })
       .catch(() => {
@@ -53,7 +79,7 @@ function useDirectorySearch(url, token, enabled) {
         setError('common.error');
       });
     return () => controller.abort();
-  }, [url, token, enabled, debounced, page]);
+  }, [url, token, enabled, debounced, page, extraKey]);
 
   return {
     query,
@@ -63,7 +89,10 @@ function useDirectorySearch(url, token, enabled) {
     loading,
     error,
     hasMore: rows.length < total,
-    loadMore: () => setPage((current) => current + 1),
+    loadMore: () => {
+      if (loading) return;
+      setPage((current) => current + 1);
+    },
   };
 }
 
@@ -76,6 +105,8 @@ export const ibLabel = (ib) => {
   return ib.nickname || person || ib.email || '';
 };
 
+const isAssignableIb = (ib) => (ib?.account_status || ACCOUNT_STATUS.ACTIVE) === ACCOUNT_STATUS.ACTIVE;
+
 function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
   const dispatch = useDispatch();
   const accessToken = useSelector((state) => state.auth.data?.accessToken);
@@ -86,8 +117,10 @@ function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
   const [pickedIb, setPickedIb] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [clientOpenSignal, setClientOpenSignal] = useState(0);
+  const [ibOpenSignal, setIbOpenSignal] = useState(0);
   const clients = useDirectorySearch(API_ROUTES.ADMIN_CLIENTS, accessToken, open);
-  const ibs = useDirectorySearch(API_ROUTES.ADMIN_IBS, accessToken, open);
+  const ibs = useDirectorySearch(API_ROUTES.ADMIN_IBS, accessToken, open, { account_status: ACCOUNT_STATUS.ACTIVE });
 
   useEffect(() => {
     if (!open) return;
@@ -96,20 +129,25 @@ function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
     setIbUuid('');
     setPickedIb(null);
     setError(null);
+    setClientOpenSignal(0);
+    setIbOpenSignal(0);
   }, [open, initialClient]);
 
   const clientOptions = useMemo(() => {
-    const rows = clients.rows.some((row) => row.user_uuid === pickedClient?.user_uuid) || !pickedClient
+    const searching = Boolean(clients.query.trim());
+    const rows = searching || clients.rows.some((row) => row.user_uuid === pickedClient?.user_uuid) || !pickedClient
       ? clients.rows
       : [pickedClient, ...clients.rows];
     return rows.map((row) => ({ value: row.user_uuid, label: `${fullName(row)} · ${row.email || ''}` }));
-  }, [clients.rows, pickedClient]);
+  }, [clients.query, clients.rows, pickedClient]);
   const ibOptions = useMemo(() => {
-    const rows = ibs.rows.some((row) => row.user_uuid === pickedIb?.user_uuid) || !pickedIb
-      ? ibs.rows
-      : [pickedIb, ...ibs.rows];
+    const searching = Boolean(ibs.query.trim());
+    const assignable = ibs.rows.filter(isAssignableIb);
+    const rows = searching || assignable.some((row) => row.user_uuid === pickedIb?.user_uuid) || !pickedIb || !isAssignableIb(pickedIb)
+      ? assignable
+      : [pickedIb, ...assignable];
     return rows.map((ib) => ({ value: ib.user_uuid, label: ibLabel(ib) }));
-  }, [ibs.rows, pickedIb]);
+  }, [ibs.query, ibs.rows, pickedIb]);
   const selectedClient = pickedClient?.user_uuid === clientUuid
     ? pickedClient
     : clients.rows.find((row) => row.user_uuid === clientUuid);
@@ -144,6 +182,15 @@ function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
     }
   };
 
+  const loadMoreClients = () => {
+    clients.loadMore();
+    setClientOpenSignal((current) => current + 1);
+  };
+  const loadMoreIbs = () => {
+    ibs.loadMore();
+    setIbOpenSignal((current) => current + 1);
+  };
+
   return (
     <Modal
       open={open}
@@ -169,13 +216,6 @@ function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
       <form id="reassign-ib-form" className="reassign-form" onSubmit={submit}>
         {error ? <Alert variant="danger">{error}</Alert> : null}
         {clients.error ? <Alert variant="danger">{clients.error}</Alert> : null}
-        <SearchInput
-          label="clients.reassignSearchClient"
-          name="clientSearch"
-          value={clients.query}
-          onChange={(event) => clients.setQuery(event.target.value)}
-          placeholder="clients.reassignSearchClient"
-        />
         <SelectField
           label="clients.reassignClient"
           name="client"
@@ -188,23 +228,22 @@ function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
           options={clientOptions}
           placeholder="clients.reassignSelectClient"
           required
+          searchable
+          searchValue={clients.query}
+          onSearchChange={clients.setQuery}
+          searchPlaceholder="clients.reassignSearchClient"
+          loading={clients.loading}
+          hasMore={clients.hasMore}
+          loadingMore={clients.loading}
+          onLoadMore={loadMoreClients}
+          openSignal={clientOpenSignal}
         />
-        {clients.hasMore ? (
-          <Button type="button" variant="ghost" onClick={clients.loadMore} loading={clients.loading}>
-            clients.reassignMore
-          </Button>
-        ) : null}
-        {!clients.loading && clients.query && !clients.rows.length ? (
-          <p className="tk-muted tk-small">{resolveCopy('clients.reassignNoMatches')}</p>
+        {clients.total ? (
+          <p className="tk-muted tk-small">
+            {resolveCopy('clients.reassignLoaded', { loaded: clients.rows.length, total: clients.total })}
+          </p>
         ) : null}
         {ibs.error ? <Alert variant="danger">{ibs.error}</Alert> : null}
-        <SearchInput
-          label="clients.reassignSearchIb"
-          name="ibSearch"
-          value={ibs.query}
-          onChange={(event) => ibs.setQuery(event.target.value)}
-          placeholder="clients.reassignSearchIb"
-        />
         <SelectField
           label="clients.reassignTarget"
           name="ib"
@@ -217,14 +256,20 @@ function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
           options={ibOptions}
           placeholder="clients.reassignSelectIb"
           required
+          searchable
+          searchValue={ibs.query}
+          onSearchChange={ibs.setQuery}
+          searchPlaceholder="clients.reassignSearchIb"
+          loading={ibs.loading}
+          hasMore={ibs.hasMore}
+          loadingMore={ibs.loading}
+          onLoadMore={loadMoreIbs}
+          openSignal={ibOpenSignal}
         />
-        {ibs.hasMore ? (
-          <Button type="button" variant="ghost" onClick={ibs.loadMore} loading={ibs.loading}>
-            clients.reassignMore
-          </Button>
-        ) : null}
-        {!ibs.loading && ibs.query && !ibs.rows.length ? (
-          <p className="tk-muted tk-small">{resolveCopy('clients.reassignNoMatches')}</p>
+        {ibs.total ? (
+          <p className="tk-muted tk-small">
+            {resolveCopy('clients.reassignLoaded', { loaded: ibOptions.length, total: ibs.total })}
+          </p>
         ) : null}
       </form>
     </Modal>

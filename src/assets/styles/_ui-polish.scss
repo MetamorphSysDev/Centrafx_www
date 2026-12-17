@@ -98,6 +98,57 @@
     border-color: var(--cfx-primary);
   }
 
+  &--searchable &__trigger {
+    cursor: text;
+    padding-inline-end: 0.375rem;
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: inherit;
+    outline: none;
+
+    &::placeholder {
+      color: var(--cfx-text-muted);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  &--searchable:focus-within &__trigger {
+    outline: 2px solid var(--cfx-primary);
+    outline-offset: 2px;
+  }
+
+  &__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
   &__value {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -170,6 +221,19 @@
     &.is-disabled {
       opacity: 0.45;
       cursor: not-allowed;
+    }
+
+    &.cfx-select__more,
+    &--more {
+      justify-content: center;
+      color: var(--cfx-primary);
+      font-weight: 600;
+    }
+
+    &.cfx-select__status {
+      justify-content: flex-start;
+      color: var(--cfx-text-muted);
+      cursor: default;
     }
   }
 

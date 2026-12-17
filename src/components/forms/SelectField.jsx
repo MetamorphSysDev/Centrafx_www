@@ -10,6 +10,9 @@ const optionLabel = (opt) => (opt.labelKey ? resolveCopy(opt.labelKey) : opt.lab
  * `options` [{value, label|labelKey, disabled?}], `placeholder` (copy key, selectable as the empty value),
  * and `onChange(event)` with `event.target.{name,value}` so existing handlers keep working.
  * Keyboard: Enter/Space/ArrowDown open; arrows move; Home/End; type-ahead; Enter selects; Escape closes.
+ *
+ * Pass `searchable` to turn the trigger into a combobox input. Typing calls `onSearchChange`
+ * so the parent can fetch matching options. `searchValue` is the current query.
  */
 function SelectField({
   label,
@@ -26,12 +29,24 @@ function SelectField({
   size = 'md',
   'aria-label': ariaLabel,
   id,
+  hasMore = false,
+  onLoadMore,
+  loadingMore = false,
+  loadMoreLabel = 'clients.reassignMore',
+  openSignal = 0,
+  searchable = false,
+  searchValue = '',
+  onSearchChange,
+  searchPlaceholder,
+  emptyLabel = 'clients.reassignNoMatches',
+  loading = false,
 }) {
   const generatedId = useId();
   const controlId = id || generatedId;
   const listId = `${controlId}-list`;
   const rootRef = useRef(null);
   const listRef = useRef(null);
+  const inputRef = useRef(null);
   const typeahead = useRef({ text: '', at: 0 });
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -39,22 +54,36 @@ function SelectField({
 
   const items = useMemo(() => {
     const list = options.map((opt) => ({ ...opt, value: String(opt.value), text: optionLabel(opt) }));
+    if (searchable) return list;
     return placeholder ? [{ value: '', text: resolveCopy(placeholder), isPlaceholder: true }, ...list] : list;
-  }, [options, placeholder]);
+  }, [options, placeholder, searchable]);
+  const moreIndex = hasMore ? items.length : -1;
+  const optionCount = items.length + (hasMore ? 1 : 0);
+  const showStatus = searchable && (loading || (!loading && !items.length));
+  const statusIndex = showStatus ? items.length + (hasMore ? 1 : 0) : -1;
+  const focusCount = optionCount + (showStatus ? 1 : 0);
 
   const current = String(value ?? '');
   const selectedIndex = items.findIndex((item) => item.value === current);
   const selected = selectedIndex >= 0 ? items[selectedIndex] : null;
   const showPlaceholder = !selected || selected.isPlaceholder;
+  const selectedText = selected && !selected.isPlaceholder ? selected.text : '';
+  const closedText = selectedText || (placeholder ? resolveCopy(placeholder) : '');
+  const openPlaceholder = resolveCopy(searchPlaceholder || placeholder || '');
+
+  const closeList = useCallback(() => {
+    setOpen(false);
+    if (searchable && searchValue) onSearchChange?.('');
+  }, [onSearchChange, searchValue, searchable]);
 
   const commit = useCallback(
     (item) => {
-      if (!item || item.disabled) return;
-      setOpen(false);
+      if (!item || item.disabled || item.isStatus) return;
+      closeList();
       if (item.value !== current) onChange?.({ target: { name, value: item.value }, currentTarget: { name, value: item.value } });
-      rootRef.current?.querySelector('button')?.focus();
+      (searchable ? inputRef.current : rootRef.current?.querySelector('button'))?.focus();
     },
-    [current, name, onChange]
+    [closeList, current, name, onChange, searchable]
   );
 
   const openList = (index = selectedIndex) => {
@@ -71,7 +100,7 @@ function SelectField({
   useEffect(() => {
     if (!open) return undefined;
     const onDocDown = (event) => {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
+      if (!rootRef.current?.contains(event.target)) closeList();
     };
     document.addEventListener('mousedown', onDocDown);
     document.addEventListener('touchstart', onDocDown);
@@ -79,24 +108,41 @@ function SelectField({
       document.removeEventListener('mousedown', onDocDown);
       document.removeEventListener('touchstart', onDocDown);
     };
-  }, [open]);
+  }, [open, closeList]);
 
   useEffect(() => {
     if (!open || active < 0) return;
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [open, active]);
 
+  useEffect(() => {
+    if (!openSignal || disabled) return;
+    openList(Math.max(0, selectedIndex));
+    if (searchable) inputRef.current?.focus();
+    // Open only when the parent asks (for example after loading the next page).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSignal]);
+
   const move = (step) => {
-    if (!items.length) return;
+    if (!focusCount) return;
     let next = active;
-    for (let i = 0; i < items.length; i += 1) {
-      next = (next + step + items.length) % items.length;
-      if (!items[next].disabled) break;
+    for (let i = 0; i < focusCount; i += 1) {
+      next = (next + step + focusCount) % focusCount;
+      if (next === moreIndex || next === statusIndex || !items[next]?.disabled) break;
     }
     setActive(next);
   };
 
-  const onKeyDown = (event) => {
+  const chooseActive = () => {
+    if (hasMore && active === moreIndex) {
+      if (!loadingMore) onLoadMore?.();
+      return;
+    }
+    if (showStatus && active === statusIndex) return;
+    commit(items[active]);
+  };
+
+  const onButtonKeyDown = (event) => {
     const { key } = event;
     if (!open) {
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(key)) {
@@ -105,13 +151,13 @@ function SelectField({
       }
       return;
     }
-    if (key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); return; }
-    if (key === 'Tab') { setOpen(false); return; }
+    if (key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeList(); return; }
+    if (key === 'Tab') { closeList(); return; }
     if (key === 'ArrowDown') { event.preventDefault(); move(1); return; }
     if (key === 'ArrowUp') { event.preventDefault(); move(-1); return; }
     if (key === 'Home') { event.preventDefault(); setActive(0); return; }
-    if (key === 'End') { event.preventDefault(); setActive(items.length - 1); return; }
-    if (key === 'Enter' || key === ' ') { event.preventDefault(); commit(items[active]); return; }
+    if (key === 'End') { event.preventDefault(); setActive(Math.max(0, optionCount - 1)); return; }
+    if (key === 'Enter' || key === ' ') { event.preventDefault(); chooseActive(); return; }
     if (key.length === 1) {
       const now = Date.now();
       const t = typeahead.current;
@@ -122,16 +168,169 @@ function SelectField({
     }
   };
 
+  const onInputKeyDown = (event) => {
+    const { key } = event;
+    if (!open) {
+      if (['ArrowDown', 'ArrowUp', 'Enter'].includes(key)) {
+        event.preventDefault();
+        openList();
+      }
+      return;
+    }
+    if (key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeList(); return; }
+    if (key === 'Tab') { closeList(); return; }
+    if (key === 'ArrowDown') { event.preventDefault(); move(1); return; }
+    if (key === 'ArrowUp') { event.preventDefault(); move(-1); return; }
+    if (key === 'Home' && !searchValue) { event.preventDefault(); setActive(0); return; }
+    if (key === 'End' && !searchValue) { event.preventDefault(); setActive(Math.max(0, optionCount - 1)); return; }
+    if (key === 'Enter') { event.preventDefault(); chooseActive(); }
+  };
+
   const labelText = label ? resolveCopy(label) : ariaLabel || (placeholder ? resolveCopy(placeholder) : undefined);
-  const valueText = selected && !selected.isPlaceholder
-    ? selected.text
-    : placeholder
-      ? resolveCopy(placeholder)
-      : '';
+  const valueText = selectedText || (placeholder ? resolveCopy(placeholder) : '');
   const triggerName = labelText && valueText ? `${labelText}: ${valueText}` : labelText || valueText || undefined;
   const describedBy = [helpText ? `${controlId}-help` : null, error ? `${controlId}-error` : null].filter(Boolean).join(' ') || undefined;
 
-  const control = (
+  const chevron = (
+    <svg className="cfx-select__chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+
+  const list = open ? (
+    <ul ref={listRef} id={listId} role="listbox" className="cfx-select__list" aria-label={labelText} tabIndex={-1}>
+      {items.map((item, index) => (
+        <li
+          key={`${item.value}-${index}`}
+          id={`${controlId}-opt-${index}`}
+          data-index={index}
+          role="option"
+          aria-selected={item.value === current}
+          aria-disabled={item.disabled || undefined}
+          className={clsx(
+            'cfx-select__option',
+            index === active && 'is-active',
+            item.value === current && 'is-selected',
+            item.isPlaceholder && 'is-placeholder',
+            item.disabled && 'is-disabled'
+          )}
+          onMouseEnter={() => setActive(index)}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => commit(item)}
+        >
+          <span>{item.text}</span>
+          {item.value === current && !item.isPlaceholder ? (
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" className="cfx-select__check">
+              <path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          ) : null}
+        </li>
+      ))}
+      {hasMore ? (
+        <li
+          id={`${controlId}-opt-${moreIndex}`}
+          data-index={moreIndex}
+          role="option"
+          aria-selected={false}
+          aria-disabled={loadingMore || undefined}
+          className={clsx('cfx-select__option', 'cfx-select__more', moreIndex === active && 'is-active')}
+          onMouseEnter={() => setActive(moreIndex)}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => { if (!loadingMore) onLoadMore?.(); }}
+        >
+          <span>{loadingMore ? resolveCopy('common.loading') : resolveCopy(loadMoreLabel)}</span>
+        </li>
+      ) : null}
+      {showStatus ? (
+        <li
+          id={`${controlId}-opt-${statusIndex}`}
+          data-index={statusIndex}
+          role="option"
+          aria-selected={false}
+          aria-disabled="true"
+          className={clsx('cfx-select__option', 'cfx-select__status', statusIndex === active && 'is-active')}
+        >
+          <span>{loading ? resolveCopy('common.loading') : resolveCopy(emptyLabel)}</span>
+        </li>
+      ) : null}
+    </ul>
+  ) : null;
+
+  const hiddenValue = name ? (
+    <input
+      type="text"
+      name={name}
+      value={current}
+      required={required}
+      tabIndex={-1}
+      aria-hidden="true"
+      className="sr-only"
+      onChange={() => {}}
+      onFocus={(event) => {
+        event.target.blur();
+        (searchable ? inputRef.current : rootRef.current?.querySelector('button'))?.focus();
+      }}
+    />
+  ) : null;
+
+  const control = searchable ? (
+    <div
+      ref={rootRef}
+      className={clsx('cfx-select', 'cfx-select--searchable', `cfx-select--${size}`, open && 'is-open', open && dropUp && 'is-up', disabled && 'is-disabled')}
+    >
+      <div className="cfx-select__trigger">
+        <input
+          ref={inputRef}
+          id={controlId}
+          type="text"
+          role="combobox"
+          className="cfx-select__input"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck="false"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-label={triggerName}
+          aria-invalid={error ? true : undefined}
+          aria-required={required || undefined}
+          aria-describedby={describedBy}
+          aria-activedescendant={open && active >= 0 ? `${controlId}-opt-${active}` : undefined}
+          disabled={disabled}
+          placeholder={open ? openPlaceholder : closedText}
+          value={open ? searchValue : selectedText}
+          onFocus={() => { if (!open) openList(); }}
+          onMouseDown={() => { if (!open) openList(); }}
+          onChange={(event) => {
+            if (!open) openList();
+            onSearchChange?.(event.target.value);
+            setActive(0);
+          }}
+          onKeyDown={onInputKeyDown}
+        />
+        <button
+          type="button"
+          className="cfx-select__toggle"
+          tabIndex={-1}
+          aria-hidden="true"
+          disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            if (open) closeList();
+            else {
+              openList();
+              inputRef.current?.focus();
+            }
+          }}
+        >
+          {chevron}
+        </button>
+      </div>
+      {list}
+      {hiddenValue}
+    </div>
+  ) : (
     <div ref={rootRef} className={clsx('cfx-select', `cfx-select--${size}`, open && 'is-open', open && dropUp && 'is-up', disabled && 'is-disabled')}>
       <button
         id={controlId}
@@ -147,63 +346,16 @@ function SelectField({
         aria-describedby={describedBy}
         aria-activedescendant={open && active >= 0 ? `${controlId}-opt-${active}` : undefined}
         disabled={disabled}
-        onClick={() => (open ? setOpen(false) : openList())}
-        onKeyDown={onKeyDown}
+        onClick={() => (open ? closeList() : openList())}
+        onKeyDown={onButtonKeyDown}
       >
         <span className={clsx('cfx-select__value', showPlaceholder && 'is-placeholder')}>
-          {selected ? selected.text : placeholder ? resolveCopy(placeholder) : ' '}
+          {selected ? selected.text : placeholder ? resolveCopy(placeholder) : ' '}
         </span>
-        <svg className="cfx-select__chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-          <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        {chevron}
       </button>
-      {open ? (
-        <ul ref={listRef} id={listId} role="listbox" className="cfx-select__list" aria-label={labelText} tabIndex={-1}>
-          {items.map((item, index) => (
-            <li
-              key={`${item.value}-${index}`}
-              id={`${controlId}-opt-${index}`}
-              data-index={index}
-              role="option"
-              aria-selected={item.value === current}
-              aria-disabled={item.disabled || undefined}
-              className={clsx(
-                'cfx-select__option',
-                index === active && 'is-active',
-                item.value === current && 'is-selected',
-                item.isPlaceholder && 'is-placeholder',
-                item.disabled && 'is-disabled'
-              )}
-              onMouseEnter={() => setActive(index)}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => commit(item)}
-            >
-              <span>{item.text}</span>
-              {item.value === current && !item.isPlaceholder ? (
-                <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" className="cfx-select__check">
-                  <path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {name ? (
-        <input
-          type="text"
-          name={name}
-          value={current}
-          required={required}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="sr-only"
-          onChange={() => {}}
-          onFocus={(event) => {
-            event.target.blur();
-            rootRef.current?.querySelector('button')?.focus();
-          }}
-        />
-      ) : null}
+      {list}
+      {hiddenValue}
     </div>
   );
 
