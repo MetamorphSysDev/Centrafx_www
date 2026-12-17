@@ -112,8 +112,10 @@ export const addRoomMembers = createAsyncThunk(
       const api = cfxApi(token);
       const response = await api.post(API_ROUTES.CHAT_ROOM_MEMBERS(roomId), { userUuids });
       const data = parseApiData(response);
+      const currentUserId = getState().auth.data?.actor?.uuid || getState().auth.data?.actor?.id;
       const members = Array.isArray(data) ? data : data?.members || [];
-      return { roomId, members };
+      const message = data?.message ? mapMessage(data.message, currentUserId) : null;
+      return { roomId, members, message };
     } catch (error) {
       return rejectWithValue(toRejectedValue(error));
     }
@@ -284,6 +286,10 @@ const communitySlice = createSlice({
         state.members = action.payload.members;
         const room = state.items.find((r) => r.id === action.payload.roomId);
         if (room) room.memberCount = action.payload.members.length;
+        const message = action.payload.message;
+        if (message?.id && !state.messages.some((item) => item.id === message.id)) {
+          state.messages.push(message);
+        }
       })
       .addCase(searchNetworkUsers.fulfilled, (state, action) => {
         state.networkUsers = action.payload;

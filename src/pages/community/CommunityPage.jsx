@@ -14,6 +14,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useChatStream } from '@/hooks/useChatStream';
 import { resolveCopy } from '@/utils/helpers/copy';
+import { getLocale } from '@/i18n/locale';
 import Modal from '@/components/common/Modal';
 import Button from '@/components/common/Button';
 import PageHeader from '@/components/common/PageHeader';
@@ -35,6 +36,22 @@ const PAIR_TEST = /^(EURUSD|GBPUSD|XAUUSD|XAU|US500|DXY)/i;
 const KNOWN_ROLES = new Set(['admin', 'staff', 'ib', 'client', 'signal_provider']);
 function escapeRegExp(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function memberAddedNotice(metadata, body) {
+  if (metadata?.kind !== 'member_added') return null;
+  const names = Array.isArray(metadata.memberNames)
+    ? metadata.memberNames.map((name) => String(name || '').trim()).filter(Boolean)
+    : [];
+  const actor = String(metadata.actorName || '').trim();
+  if (!actor || !names.length) return body || null;
+  const locale = getLocale() === 'ar' ? 'ar' : 'en';
+  const list = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(names);
+  return resolveCopy(names.length === 1 ? 'chat.memberAdded' : 'chat.membersAdded', {
+    actor,
+    name: names[0],
+    names: list,
+  });
 }
 
 function renderMessageBody(text, mentions = [], currentUserId) {
@@ -251,22 +268,26 @@ function CommunityRoom() {
 
   const stream = useMemo(
     () =>
-      (messages || []).map((msg) => ({
-        id: msg.id,
-        authorName: msg.authorName || resolveCopy('chat.trader'),
-        senderId: msg.senderUserId || msg.authorId,
-        roleTag: msg.sender?.role || msg.author?.roleTag || msg.roleTag,
-        body: msg.body,
-        createdAt: msg.createdAt,
-        metadata: msg.metadata || {},
-        me: Boolean(
-          msg.me
-          || (currentUserId
-            && msg.senderUserId
-            && String(msg.senderUserId) === String(currentUserId))
-        ),
-        buyIdea: /buy idea/i.test(msg.body || ''),
-      })),
+      (messages || []).map((msg) => {
+        const systemText = memberAddedNotice(msg.metadata, msg.body);
+        return {
+          id: msg.id,
+          authorName: msg.authorName || resolveCopy('chat.trader'),
+          senderId: msg.senderUserId || msg.authorId,
+          roleTag: msg.sender?.role || msg.author?.roleTag || msg.roleTag,
+          body: msg.body,
+          createdAt: msg.createdAt,
+          metadata: msg.metadata || {},
+          systemText,
+          me: Boolean(
+            msg.me
+            || (currentUserId
+              && msg.senderUserId
+              && String(msg.senderUserId) === String(currentUserId))
+          ),
+          buyIdea: !systemText && /buy idea/i.test(msg.body || ''),
+        };
+      }),
     [messages, currentUserId]
   );
 

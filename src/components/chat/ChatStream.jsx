@@ -122,8 +122,14 @@ function ChatStream({ roomId, messages, hasMore, loadingOlder, onLoadOlder, rend
         </div>
         {messages.map((msg) => {
           const newDay = !prev || dayKey(prev.createdAt) !== dayKey(msg.createdAt);
+          const system = Boolean(msg.systemText);
           const continued =
-            !newDay && prev && prev.senderId === msg.senderId && new Date(msg.createdAt) - new Date(prev.createdAt) < GROUP_MS;
+            !system
+            && !prev?.systemText
+            && !newDay
+            && prev
+            && prev.senderId === msg.senderId
+            && new Date(msg.createdAt) - new Date(prev.createdAt) < GROUP_MS;
           prev = msg;
           const hue = personHue(msg.senderId);
           const host = msg.roleTag && msg.roleTag !== 'client';
@@ -134,6 +140,9 @@ function ChatStream({ roomId, messages, hasMore, loadingOlder, onLoadOlder, rend
                   <span>{dayLabel(msg.createdAt)}</span>
                 </div>
               ) : null}
+              {system ? (
+                <p className="chat-system" role="status">{msg.systemText}</p>
+              ) : (
               <article
                 className={clsx('chat-msg', msg.me && 'chat-msg--me', continued && 'chat-msg--cont', host && 'chat-msg--host')}
                 style={{ '--hue': hue }}
@@ -154,6 +163,7 @@ function ChatStream({ roomId, messages, hasMore, loadingOlder, onLoadOlder, rend
                   </div>
                 </div>
               </article>
+              )}
             </Fragment>
           );
         })}

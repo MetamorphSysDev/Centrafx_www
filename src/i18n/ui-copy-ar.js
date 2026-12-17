@@ -1332,4 +1332,6 @@ export const UI_COPY_AR = {
   "chat.everyone": "الأعضاء · {n}",
   "chat.showMore": "عرض {n} إضافي",
   "chat.noMembers": "لا أحد يطابق هذا البحث.",
+  "chat.memberAdded": "أضاف {actor} {name} إلى هذه المحادثة",
+  "chat.membersAdded": "أضاف {actor} {names} إلى هذه المحادثة",
 };

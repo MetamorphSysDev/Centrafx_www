@@ -1339,6 +1339,8 @@ export const UI_COPY = {
   "chat.everyone": "Members · {n}",
   "chat.showMore": "Show {n} more",
   "chat.noMembers": "No one matches that search.",
+  "chat.memberAdded": "{actor} added {name} to this chat",
+  "chat.membersAdded": "{actor} added {names} to this chat",
   "notify.title.newSignal": "New signal · {instrument}",
   "notify.title.signalUpdate": "Signal update · {instrument}",
   "notify.title.signalNote": "Signal note · {instrument}",
