@@ -32,13 +32,13 @@ function SelectField({
   hasMore = false,
   onLoadMore,
   loadingMore = false,
-  loadMoreLabel = 'clients.reassignMore',
+  loadMoreLabel = 'common.showMore',
   openSignal = 0,
   searchable = false,
   searchValue = '',
   onSearchChange,
   searchPlaceholder,
-  emptyLabel = 'clients.reassignNoMatches',
+  emptyLabel = 'common.noMatches',
   loading = false,
 }) {
   const generatedId = useId();
@@ -117,7 +117,7 @@ function SelectField({
 
   useEffect(() => {
     if (!openSignal || disabled) return;
-    openList(Math.max(0, selectedIndex));
+    openList(hasMore ? items.length : Math.max(0, selectedIndex));
     if (searchable) inputRef.current?.focus();
     // Open only when the parent asks (for example after loading the next page).
     // eslint-disable-next-line react-hooks/exhaustive-deps

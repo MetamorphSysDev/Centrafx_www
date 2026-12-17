@@ -237,6 +237,8 @@ function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
           loadingMore={clients.loading}
           onLoadMore={loadMoreClients}
           openSignal={clientOpenSignal}
+          loadMoreLabel="clients.reassignMore"
+          emptyLabel="clients.reassignNoMatches"
         />
         {clients.total ? (
           <p className="tk-muted tk-small">
@@ -265,10 +267,12 @@ function ReassignIbModal({ open, onClose, initialClient = null, onDone }) {
           loadingMore={ibs.loading}
           onLoadMore={loadMoreIbs}
           openSignal={ibOpenSignal}
+          loadMoreLabel="clients.reassignMore"
+          emptyLabel="clients.reassignNoMatches"
         />
         {ibs.total ? (
           <p className="tk-muted tk-small">
-            {resolveCopy('clients.reassignLoaded', { loaded: ibOptions.length, total: ibs.total })}
+            {resolveCopy('clients.reassignLoaded', { loaded: ibs.rows.length, total: ibs.total })}
           </p>
         ) : null}
       </form>

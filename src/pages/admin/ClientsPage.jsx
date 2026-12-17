@@ -79,8 +79,10 @@ function ClientsPage() {
       await run(method, url, body);
       dispatch(triggerSuccessNotification(successKey));
       reload();
+      return true;
     } catch (err) {
       dispatch(triggerErrorNotification(err?.message || 'common.error'));
+      return false;
     }
   };
 
@@ -169,8 +171,8 @@ function ClientsPage() {
           danger: true,
           confirmLabel: 'common.delete',
           run: async () => {
-            await act('delete', `${API_ROUTES.ADMIN_CLIENTS}/${encodeURIComponent(row.user_uuid)}`, undefined, 'clients.done.deleted');
-            if (profileFor?.user_uuid === row.user_uuid) setProfileFor(null);
+            const deleted = await act('delete', `${API_ROUTES.ADMIN_CLIENTS}/${encodeURIComponent(row.user_uuid)}`, undefined, 'clients.done.deleted');
+            if (deleted && profileFor?.user_uuid === row.user_uuid) setProfileFor(null);
           },
         }),
     },
