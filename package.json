@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "check:admin-fixes": "node scripts/check-admin-client-ib.mjs",
+    "test": "npm run check:i18n && npm run check:admin-fixes"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.3.0",

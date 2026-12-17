@@ -79,8 +79,10 @@ function ClientsPage() {
       await run(method, url, body);
       dispatch(triggerSuccessNotification(successKey));
       reload();
+      return true;
     } catch (err) {
       dispatch(triggerErrorNotification(err?.message || 'common.error'));
+      return false;
     }
   };
 
@@ -158,6 +160,21 @@ function ClientsPage() {
       label: 'clients.action.history',
       permission: DATA_PERMISSIONS.CLIENT_LIST,
       onClick: (row) => setHistoryFor(row),
+    },
+    {
+      label: 'clients.action.delete', danger: true,
+      permission: DATA_PERMISSIONS.USER_DELETE,
+      onClick: (row) =>
+        setConfirm({
+          title: 'clients.action.delete',
+          message: resolveCopy('clients.confirm.delete', { name: row.name || row.email || '' }),
+          danger: true,
+          confirmLabel: 'common.delete',
+          run: async () => {
+            const deleted = await act('delete', `${API_ROUTES.ADMIN_CLIENTS}/${encodeURIComponent(row.user_uuid)}`, undefined, 'clients.done.deleted');
+            if (deleted && profileFor?.user_uuid === row.user_uuid) setProfileFor(null);
+          },
+        }),
     },
   ];
 
@@ -243,6 +260,7 @@ function ClientsPage() {
         title={confirm?.title}
         message={confirm?.message}
         danger={confirm?.danger}
+        confirmLabel={confirm?.confirmLabel || 'common.confirm'}
         onCancel={() => setConfirm(null)}
         onConfirm={async () => {
           const pending = confirm;
