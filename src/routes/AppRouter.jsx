@@ -19,7 +19,15 @@ import AnalysisPage from '@/pages/analysis/AnalysisPage';
 import MarketPage from '@/pages/markets/MarketPage';
 import SignalsPage from '@/pages/signals/SignalsPage';
 import CommunityPage from '@/pages/community/CommunityPage';
-import GamesPage from '@/pages/games/GamesPage';
+import GamesHubPage from '@/pages/games/GamesHubPage';
+import CandleRoundPage from '@/pages/games/CandleRoundPage';
+import CandleRulesPage from '@/pages/games/CandleRulesPage';
+import TrapRoundPage from '@/pages/games/TrapRoundPage';
+import TrapRulesPage from '@/pages/games/TrapRulesPage';
+import SniperRoundPage from '@/pages/games/SniperRoundPage';
+import SniperRulesPage from '@/pages/games/SniperRulesPage';
+import GamesLeaderboardPage from '@/pages/games/GamesLeaderboardPage';
+import GamesHistoryPage from '@/pages/games/GamesHistoryPage';
 import SettingsPage from '@/pages/settings/SettingsPage';
 import NotificationsPage from '@/pages/notifications/NotificationsPage';
 import SupportPage from '@/pages/support/SupportPage';
@@ -80,7 +88,17 @@ function AppRouter() {
             <Route path={`${ROUTES.MARKETS}/:code?`} element={<MarketPage />} />
             <Route path={ROUTES.SIGNALS} element={<SignalsPage />} />
             <Route path={ROUTES.COMMUNITY} element={<CommunityPage />} />
-            <Route path={ROUTES.GAMES} element={<GamesPage />} />
+            <Route element={<RequirePermission permission={DATA_PERMISSIONS.GAME_LIST} />}>
+              <Route path={ROUTES.GAMES} element={<GamesHubPage />} />
+              <Route path={ROUTES.GAMES_CANDLE} element={<CandleRoundPage />} />
+              <Route path={ROUTES.GAMES_CANDLE_RULES} element={<CandleRulesPage />} />
+              <Route path={ROUTES.GAMES_TRAP} element={<TrapRoundPage />} />
+              <Route path={ROUTES.GAMES_TRAP_RULES} element={<TrapRulesPage />} />
+              <Route path={ROUTES.GAMES_SNIPER} element={<SniperRoundPage />} />
+              <Route path={ROUTES.GAMES_SNIPER_RULES} element={<SniperRulesPage />} />
+              <Route path={ROUTES.GAMES_LEADERBOARD} element={<GamesLeaderboardPage />} />
+              <Route path={ROUTES.GAMES_HISTORY} element={<GamesHistoryPage />} />
+            </Route>
             <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
             <Route path={ROUTES.NOTIFICATIONS} element={<NotificationsPage />} />
             {/* One route with an optional ticket, so opening a ticket keeps the list mounted. */}

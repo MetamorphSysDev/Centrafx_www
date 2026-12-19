@@ -50,6 +50,14 @@ export const ROUTES = {
   SIGNALS: '/signals',
   COMMUNITY: '/community',
   GAMES: '/games',
+  GAMES_CANDLE: '/games/candle',
+  GAMES_CANDLE_RULES: '/games/candle/rules',
+  GAMES_TRAP: '/games/trap',
+  GAMES_TRAP_RULES: '/games/trap/rules',
+  GAMES_SNIPER: '/games/sniper',
+  GAMES_SNIPER_RULES: '/games/sniper/rules',
+  GAMES_LEADERBOARD: '/games/leaderboard',
+  GAMES_HISTORY: '/games/history',
   SETTINGS: '/settings',
   NOTIFICATIONS: '/notifications',
   SUPPORT: '/support',
@@ -111,8 +119,22 @@ export const API_ROUTES = {
   CHAT_STREAM_TICKET: (roomId) => `/chat/rooms/${roomId}/stream-ticket`,
   CHAT_ROOM_MEMBERS: (roomId) => `/chat/rooms/${roomId}/members`,
   GAMES: '/games',
-  GAMES_CANDLE: '/games',
-  GAMES_LEADERBOARD: '/games',
+  GAMES_STATS: '/games/stats',
+  GAMES_LEADERBOARD: '/games/leaderboard',
+  GAMES_HISTORY: '/games/history',
+  GAMES_CANDLE_START: '/games/candle_prediction/sessions/start',
+  GAMES_CANDLE_RESUME: '/games/candle_prediction/sessions/resume',
+  GAMES_CANDLE_SUBMIT: (sessionUuid) => `/games/candle_prediction/sessions/${sessionUuid}/submit`,
+  GAMES_CANDLE_EXPIRE: (sessionUuid) => `/games/candle_prediction/sessions/${sessionUuid}/expire`,
+  GAMES_TRAP_START: '/games/market_trap/sessions/start',
+  GAMES_TRAP_RESUME: '/games/market_trap/sessions/resume',
+  GAMES_TRAP_SUBMIT: (sessionUuid) => `/games/market_trap/sessions/${sessionUuid}/submit`,
+  GAMES_TRAP_EXPIRE: (sessionUuid) => `/games/market_trap/sessions/${sessionUuid}/expire`,
+  GAMES_SNIPER_START: '/games/chart_sniper/sessions/start',
+  GAMES_SNIPER_RESUME: '/games/chart_sniper/sessions/resume',
+  GAMES_SNIPER_SUBMIT: (sessionUuid) => `/games/chart_sniper/sessions/${sessionUuid}/submit`,
+  GAMES_SNIPER_EXPIRE: (sessionUuid) => `/games/chart_sniper/sessions/${sessionUuid}/expire`,
+  GAMES_SNIPER_ABANDON: (runUuid) => `/games/chart_sniper/runs/${runUuid}/abandon`,
   // Trailing slash avoids browsers replaying a cached 301 from /notifications ->
   // http://localhost:8080/notifications/ which strips Authorization.
   NOTIFICATIONS: '/notifications/',
@@ -262,7 +284,7 @@ export const PLATFORM_NAV_GROUPS = [
       { path: ROUTES.MAIN, labelKey: 'nav.main', icon: 'home', end: true },
       { path: ROUTES.SIGNALS, labelKey: 'nav.signals', icon: 'signal' },
       { path: ROUTES.COMMUNITY, labelKey: 'nav.chat', icon: 'chat', actorTypes: CHAT_ACTOR_TYPES },
-      { path: ROUTES.GAMES, labelKey: 'nav.games', icon: 'game' },
+      { path: ROUTES.GAMES, labelKey: 'nav.games', icon: 'game', permission: DATA_PERMISSIONS.GAME_LIST },
     ],
   },
   {
@@ -434,7 +456,38 @@ export const CANDLE_TIMEFRAMES = [
   { value: '1d', labelKey: 'games.timeframe.1d' },
 ];
 
+export const GAME_KEYS = Object.freeze({
+  CANDLE_PREDICTION: 'candle_prediction',
+  CHART_SNIPER: 'chart_sniper',
+  MARKET_TRAP: 'market_trap',
+  FRIDAY_CLOSE: 'friday_close',
+  TRADING_QUEST: 'trading_quest',
+});
+
+export const GAME_DIFFICULTIES = Object.freeze(['easy', 'hard', 'brutal']);
+
 export const CANDLE_DIRECTIONS = [
-  { value: 'above', labelKey: 'games.direction.above' },
-  { value: 'below', labelKey: 'games.direction.below' },
+  { value: 'bullish', labelKey: 'games.direction.bullish' },
+  { value: 'bearish', labelKey: 'games.direction.bearish' },
 ];
+
+/** Static hub tiles for games not yet shipped. */
+export const GAMES_COMING_SOON = [
+  { gameKey: GAME_KEYS.FRIDAY_CLOSE, titleKey: 'games.titles.fridayClose' },
+  { gameKey: GAME_KEYS.TRADING_QUEST, titleKey: 'games.titles.tradingQuest' },
+];
+
+export const GAME_TITLE_KEYS = Object.freeze({
+  [GAME_KEYS.CANDLE_PREDICTION]: 'games.titles.candlePrediction',
+  [GAME_KEYS.CHART_SNIPER]: 'games.titles.chartSniper',
+  [GAME_KEYS.MARKET_TRAP]: 'games.titles.marketTrap',
+  [GAME_KEYS.FRIDAY_CLOSE]: 'games.titles.fridayClose',
+  [GAME_KEYS.TRADING_QUEST]: 'games.titles.tradingQuest',
+});
+
+/** Wait after expire 409 (server grace) before resume. */
+export const GAMES_EXPIRE_GRACE_RETRY_MS = 1200;
+
+/** sessionStorage prefixes for Chart Sniper line drafts and already-shown results. */
+export const SNIPER_DRAFT_PREFIX = 'cfx:sniper:draft:';
+export const SNIPER_SEEN_PREFIX = 'cfx:sniper:seen:';
